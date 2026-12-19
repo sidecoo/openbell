@@ -312,45 +312,52 @@ describe('Release Hygiene, Parity & Security Invariants', () => {
 });
 
 describe('OpenBell Console UI Rendering & Navigation', () => {
-  it('renders header/footer links, BSC telemetry, all 4 tabs, perspectives, and visibility badges', async () => {
+  it('renders header/footer links, Privacy Boundary Card, BSC telemetry, all 6 tabs, and v2 verification data', async () => {
     const user = userEvent.setup();
     render(<App />);
 
     // Header & Footer links
     const githubLinks = screen.getAllByRole('link', { name: /openbell/i });
     expect(githubLinks.some((a) => a.getAttribute('href') === POLICY.githubUrl)).toBe(true);
-    expect(githubLinks.some((a) => a.getAttribute('href') === POLICY.liveUrl)).toBe(true);
+    expect(screen.getByRole('link', { name: /OpenFour Review UI/i })).toHaveAttribute('href', '/preview');
 
-    // BSC Telemetry Banner
+    // First-Screen Transparent Privacy Boundary Card & Telemetry
+    expect(screen.getByText(/Transparent Privacy Boundary/i)).toBeInTheDocument();
+    expect(screen.getByText(/m = 3 is a clearing quorum threshold/i)).toBeInTheDocument();
     expect(screen.getByText('65.6%')).toBeInTheDocument();
-    expect(screen.getByText('+25.5 BNB')).toBeInTheDocument();
+    expect(screen.getByText('26.36 / 34.46 BNB')).toBeInTheDocument();
 
-    // Switch simulator preset to Creator Self-Buy Equalized and check Audit Replay perspective
+    // Tab 2: 9,367-Token Mainnet Replay
+    await user.click(screen.getByRole('tab', { name: /9,367-Token Mainnet Replay/i }));
+    expect(screen.getByText(/Counterfactual Uniform-Price Opening Replay/i)).toBeInTheDocument();
+
+    // Tab 3: Opening Simulator (T=1..79)
+    await user.click(screen.getByRole('tab', { name: /Opening Simulator/i }));
     await user.click(screen.getByRole('button', { name: /Creator Self-Buy Equalized/i }));
     expect(screen.getByText(/OPEN-CURVE SPREAD ELIMINATED/i)).toBeInTheDocument();
-
     await user.click(screen.getByRole('tab', { name: /Self-Disclosed Audit Replay/i }));
     expect(screen.getByText(/Self-Disclosed Judge Audit Formula/i)).toBeInTheDocument();
 
-    // Tab 2: Preset & Phase Gate Explorer
-    await user.click(screen.getByRole('tab', { name: /OpenFour Preset & Phase Gate/i }));
+    // Tab 4: OpenFour Presets & Gate
+    await user.click(screen.getByRole('tab', { name: /OpenFour Presets & Gate/i }));
     expect(screen.getByText(/Open Partner Form Question/i)).toBeInTheDocument();
     expect(screen.getByText(/Live Fail-Closed Phase Gate Tester/i)).toBeInTheDocument();
+    expect(screen.getByText(/Why OpenBell disables built-in/i)).toBeInTheDocument();
 
-    // Tab 3: Selective Visibility Matrix
+    // Tab 5: Selective Visibility Matrix
     await user.click(screen.getByRole('tab', { name: /Selective Visibility Matrix/i }));
     const matrixPanel = screen.getByRole('region', { name: /Selective Visibility Matrix/i });
     expect(within(matrixPanel).getAllByText('HIDDEN (FHE)').length).toBeGreaterThan(0);
     expect(within(matrixPanel).getAllByText('NOT VISIBLE').length).toBeGreaterThan(0);
     expect(within(matrixPanel).getAllByText('GRANTED (ACL)').length).toBeGreaterThan(0);
 
-    // Tab 4: Evidence, Fork Proofs & HCU
+    // Tab 6: Evidence, Fork Proofs & HCU
     await user.click(screen.getByRole('tab', { name: /Evidence, Fork Proofs & HCU/i }));
-    expect(screen.getByText('63 / 63')).toBeInTheDocument();
-    expect(screen.getByText('5 / 5 KILLED')).toBeInTheDocument();
-    expect(screen.getByText('8 / 8 Sourcify')).toBeInTheDocument();
-    expect(screen.getByText('0x0AF7EF917FbD4af0359606Ee524befd1Ea947ed4')).toBeInTheDocument();
-    expect(screen.getByText('0xe2A1dC6AC46c9644e0941111650199D4F523BaB9')).toBeInTheDocument();
-    expect(screen.getByText('0x9CcEB94Eff5859B29878A7074E94c8026778f376')).toBeInTheDocument();
+    expect(screen.getByText('45 + 3 Fork')).toBeInTheDocument();
+    expect(screen.getByText('10 / 10 KILLED')).toBeInTheDocument();
+    expect(screen.getByText('10 / 10 Sourcify')).toBeInTheDocument();
+    expect(screen.getAllByText('0x8CBA800d6b19C9e6165839b319d485d4662B9C58').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('0x19Ed513028A97452dE06bc6B862A31EF59F8Cc1F').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('0x413a0C6b9Caa23aC0aF76597A3Fd6aEb438AdF1C').length).toBeGreaterThan(0);
   });
 });

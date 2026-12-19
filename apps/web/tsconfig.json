@@ -11,6 +11,9 @@
     "noFallthroughCasesInSwitch": true,
     "noUncheckedIndexedAccess": true,
     "resolveJsonModule": true,
+    "paths": {
+      "@repo/*": ["../../*"]
+    },
     "isolatedModules": true,
     "esModuleInterop": true,
     "skipLibCheck": true,

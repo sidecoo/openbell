@@ -39,29 +39,29 @@ export function EvidenceLedger() {
               measurements in <code>docs/OPENFOUR-FACTS.md</code>.
             </p>
           </div>
-          <span className="pill pill-emerald">63/63 TESTS · 5/5 MUTANTS · CHAIN-97 LIVE</span>
+          <span className="pill pill-emerald">45 OFFLINE · DUAL-CHAIN OFFICIAL FORK · 10/10 MUTANTS · 10/10 SOURCIFY</span>
         </div>
 
         <div className="grid-4">
           <div className="stat-card">
-            <div className="stat-label">TOTAL VERIFIED TESTS</div>
-            <div className="stat-value lime">63 / 63</div>
-            <div className="stat-sub">11 Gate + 28 Opening + 3 Diff (200 fuzz) + 1 Probe + 20 Fork</div>
+            <div className="stat-label">OFFLINE + DUAL-CHAIN FORK</div>
+            <div className="stat-value lime">45 + 3 Fork</div>
+            <div className="stat-sub">13 Gate + 29 Opening + 3 Diff (200 fuzz) + Official Chain 97/56 + Stock4 SIH</div>
           </div>
           <div className="stat-card">
-            <div className="stat-label">MUTATION SUITE</div>
-            <div className="stat-value emerald">5 / 5 KILLED</div>
-            <div className="stat-sub">script/mutate.cjs · SHA-256 byte-for-byte restore</div>
+            <div className="stat-label">STRICT MUTATION SUITE</div>
+            <div className="stat-value emerald">10 / 10 KILLED</div>
+            <div className="stat-sub">script/mutate.cjs · fail-closed failingTests &gt; 0 · SHA-256 restore</div>
           </div>
           <div className="stat-card">
             <div className="stat-label">LIVE BSC TESTNET (97)</div>
-            <div className="stat-value">8 / 8 Sourcify</div>
-            <div className="stat-sub">17.98M actual gas (0.1 gwei) · preset #9100002 active</div>
+            <div className="stat-value">10 / 10 Sourcify</div>
+            <div className="stat-sub">Presets #9200002 (WBNB) &amp; #9200003 (Stock4 BNC4) · 5 live receipts</div>
           </div>
           <div className="stat-card">
             <div className="stat-label">PEAK K=32 HCU / DEPTH</div>
             <div className="stat-value amber">14.71M / 2.88M</div>
-            <div className="stat-sub">Well inside 20M tx HCU &amp; 4M safe depth caps</div>
+            <div className="stat-sub">Well inside 20M tx HCU &amp; 4M safe depth caps · live Relayer v2 ~43s</div>
           </div>
         </div>
       </section>
@@ -70,24 +70,25 @@ export function EvidenceLedger() {
       <section className="panel" aria-label="Live BSC Testnet Contracts">
         <div className="panel-header">
           <div>
-            <h3 className="panel-title">Live BSC Testnet (Chain 97) Contracts &amp; Sourcify Verification</h3>
+            <h3 className="panel-title">Live BSC Testnet (Chain 97) v2 Contracts &amp; 10/10 Sourcify Verification</h3>
             <p className="panel-subtitle">
-              Deployer: <code>{LIVE_TESTNET_DEPLOY.deployer}</code> · Beacon:{' '}
-              <code>{LIVE_TESTNET_DEPLOY.tradeBeacon}</code> ·{' '}
-              <a
-                href={`${LIVE_TESTNET_DEPLOY.explorerBase}/tx/${LIVE_TESTNET_DEPLOY.upsertModuleTx}`}
-                target="_blank"
-                rel="noreferrer"
-              >
-                upsertModule tx ↗
-              </a>{' '}
-              ·{' '}
+              Deployer: <code>{LIVE_TESTNET_DEPLOY.deployer}</code> · Fork Registry:{' '}
+              <code>{LIVE_TESTNET_DEPLOY.registry}</code> · Fork Core:{' '}
+              <code>{LIVE_TESTNET_DEPLOY.core}</code> ·{' '}
               <a
                 href={`${LIVE_TESTNET_DEPLOY.explorerBase}/tx/${LIVE_TESTNET_DEPLOY.upsertPresetTx}`}
                 target="_blank"
                 rel="noreferrer"
               >
-                upsertPreset(9100002) tx ↗
+                upsertPreset(#9200002) ↗
+              </a>{' '}
+              ·{' '}
+              <a
+                href={`${LIVE_TESTNET_DEPLOY.explorerBase}/tx/${LIVE_TESTNET_DEPLOY.upsertStock4PresetTx}`}
+                target="_blank"
+                rel="noreferrer"
+              >
+                upsertPreset(#9200003) ↗
               </a>
             </p>
           </div>
@@ -122,13 +123,17 @@ export function EvidenceLedger() {
                     </a>
                   </td>
                   <td className="mono" style={{ fontSize: '0.75rem' }}>
-                    <a
-                      href={`${LIVE_TESTNET_DEPLOY.explorerBase}/tx/${c.txHash}`}
-                      target="_blank"
-                      rel="noreferrer"
-                    >
-                      {c.txHash.slice(0, 10)}…{c.txHash.slice(-6)}
-                    </a>
+                    {c.txHash ? (
+                      <a
+                        href={`${LIVE_TESTNET_DEPLOY.explorerBase}/tx/${c.txHash}`}
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        {c.txHash.slice(0, 10)}…{c.txHash.slice(-6)}
+                      </a>
+                    ) : (
+                      <span style={{ color: 'var(--text-muted)' }}>fork-deploy (core.cjs)</span>
+                    )}
                   </td>
                   <td className="num">{formatNumber(c.block)}</td>
                   <td>
@@ -256,13 +261,14 @@ export function EvidenceLedger() {
         </div>
       </section>
 
-      {/* 5/5 Mutants Killed */}
+      {/* 10/10 Strict Mutants Killed */}
       <section className="panel" aria-label="Mutation Testing Ledger">
         <div className="panel-header">
           <div>
-            <h3 className="panel-title">Substantive Mutation Suite (script/mutate.cjs — 5 / 5 KILLED)</h3>
+            <h3 className="panel-title">Substantive Strict Mutation Suite (script/mutate.cjs — 10 / 10 KILLED)</h3>
             <p className="panel-subtitle">
-              Targeted mutations injected into <code>src/</code> and restored with SHA-256 integrity checks.
+              Targeted mutations injected into <code>src/</code>, verified fail-closed (<code>failingTests.length &gt; 0</code>),
+              and restored with SHA-256 integrity checks.
             </p>
           </div>
         </div>

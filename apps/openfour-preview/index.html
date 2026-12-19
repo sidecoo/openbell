@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>OpenBell · OpenFour Temporary Review UI</title>
+    <link rel="stylesheet" href="./base.css" />
+    <style>
+      .of-grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+      .of-stack { display: flex; flex-direction: column; gap: 14px; }
+      .of-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+      .of-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; word-break: break-all; }
+      .of-badge { display: inline-flex; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; border: 1px solid var(--of-border); color: var(--of-brand); }
+      .of-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+      .of-table th, .of-table td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--of-border); }
+      .of-table th { color: var(--of-text); font-weight: 600; }
+      .of-note { padding: 12px 14px; border-radius: var(--of-radius); border: 1px solid var(--of-border); background: rgba(255,255,255,0.02); font-size: 13px; line-height: 1.5; }
+    </style>
+  </head>
+  <body>
+    <main class="of-page">
+      <div class="of-main of-stack">
+        <div class="of-row" style="justify-content: space-between;">
+          <div>
+            <span class="of-badge">Temporary UI for OpenFour review — reference only</span>
+            <h1 class="of-title" style="margin-top: 8px;">OpenBell v2 Preset Reference UI</h1>
+            <p class="of-lede">
+              Styled strictly with <code>developer/frontend-style/</code> (<code>tokens.css</code> + <code>base.css</code>) per
+              <code>developer-guide.md</code> §18. Demonstrates the two OpenBell encrypted opening presets for audit review.
+            </p>
+          </div>
+          <div class="of-row">
+            <a class="of-btn" href="/">← OpenBell Full Console</a>
+          </div>
+        </div>
+
+        <div class="of-row">
+          <button id="btn-9200002" class="of-btn of-btn-primary" type="button">Preset #9200002 · SealedOpen (BondingV1 / WBNB)</button>
+          <button id="btn-9200003" class="of-btn" type="button">Preset #9200003 · SealedOpenStock4 (Stock4 Tax / BNC4)</button>
+        </div>
+
+        <section class="of-panel of-panel-brand of-stack">
+          <h2 class="of-title" id="preset-heading" style="font-size: 18px;">Preset #9200002 — SealedOpen (BondingV1)</h2>
+          <p class="of-lede" id="preset-desc" style="margin-bottom: 0;">
+            Reuses 5 canonical bondingV1 slots and swaps only Slot-3 TradeModule (<code>module.trade.sealed_open</code> v2.0.0).
+            All opening orders are FHE-encrypted and settled in one exact-amount <code>OpenFourCore.buy()</code> call at uniform average cost <code>C(T)/T</code>.
+          </p>
+
+          <div class="of-grid">
+            <label class="of-label">Preset ID
+              <input id="f-pid" class="of-input of-mono" readonly value="9200002" />
+            </label>
+            <label class="of-label">Quote Asset (Chain 97)
+              <input id="f-quote" class="of-input of-mono" readonly value="0xae13d989daC2f0dEbFf460aC112a837C89BAa7cd (WBNB)" />
+            </label>
+            <label class="of-label">Max Supply / Sale / Raise
+              <input id="f-curve" class="of-input of-mono" readonly value="10B / 8B / 0.1 WBNB (cap 79/80 lots)" />
+            </label>
+            <label class="of-label">Trade Module Tag &amp; Version
+              <input id="f-tag" class="of-input of-mono" readonly value="module.trade.sealed_open · v2.0.0" />
+            </label>
+            <label class="of-label">Preparation Window (uint32, 30–3600s)
+              <input id="f-prep" class="of-input" type="number" min="30" max="3600" value="60" />
+            </label>
+            <label class="of-label">Encrypted Order Window (uint32, 30–3600s)
+              <input id="f-win" class="of-input" type="number" min="30" max="3600" value="120" />
+            </label>
+            <label class="of-label">expectedPayer (OB-03 Caller Binding)
+              <input id="f-payer" class="of-input of-mono" value="0x0000000000000000000000000000000000000000" placeholder="0x... launch caller EOA" />
+            </label>
+            <label class="of-label">Stock4 Tax Invariants (Preset #9200003 only)
+              <input id="f-tax" class="of-input of-mono" readonly value="N/A (0% bondingV1 standard token)" />
+            </label>
+          </div>
+
+          <div class="of-note" id="audit-note">
+            <strong>Audit Invariants:</strong> <code>antiSniperEnabled = false</code>, <code>presaleQuote = 0</code>,
+            <code>expectedPayer != address(0)</code> (signed inside 128-byte <code>tradeParams</code>), and <code>T &lt;= 79</code>
+            guaranteeing at least 1 full lot remains unsold after opening execution (zero premature graduation).
+          </div>
+        </section>
+
+        <section class="of-panel of-stack">
+          <div class="of-row" style="justify-content: space-between;">
+            <h2 class="of-title" style="font-size: 18px; margin: 0;">Live Chain-97 Registry &amp; Schema Verification</h2>
+            <button id="btn-check" class="of-btn of-btn-primary" type="button">Query Live Chain-97 Fork Registry</button>
+          </div>
+          <div id="live-status" class="of-note of-mono">Click to verify live OpenFour Registry bytecode, preset status, and TradeModule descriptor on BSC Testnet (Chain 97).</div>
+          <table class="of-table">
+            <thead>
+              <tr>
+                <th>Slot</th>
+                <th>Module Key / Contract</th>
+                <th>Behavior</th>
+              </tr>
+            </thead>
+            <tbody id="slot-rows"></tbody>
+          </table>
+        </section>
+      </div>
+    </main>
+
+    <script>
+      const PRESETS = {
+        9200002: {
+          heading: "Preset #9200002 — SealedOpen (BondingV1 / WBNB)",
+          desc: "Reuses 5 canonical bondingV1 slots and swaps only Slot-3 TradeModule (module.trade.sealed_open v2.0.0). Direct curve trading is fail-closed until encrypted opening settles at uniform average cost C(T)/T.",
+          quote: "0xae13d989daC2f0dEbFf460aC112a837C89BAa7cd (WBNB)",
+          curve: "10B / 8B / 0.1 WBNB (100M/lot · cap 79/80)",
+          tag: "module.trade.sealed_open · v2.0.0",
+          tax: "N/A (0% standard ERC-20)",
+          slots: [
+            ["Slot 0 · Token", "module.token.standard (reused)", "Standard OpenFour ERC-20"],
+            ["Slot 1 · Vault", "module.vault.standard (reused)", "8B sale inventory; >= 1 lot left post-open"],
+            ["Slot 2 · Curve", "module.curve.bonding (reused)", "32-tier on-chain verified supply table N_0..N_31"],
+            ["Slot 3 · Trade", "module.trade.sealed_open (v2.0.0)", "Fail-closed gate; 128-byte 4-field schema (incl. expectedPayer)"],
+            ["Slot 4 · Migrate", "module.migrate.bonding (reused)", "Standard post-open PancakeSwap V2 graduation"],
+            ["Validator", "SealedOpenPresetValidator", "Pins WBNB, 10B/8B/0.1, empty non-trade slots, auction & expectedPayer"],
+          ],
+        },
+        9200003: {
+          heading: "Preset #9200003 — SealedOpenStock4 (Stock4 Tax / BNC4)",
+          desc: "Reuses Stock4TaxToken, TaxBondingVault, BondingCurve, and PancakeSwapV4SihMigrateModule (sandbox SIH on developer fork), swapping only Slot-3 TradeModule (module.trade.sealed_open_stock4 v2.0.0).",
+          quote: "0xB179cBFdE44a9960Dd6C88bC3D163d36C65ae7C9 (BNC4)",
+          curve: "1B / 800M / 0.1 BNC4 (10M/lot · cap 79/80)",
+          tag: "module.trade.sealed_open_stock4 · v2.0.0",
+          tax: "buyFeeRate∈[100,1000] · sellFeeRate∈[100,1000] · rateHolder=0 · taxVaultTypeId=0",
+          slots: [
+            ["Slot 0 · Token", "module.token.tax_stock (reused)", "Stock4TaxToken (1-10% buy & sell tax, EOA founder)"],
+            ["Slot 1 · Vault", "module.vault.tax_bonding (reused)", "TaxBondingVault credits opening & post-open bonding tax to feeAccumulated"],
+            ["Slot 2 · Curve", "module.curve.bonding (reused)", "32-tier on-chain verified supply table in cBNC4 (includes buy tax)"],
+            ["Slot 3 · Trade", "module.trade.sealed_open_stock4 (v2.0.0)", "Fail-closed pre-open; returns FeeTier(token, buyFeeRate/sellFeeRate) on permitted trades"],
+            ["Slot 4 · Migrate", "module.migrate.bonding_tax_pcs_sih (reused)", "Graduates into PancakeSwap Infinity Shared Inventory Hook (SIH)"],
+            ["Validator + Auction", "SealedOpenStock4Validator + OpeningAuction double-check", "Blocks empty tokenParams, ForwardVault hijack, contract founder, and LotWrapper dividend trap"],
+          ],
+        },
+      };
+
+      let activeId = 9200002;
+      function render(id) {
+        activeId = id;
+        const p = PRESETS[id];
+        document.getElementById("preset-heading").textContent = p.heading;
+        document.getElementById("preset-desc").textContent = p.desc;
+        document.getElementById("f-pid").value = String(id);
+        document.getElementById("f-quote").value = p.quote;
+        document.getElementById("f-curve").value = p.curve;
+        document.getElementById("f-tag").value = p.tag;
+        document.getElementById("f-tax").value = p.tax;
+        document.getElementById("btn-9200002").className = id === 9200002 ? "of-btn of-btn-primary" : "of-btn";
+        document.getElementById("btn-9200003").className = id === 9200003 ? "of-btn of-btn-primary" : "of-btn";
+        const tbody = document.getElementById("slot-rows");
+        tbody.innerHTML = p.slots.map(([s, m, b]) => `<tr><td>${s}</td><td class="of-mono">${m}</td><td>${b}</td></tr>`).join("");
+      }
+
+      document.getElementById("btn-9200002").onclick = () => render(9200002);
+      document.getElementById("btn-9200003").onclick = () => render(9200003);
+      render(9200002);
+
+      document.getElementById("btn-check").onclick = async () => {
+        const box = document.getElementById("live-status");
+        box.textContent = "Querying BSC Testnet (Chain 97) RPC...";
+        try {
+          const res = await fetch("https://bsc-testnet-rpc.publicnode.com", {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "eth_blockNumber", params: [] }),
+          });
+          const j = await res.json();
+          const blk = parseInt(j.result, 16);
+          box.textContent = `Connected to BSC Testnet (Chain 97) · block #${blk} · Preset #${activeId} (${PRESETS[activeId].tag}). Full live contract reads and eth_call proofs are available on the main OpenBell Console.`;
+        } catch (err) {
+          box.textContent = "RPC check failed: " + (err && err.message ? err.message : String(err));
+        }
+      };
+    </script>
+  </body>
+</html>

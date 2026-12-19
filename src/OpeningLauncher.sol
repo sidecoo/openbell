@@ -6,7 +6,7 @@ import {ReentrancyGuardTransient} from "@openzeppelin/contracts/utils/Reentrancy
 import {Policy} from "./Policy.sol";
 
 interface IRegistration {
-    function register(address token,uint64[] calldata table) external payable returns(address);
+    function register(address token, uint64[] calldata table) external payable returns (address);
 }
 
 contract OpeningLauncher is ReentrancyGuardTransient {
@@ -15,29 +15,35 @@ contract OpeningLauncher is ReentrancyGuardTransient {
     address public payer;
 
     constructor(IOpenFourCore core_) {
-        core=core_;
-        auction=IRegistration(msg.sender);
+        core = core_;
+        auction = IRegistration(msg.sender);
     }
 
     receive() external payable {
-        if(payer==address(0)) revert Policy.InvalidParams();
+        if (payer == address(0)) revert Policy.InvalidParams();
     }
 
-    function launch(bytes calldata args,bytes calldata signature,uint64[] calldata table)
-        external payable nonReentrant returns(address token,address instance)
+    function launch(bytes calldata args, bytes calldata signature, uint64[] calldata table)
+        external
+        payable
+        nonReentrant
+        returns (address token, address instance)
     {
-        OF.CreateTokenArgs memory a=abi.decode(args,(OF.CreateTokenArgs));
-        if(a.presetId!=Policy.PID || a.presaleQuote!=0 || a.antiSniperEnabled ||
-           Policy.params(a.initParams.tradeParams).auction!=address(auction)) revert Policy.InvalidParams();
-        payer=msg.sender;
-        token=core.createToken{value:a.createFee}(args,signature);
-        instance=auction.register{value:msg.value-a.createFee}(token,table);
-        payer=address(0);
-        uint256 excess=address(this).balance;
-        if(excess!=0){
-            (bool ok,)=msg.sender.call{value:excess}("");
-            if(!ok) revert Policy.InvalidParams();
+        OF.CreateTokenArgs memory a = abi.decode(args, (OF.CreateTokenArgs));
+        if (
+            (a.presetId != Policy.PID && a.presetId != Policy.STOCK4_PID) || a.presaleQuote != 0 || a.antiSniperEnabled
+        ) revert Policy.InvalidParams();
+        Policy.Params memory p = Policy.params(a.initParams.tradeParams);
+        if (p.auction != address(auction) || p.expectedPayer != msg.sender) revert Policy.InvalidParams();
+
+        payer = msg.sender;
+        token = core.createToken{value: a.createFee}(args, signature);
+        instance = auction.register{value: msg.value - a.createFee}(token, table);
+        payer = address(0);
+        uint256 excess = address(this).balance;
+        if (excess != 0) {
+            (bool ok,) = msg.sender.call{value: excess}("");
+            if (!ok) revert Policy.InvalidParams();
         }
     }
 }
-

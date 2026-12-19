@@ -6,6 +6,7 @@ export default defineConfig({
   plugins: [react()],
   resolve: {
     alias: {
+      '@repo': path.resolve(__dirname, '../..'),
       '@repo-root': path.resolve(__dirname, '../..'),
     },
   },

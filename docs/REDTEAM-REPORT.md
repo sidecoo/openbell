@@ -54,3 +54,14 @@ Measured via `forge build --sizes --skip "test/**" "script/**"` (`solc 0.8.27`, 
 - **Chain-97 OpenFour fork suites (`test/Probe.fork.sol`, `test/Fork.fork.sol`)**: **21 / 21 passed** (`1` `ForkProbe` + `20` `ForkTest`), plus `script/Deploy.s.sol` fork dry-run verified (`23,741,649` gas, no live broadcast).
 - **Mutation suite (`node script/mutate.cjs`)**: **5 / 5 mutants KILLED**, SHA-256 source restoration verified.
 - **Static Web Console (`apps/web/`)**: TypeScript strict typecheck, Vitest suite, and Vite production build all green (`THREAT-MODEL.md` <-> `visibility.json` 9×8 parity, `evidence.json` ref existence, and zero external CDN / local path / forbidden claim checks).
+
+---
+
+## v2 Independent Pre-Release Audit Addendum (2026-12-19)
+
+An independent read-only audit of all v2 smart contracts (`src/`), Chain-97 deployment receipts, counterfactual replay data, and web console data reported **0 Critical** and **0 High** findings across `OpeningBook` (pure-`immutable` dual-profile impls, `23,107 B` runtime, `6.0%` EIP-170 margin), `OpeningAuction` (`25,528 B` initcode, `48.1%` EIP-3860 margin), `OB-03` (`128`-byte `expectedPayer` binding), and Stock4 invariants (`buyFeeRate/sellFeeRate ∈ [100,1000]`, `rateHolder == 0`, `taxVaultTypeId == 0`, EOA `founder != launcher`).
+
+All documentation and web-data findings from that review were resolved before release:
+- **M1 (Resolved)**: Replaced placeholder deploy tx hashes and block numbers in `apps/web/src/lib/openfourData.ts` with exact Chain-97 broadcast deployment transactions (`149,391,237–149,391,316`, `28,797,652` actual gas) verified against live on-chain receipts, and removed tx links for `core.cjs` upstream fork proxies.
+- **M2 (Resolved)**: Reconciled `README.md` counterfactual Ext/Dev P50/Max ratios for `N=20` (`1.116x / 3.033x`) and `N=40` (`1.092x / 3.113x`) directly to `docs/counterfactual-replay.json`.
+- **L1–L4 (Resolved)**: Added `SealedOpenStock4Validator.sol:8` NatSpec erratum and `founder.code.length == 0` CREATE2/EIP-7702 boundary note to `THREAT-MODEL.md` and `docs/SUBMIT-PACK.md`, unified Stock4 descriptor tags (`module.token.tax_stock`, `module.vault.tax_bonding`, `module.migrate.bonding_tax_pcs_sih`) to match `docs/openfour-submit-pack.json`, and reconciled `endBlock` / `scanEndBlock` in `docs/counterfactual-replay.json`.

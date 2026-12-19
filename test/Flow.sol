@@ -7,7 +7,7 @@ import {console2} from "forge-std/console2.sol";
 import {euint64} from "@fhevm/solidity/lib/FHE.sol";
 import {State,Result} from "callbook/src/Clearing.sol";
 import {Receipt as OrderReceipt} from "callbook/src/Orders.sol";
-import {OpeningAuction,OpeningBook,OpeningLauncher,LotWrapper,ConfidentialWBNB,Phase,Policy,IOpenFourCore,IOpenFourVault,OF} from "../src/OpeningAuction.sol";
+import {OpeningAuction,OpeningBook,OpeningLauncher,LotWrapper,ConfidentialWBNB,ConfidentialBNC4,Phase,Policy,IOpenFourCore,IOpenFourVault,OF} from "../src/OpeningAuction.sol";
 import {IOpenFourFeeRouter} from "oft/interfaces/IOpenFourFeeRouter.sol";
 import {IWBNB,IERC20} from "./ForkTools.sol";
 
@@ -31,6 +31,7 @@ abstract contract Flow is TestFhevm {
         console2.log("create + register",g-gasleft());
         assertEq(auction.book(t),a);
         assertEq(OpeningBook(a).sponsor(),address(this));
+        assertEq(OpeningBook(a).deadline(),Policy.TIMEOUT);
         return OpeningBook(a);
     }
     function _state() internal view returns(State st){(st,,,,,)=b.info(1);}

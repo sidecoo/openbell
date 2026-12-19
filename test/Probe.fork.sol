@@ -9,7 +9,7 @@ contract ForkProbe is Test {
         vm.createSelectFork(vm.envOr("FORK_RPC",string("http://127.0.0.1:8551")));
         assertEq(block.chainid,97);
         IOpenFourCore core=ForkTools.core();
-        (bytes memory args,bytes memory sig)=ForkTools.signed(address(this),address(0),122334);
+        (bytes memory args,bytes memory sig)=ForkTools.signed(address(this),address(0),address(this),122334);
         address token=core.createToken(args,sig);
         OF.RuntimeConfig memory a=OpenFour.config(core,token);
         address[5] memory tags=[token,a.vault,a.curveModule,a.migrateModule,a.tokenModule];
@@ -23,7 +23,7 @@ contract ForkProbe is Test {
         w.approve(address(core),type(uint256).max);
         uint256 last;
         for(uint64 t=1;t<=Policy.CAP;++t){
-            uint256 cost=OpenFour.cost(core,token,a.curveModule,a.vault,a.presetId,a.createBlock,t);
+            uint256 cost=OpenFour.cost(core,token,a.curveModule,a.vault,a.presetId,a.createBlock,t,Policy.LOT);
             uint256 units=(cost+Policy.UNIT-1)/Policy.UNIT;
             assertGe(cost*(t-1),last*t);
             assertGe(units*(t-1),((last+Policy.UNIT-1)/Policy.UNIT)*t);

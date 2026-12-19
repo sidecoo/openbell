@@ -31,7 +31,7 @@ export interface GateEvalInput {
   readonly phase: AuctionPhase;
   readonly callerRole: CallerRole;
   readonly isBuy: boolean;
-  readonly pastStrictDeadline: boolean; // block.timestamp > closeAt + 600
+  readonly pastStrictDeadline: boolean; // block.timestamp > closeAt + 1800
 }
 
 export interface GateEvalOutput {
@@ -56,7 +56,7 @@ export const PHASE_DESCRIPTIONS: Record<AuctionPhase, string> = {
   EXECUTING: 'Single-tx OpeningBook.execute() active. ONLY auction.book(token) BUY is permitted.',
   EXECUTED: 'Opening buy settled, tokens wrapped in LotWrapper, leftover rewrapped. Normal two-way trading open.',
   ABORTING: 'Rewrap recovery in progress prior to REFUNDING. Direct curve remains closed until REFUNDING or strict expiry.',
-  REFUNDING: 'Auction cancelled or expired (> closeAt + 600s). Escrow principal refundable; normal two-way trading open.',
+  REFUNDING: 'Auction cancelled or expired (> closeAt + 1800s). Escrow principal refundable; normal two-way trading open.',
 };
 
 /**
@@ -116,7 +116,7 @@ export function evaluateTradeGate(input: GateEvalInput): GateEvalOutput {
         effectivePhase === 'EXECUTED'
           ? 'Opening settled (EXECUTED). Normal two-way OpenFour curve trading open to all.'
           : input.pastStrictDeadline && input.phase !== 'REFUNDING'
-            ? 'Strict expiry reached (block.timestamp > closeAt + 600s). Phase resolves to REFUNDING and normal two-way trading opens.'
+            ? 'Strict expiry reached (block.timestamp > closeAt + 1800s). Phase resolves to REFUNDING and normal two-way trading opens.'
             : 'Auction in REFUNDING. Normal two-way OpenFour curve trading open to all.',
     };
   }

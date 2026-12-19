@@ -1,0 +1,41 @@
+# OpenBell v2 — Encrypted Opening Call Auction for OpenFour (Four.meme)
+
+> BNB Chain Privacy Hackathon — Four.meme Track (Private Moves, Public Memes)
+> Repository: https://github.com/sidecoo/openbell
+> Live Console: https://openbell.sidecoo.com
+> Official OpenFour Temporary Review UI: https://openbell.sidecoo.com/preview
+
+## Summary
+OpenBell replaces the block-0 race on Four.meme OpenFour bonding curves with an FHE-encrypted uniform-price opening call auction powered by Zama fhEVM and OpenZeppelin ERC-7984 confidential wrappers (`cWBNB` and `cBNC4`).
+- Winning auction participants settle at a single uniform average cost `C(T)/T` (0% price spread among auction participants; structural elimination of block-0 ordering profit).
+- Supply is capped at `T <= 79` of 80 lots so opening settlement never triggers premature graduation.
+- `SealedOpenTradeModule` and `SealedOpenStock4TradeModule` block direct curve trades fail-closed until `EXECUTED` or `REFUNDING`.
+- `m = 3` funded orders is a minimum execution quorum, not a Sybil-resistant anonymity set.
+
+## Live BSC Testnet (Chain 97) v2 Deployment (10/10 Sourcify Verified)
+Scope: Deployed on our developer-fork OpenFour Core + Registry + sandbox SIH on Chain 97 (official Four.meme Registry listing requires Four.meme governance approval).
+
+- Fork OpenFourCore: `0x9b5f27951CE989deE426aC236f0d8880F7280f12`
+- Fork OpenFourRegistry: `0x8CBA800d6b19C9e6165839b319d485d4662B9C58`
+- Fork OpenFourTools: `0xEd9f5D7570b8c6d5927AFdd38b57Fbc5d7e8e532`
+- Fork Sandbox SIH Manager: `0xd6A7De21afdB5ce8479329dAa50B45e1cFCF3e5a`
+- OpeningAuction: `0x19Ed513028A97452dE06bc6B862A31EF59F8Cc1F`
+- OpeningLauncher: `0x469e7730A3Ea1d2b36d21dD97c0F8F7307E76b74`
+- OpeningBook (BondingV1 impl, #9200002): `0x665729ed1b8B7DebEFB6337478ff429Df710f6f4`
+- OpeningBook (Stock4 impl, #9200003): `0x4DC319A3E18F47Bb23DFC589A4877267FB7e2851`
+- ConfidentialWBNB (cWBNB): `0x041021fed78108e845321156f9108B1301040fCf`
+- ConfidentialBNC4 (cBNC4): `0xA6687b026604bE5773B2E30568dd50AD87Dc3Ff1`
+- SealedOpenTradeModule (`module.trade.sealed_open`, v2.0.0): `0x413a0C6b9Caa23aC0aF76597A3Fd6aEb438AdF1C`
+- SealedOpenPresetValidator (#9200002): `0x5519D6B557FC6CeC588CAbC46B52df63ce17B992`
+- SealedOpenStock4TradeModule (`module.trade.sealed_open_stock4`, v2.0.0): `0x2Dd7666fd2A1c85a8FAF2B6Cce9118EA9B93C0e0`
+- SealedOpenStock4Validator (#9200003): `0x82b618278e33A51a7AD48681f8Fe4Ea96AE45c4f`
+
+## Presets & Key Evidence Artifacts
+- BondingV1 Preset: `#9200002` (`openfour/presets/sealedopen.json`)
+- Stock4 Tax Preset: `#9200003` (`openfour/presets/sealedopen-stock4.json`)
+- Official OpenFour Submit Pack: `docs/openfour-submit-pack.json`
+- OpenFour Boost Integration Guide: `docs/OPENFOUR-BOOST-INTEGRATION.md`
+- 5 Live Chain-97 v2 Receipts: `docs/live-proofs-chain97.json`
+- 9,367-Token BSC Mainnet Counterfactual Replay: `docs/COUNTERFACTUAL-REPLAY.md` & `docs/counterfactual-replay.json`
+- Threat Model & Selective Visibility Matrix: `THREAT-MODEL.md` & `visibility.json`
+- 1-Command Judge CLI: `node scripts/openbell-demo.mjs --key <chain97-pk>`

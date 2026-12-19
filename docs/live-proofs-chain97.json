@@ -1,0 +1,308 @@
+{
+  "schemaVersion": "2.0.0",
+  "generatedAt": "2026-12-19T13:41:24.359Z",
+  "chainId": 97,
+  "network": "BSC Testnet (Chain 97)",
+  "scopeDisclosure": "Executed live on BSC Testnet (Chain 97) using Zama Testnet fhEVM coprocessor/Relayer v2 and our developer-fork OpenFour Core + Registry + sandbox SIH. Official Four.meme Registry listing requires Four.meme governance approval.",
+  "openFourFork": {
+    "core": "0x9b5f27951CE989deE426aC236f0d8880F7280f12",
+    "registry": "0x8CBA800d6b19C9e6165839b319d485d4662B9C58",
+    "feeRouter": "0xdF2195aF9DA51364c774a41A7B723af6A6c2cE76",
+    "tools": "0xEd9f5D7570b8c6d5927AFdd38b57Fbc5d7e8e532",
+    "createDeployer": "0xF83f39A20D1d58742033895D9f507838dcAdD6Ab",
+    "owner": "0x7C8a3Bdc22B57B1A595adFE49E2B2242584cC97a",
+    "block": "0x8e786d1",
+    "withStock4": true,
+    "stock4Sih": {
+      "manager": "0xd6A7De21afdB5ce8479329dAa50B45e1cFCF3e5a",
+      "managerImpl": "0x2573ED85F2a80CE145b8094ABc4cf6b9e1483e88",
+      "migrateImpl": "0x9a05DEEFC56251459fB6e47aF93969338Aab07Ea",
+      "hookOwner": "0xE431D6739b5b00DB02d43D752ba3037Ce08C7237",
+      "monitor": "0x5D1025c659e3BF67258476cE1Ed50c2995A2BFbC",
+      "hook": "0xcBcaa06d9C1AbE132cF2972e0B930C40b3B6c83B",
+      "hookImpl": "0x370dF14cC1f3f82F4215E9EFcbbF29Db5184BB5B",
+      "taxLiquidityHelper": "0x48be0235b6Fcb42C99937C01a1293D601810A0F7",
+      "quotes": [
+        "0xB179cBFdE44a9960Dd6C88bC3D163d36C65ae7C9"
+      ],
+      "sandbox": true,
+      "rolesWired": true
+    }
+  },
+  "contracts": {
+    "auction": {
+      "address": "0x19Ed513028A97452dE06bc6B862A31EF59F8Cc1F",
+      "codehash": "0x37ecee2d9dd4fa2a5d2962cc250f2e50607d81126e79bb34f786f513c01c3164",
+      "bytecodeBytes": 19437,
+      "sourcify": "match"
+    },
+    "launcher": {
+      "address": "0x469e7730A3Ea1d2b36d21dD97c0F8F7307E76b74",
+      "codehash": "0xbf56e2efd54c60883a27adb26dfb0c785c7fe78b2ff0196c5cc6d562f22ec7dc",
+      "bytecodeBytes": 3140,
+      "sourcify": "match"
+    },
+    "bondingImpl": {
+      "address": "0x665729ed1b8B7DebEFB6337478ff429Df710f6f4",
+      "codehash": "0xbba2b3e632686b65d7b242773516f36d543516ef046f3a100fa9a1fda312477b",
+      "bytecodeBytes": 23107,
+      "sourcify": "match"
+    },
+    "stock4Impl": {
+      "address": "0x4DC319A3E18F47Bb23DFC589A4877267FB7e2851",
+      "codehash": "0x6d5dbf35f42bd51e7a9e57d63043233559e4db2ceebb77152cfda7f2b9779304",
+      "bytecodeBytes": 23107,
+      "sourcify": "match"
+    },
+    "currency": {
+      "address": "0x041021fed78108e845321156f9108B1301040fCf",
+      "codehash": "0xfaec7cd59b323eb3d5496f285d67fd629e93b7b8f25b6631e28ca17985e92f71",
+      "bytecodeBytes": 9680,
+      "sourcify": "exact_match"
+    },
+    "stock4Currency": {
+      "address": "0xA6687b026604bE5773B2E30568dd50AD87Dc3Ff1",
+      "codehash": "0x95d4d89067e3e0846f5b521a246d03511397a1f7a057f17ce2d2cc14a6764113",
+      "bytecodeBytes": 9680,
+      "sourcify": "exact_match"
+    },
+    "tradeModule": {
+      "address": "0x413a0C6b9Caa23aC0aF76597A3Fd6aEb438AdF1C",
+      "codehash": "0x997c0331fd45b410eaa89b84bf15e5b5a717891a4bc4ffc53d486594c86155e2",
+      "bytecodeBytes": 5257,
+      "sourcify": "exact_match"
+    },
+    "validator": {
+      "address": "0x5519D6B557FC6CeC588CAbC46B52df63ce17B992",
+      "codehash": "0x2cb588040814f395f65907949773606e76c0a42cc69b9a6f0ea42ecb29d02cc2",
+      "bytecodeBytes": 1257,
+      "sourcify": "exact_match"
+    },
+    "stock4TradeModule": {
+      "address": "0x2Dd7666fd2A1c85a8FAF2B6Cce9118EA9B93C0e0",
+      "codehash": "0x856672b52c5cdf162196ddf53a023269245fd266ddea5fdf6dd6e3819ff047a5",
+      "bytecodeBytes": 6064,
+      "sourcify": "exact_match"
+    },
+    "stock4Validator": {
+      "address": "0x82b618278e33A51a7AD48681f8Fe4Ea96AE45c4f",
+      "codehash": "0x97420a8addb3e99cd8beef359786511e72c80a12e06ef50b521eba70ebbe48ee",
+      "bytecodeBytes": 2045,
+      "sourcify": "exact_match"
+    }
+  },
+  "presets": {
+    "bondingV1": 9200002,
+    "stock4Tax": 9200003
+  },
+  "receipts": {
+    "receipt1_bondingV1FullLifecycle": {
+      "presetId": 9200002,
+      "token": "0x15519A51a4f981F4EB994697B3010dd8ce778855",
+      "book": "0x31a4B68cCD85e9AA44f641189B7a7dBd73153BB3",
+      "wrapper": "0x217185217f2D80da7Fa5D423511352A2AA75EfaB",
+      "clearedTuple": {
+        "ok": true,
+        "k": 1,
+        "volume": 5,
+        "buyersRationed": false,
+        "priority": 0,
+        "level": 8
+      },
+      "spentWei": "1688963210702339",
+      "chargedQuoteUnits": 1689,
+      "winnerUnwrappedLots": 2,
+      "kmsTimingsMs": {
+        "settle6Handles": 44366,
+        "bookUnwrap1Handle": 5699,
+        "lotUnwrap1Handle": 4200
+      },
+      "txs": {
+        "launch": "0x1e9fb92ccdabc80f1f49bf6e760b9b2314234187d94f9ae654173f09ced26abe",
+        "submitBuy": [
+          "0xb4f3936a5c8a4782e5d54b54d4950d53936c5dba988c1aa23ef757d3a5a3fb90",
+          "0x030d21c8c9a99c20ab40119b8931f0284e8d0c23702ae2cee230a76fe0db6974",
+          "0xc2b755d18bec9b5f7fca0b4852fb736db41852bae84bd36de9090b4e37c3cad2"
+        ],
+        "clearSteps": [
+          "0xaf7094749cd63dae7fa5d53bb3afdc13e177352c7226795d575f643896e0a4e3",
+          "0xb5d8cb30848c330e6db4af869c24297c7f22a6822cc837e5769e1d00e9f9dbdc",
+          "0xbd90dd052178a153c16a7e44436c5b0c69cb6bce7902d660f3b30cbebfa50b33",
+          "0x11adb9e4e46aff92e5f5076d63580c1fc6a860b1fe7470d818c922687f0f0e1f",
+          "0x9da49204feac23ccefe163183d744579840a189dda469b1927bf34130b8b67a0",
+          "0x8fc7cc22c3a12d86ef956f3f1183a5fc60173d8bf298b617f6c2860aac14a286"
+        ],
+        "settle": "0x8e913c523ef7275e00ee966bce7c42eea48c181a2b3ec186d4747d1f0d793c5f",
+        "requestUnwrap": "0x48eb4e4a5061ffa7a095297f2ecee0dd3c16577a5a8fd75e9baef192195d9653",
+        "finalizeUnwrap": "0x2929fd125e6e4fe7f81aa8cd1ef58e85c8d76076db261cc5c480a39668247049",
+        "execute": "0xb100526c2bce72bf9de61a7afc548392d56f1a6999cdbc906f5a72ccd5a0485e",
+        "prepareClaim": [
+          "0xbef785084050dde6bea09ffb9dad5d0b1f84471658749c9d1fc3108aaad19d5f",
+          "0xa19a3b32c60f7e66d6f1c807dc658423dbe900962d7a78ebd0394f5b3ddb099d",
+          "0xda7ae06424ef723c337ea1b8912110cfa898652541829131ab428ec79f2a4bc3"
+        ],
+        "claim": [
+          "0x07f91f64f0b0afb9335c857d3483180c86c68fe4642c3d0b7210a3e817c016c8",
+          "0x75d310bef209b55608f3ac1aa973706c89256fa665edddebb78ddfeaf4e87635",
+          "0xc42bb174dbf0c98c056f045e7c99d7cf27b8662fadf53178b4e77486fba5e53c"
+        ],
+        "lotUnwrap": "0x0bf6e35c2cbd5c5e6dacbcf16d32182203ee76a723e35c5f324c467e4fbbadfa",
+        "lotFinalizeUnwrap": "0xcf0749989edf9a408cc9d25c219da9a08f141c078ad1e08087e04ce9dee95285",
+        "postOpenSell": "0xb4260ef282a8b3226dc88ced58ab7947daff46f134db1b0badd544dca4aa21e7",
+        "withdrawCredits": {
+          "keeper": "0xfc76296773ae6e864051999331609a712772f2d18cf7c153f14537d81054f7f0"
+        }
+      }
+    },
+    "receipt2_subQuorumRefundAndUnlock": {
+      "presetId": 9200002,
+      "token": "0xE3e76A0bB43E3e47f753B0968BEAe47364E30Eef",
+      "book": "0xcC9F5D427d04D7bd1b48Faf882fC526f9fffd6c6",
+      "fundedOrdersSubmitted": 2,
+      "quorumRequired": 3,
+      "clearedTuple": {
+        "ok": false,
+        "k": 0,
+        "volume": 0,
+        "buyersRationed": false,
+        "priority": 0,
+        "level": 0
+      },
+      "phaseAfterSettle": "REFUNDING",
+      "kmsTimingsMs": {
+        "settle6Handles": 35109
+      },
+      "txs": {
+        "launch": "0xcedd8f0eaecdfeec6fab4f22a5223833e022eb78a09aa98ca3f98aeecec2bda8",
+        "submitBuy": [
+          "0x054c8270c015fbb649173ed5416834066b65da16895b4ece5e5f928aac2b2e72",
+          "0x79bb3dd09208ed73f38a54f1edcff1b29cb5bbdd1713748de28d4e76ca575dc3"
+        ],
+        "clearSteps": [
+          "0x10ad8c2c8eb8a7a3abe723d25d0bad4522a1c9d33c441724ad750dff6fb04283",
+          "0x200ee8cb12f4491e79eebff0e7dbd6bc028d8aa8bea2651fa9b63af332181d15",
+          "0xc9f846a2544cbb5f4a67e5e2dde906cd826966709458f3ef86344290b340e553",
+          "0xba06a5248426743c5c8ea6b7ae8da11bedd9019e9b720b3a708c2572dfa43b1b",
+          "0x0c4ecbc0721ca0dfe9fbab137cd4ee9338b9d6971c7912b6b86088ea1301fb89",
+          "0xac5214b3ac31250f886906fdcb63d0ac68a16fbf19b729ce7edd23d9801fe3b1"
+        ],
+        "settle": "0x272fc7c9049837e265972afb67bb8cbaf7cdace2079b87f68012cc7277917f94",
+        "claimRefund": [
+          "0x1b7c1ac83062849e1e731625bee13b3c180182307da166d2293b11535c87090a",
+          "0x38271d403d7226bcc8f643e338a47bb0e56aa4ed1be5c17c2aab0f7d72f37c44"
+        ],
+        "postRefundCurveBuy": "0x6baef1c4f6bb88fba14b419568d8fa23ff3faf7bf39c5e6cc6541d7b26aadcd8",
+        "withdrawCredits": {
+          "sponsor": "0x18d8c842c2b33768285649ac04bb6212fa11010e76a2d9a92630aaf789d17d60",
+          "keeper": "0xcab8d244d855c95f96f047732ad8e815f083818149a94ce72de44a04b73b1958"
+        }
+      }
+    },
+    "receipt3_preOpenSniperBlocked": {
+      "presetId": 9200002,
+      "token": "0x15519A51a4f981F4EB994697B3010dd8ce778855",
+      "book": "0x31a4B68cCD85e9AA44f641189B7a7dBd73153BB3",
+      "tradeModuleInstance": "0xDAD406aBeF3567b0AB7b27d1eA68c7Ea43E9b988",
+      "phaseAtAttempt": "PREPARING",
+      "evaluateAllowedWithMaxTimestamp": false,
+      "liveRevertedBuyTx": "0x7792f339826eda6e0c69e45470612a98f1c4b22af9d1ee924c1685b370e6d88e",
+      "blockNumber": 149391634,
+      "status": "reverted"
+    },
+    "receipt4_selectiveDisclosureAcl": {
+      "presetId": 9200002,
+      "token": "0x15519A51a4f981F4EB994697B3010dd8ce778855",
+      "book": "0x31a4B68cCD85e9AA44f641189B7a7dBd73153BB3",
+      "orderId": 0,
+      "owner": "0xc7F91BC3E4F1C3039536368b2c98EaD7Dc19b679",
+      "auditor": "0x45FDD1BC3367DAc6100161Ce13b7D1A7B5016CC7",
+      "stranger": "0x98fCF78f1B09454a47701D2979fa7DC8312EACDd",
+      "discloseTx": "0x972ed14e77e046e59aac25015ce69a008fc7ae946deaeb4392f3ac41fe8c1c11",
+      "fillHandle": "0xc78b95901676a4109164ee7d211059c49996be9ebbff00000000000000610500",
+      "paymentHandle": "0x1fe4cadb29488db49f27a00f034d8054430808dedbff00000000000000610500",
+      "aclHost": "0x9Adac873Ae2f737AF011f0778305Cff0B220ac36",
+      "persistAllowed": {
+        "owner": true,
+        "auditor": true,
+        "stranger": false
+      },
+      "eip712UserDecrypt": {
+        "owner": {
+          "fillLots": "2",
+          "paymentUnits": "676"
+        },
+        "auditor": {
+          "fillLots": "2",
+          "paymentUnits": "676"
+        }
+      }
+    },
+    "receipt5_stock4OpeningTaxedSellAndSandboxSihGraduation": {
+      "presetId": 9200003,
+      "scopeDisclosure": "Graduated into developer-fork sandbox SIH deployed alongside fork OpenFour Core on BSC Testnet (Chain 97); not official Four.meme mainnet SIH.",
+      "quoteAsset": "0xB179cBFdE44a9960Dd6C88bC3D163d36C65ae7C9",
+      "token": "0xb4946A1bF47228E05818eAe4eCC4D52aa3E9D8F1",
+      "book": "0x5707458037cEb236f3706E8D8436260b58B2C6Ee",
+      "wrapper": "0xBa6D9d12ea5E65b5F2B86958B1E2bBB84f8971E5",
+      "vault": "0xf56CD0f3866D39BB6f9a6f30031F609FA9Fc2852",
+      "clearedTuple": {
+        "ok": true,
+        "k": 2,
+        "volume": 6,
+        "buyersRationed": false,
+        "priority": 5,
+        "level": 14
+      },
+      "taxWei": {
+        "afterOpeningBuy3pct": "60794379897325",
+        "afterPostOpenSell3pct": "71421535714382"
+      },
+      "graduation": {
+        "migrateTagId": "0x4d9a569156253e90",
+        "sihManager": "0xd6A7De21afdB5ce8479329dAa50B45e1cFCF3e5a",
+        "sihHook": "0xcBcaa06d9C1AbE132cF2972e0B930C40b3B6c83B",
+        "memePoolId": "0xbe1a650286846a2c1964c2b643f4e5d721c961dfec4a35375d35453cc1e7f611",
+        "liquidity": "4427188724235731064798"
+      },
+      "kmsTimingsMs": {
+        "settle6Handles": 37636,
+        "bookUnwrap1Handle": 5738,
+        "lotUnwrap1Handle": 5954
+      },
+      "txs": {
+        "bnc4AcquireSwap": "0x251b4b60a9a3a4b2123ef90eff64da0d1b024a015e1932fab6a75982f5e1b35f",
+        "launch": "0x7c3c0eda7099d86df8dec13f3be4d00fce57d09db6de837712191ee1f169f241",
+        "submitBuy": [
+          "0x467dad93e43b49325ad6f6bc9a9ee589febf7e0eb95f9f83e438e53bdbd15593",
+          "0x6902e4de8f5e0eebb446afe510fc2a4a06d37f404c8d22b44ff81ecfc0cfe5ee",
+          "0xde5bc9ed1b0d19c3b6a9152c5ae928d929a60dbd3e2697d5c61babb25bab9184"
+        ],
+        "clearSteps": [
+          "0x4f7892fe223dfbb77e9c9aad60d3d1600153dc5cb5ffda1a6bbac60049c3829c",
+          "0x0871cd4c9ac32b154288145951e08ca30e3260d390746305aedc25cf6cee3e7e",
+          "0xa06001a87260b8659421ae0a34d8d8ab2af1cfae992c8175726bc6d751978b6e",
+          "0xa0b1b88f8e50cea011537092488eee213f6aaf49a5d01a0488237e6cc03538e2",
+          "0x6b765a184aae38f506c1e1f7b8d1aa87d7f94f53725ac461a10a1aff90ffea7f",
+          "0x549c387082ffb100b560634ca0a5373813485e3fa3a46b4240e56f693d9a7ac0"
+        ],
+        "settle": "0x926dd4b4d1988524e31947d16c13b3fd1eba1e78c61a506c331c656edae4bb04",
+        "requestUnwrap": "0x8c56ab570cc43ebb77ffd5645856b0ac5aaa2c89c25e6ff863d6434491cab595",
+        "finalizeUnwrap": "0x4c17ea5afdb2720b90b55e16e2b6494c6c5c11f5c0c330e5f6027c1d154117ca",
+        "execute": "0x81eba31036e40b525608c436828b28df4ff130a59e7058c97f6c4294d209a207",
+        "claim": [
+          "0x02a55c47ae49929fed35dfc07f36a85c206a0cc15220a462224a227bf6a7bd82",
+          "0x36a4652de248bdfb636947cb67219c9c8cf8d79e52f08457fd625fffcb7d0fce",
+          "0x406132e1a13d81e2cfc6ee5e7e6e5988811cdc78fc95fbbfb8ed5d12c9d3f418"
+        ],
+        "lotUnwrap": "0x3a82253d8a245fc7e360e61f39c033c5cdb7a4031ceeca6a60ac603c9bc6023f",
+        "lotFinalizeUnwrap": "0xd332a174f2fd0f8651bf5eae1afb1909fde18fc6ed9aa2f99fdfdcc6736d6372",
+        "postOpenTaxedSell": "0x6e152be2903eba4944512c94daa17826fbe707a43d25537f1d93768846b3de61",
+        "selloutGraduateBuy": "0x154f576407e1c9875d5c03f36e0dc163de172916b701a1621457e5b2c817b7cf",
+        "explicitMigrate": null,
+        "withdrawCredits": {
+          "keeper": "0x1932710693c153e6f68d20533af6ef01781b5f00cb1c24e97af55f5f7982174e"
+        }
+      }
+    }
+  }
+}

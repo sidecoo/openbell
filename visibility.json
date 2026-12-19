@@ -71,7 +71,7 @@
       "how": "Public on-chain during OpeningBook.execute() via core.buy(token, T * LOT, gross, 0, \"\") emitting TradeExecuted and Bought, and readable from OpeningAuction.phase(token) and SealedOpenTradeModule.evaluate()."
     },
     {
-      "fact": "On-chain verified 32-tier supply table N_0..N_31, price grid p_0..p_31, and preset 9100002 parameters",
+      "fact": "On-chain verified 32-tier supply table N_0..N_31, price grid p_0..p_31, and preset 9200002 / 9200003 parameters",
       "encrypted": false,
       "visible_to": [
         "public",
@@ -84,7 +84,7 @@
         "rpc_and_relayer"
       ],
       "granted_to": [],
-      "how": "Publicly stored on OpeningBook registration and validated on-chain against OpenFour.cost() and SealedOpenPresetValidator; no trust in the supply table submitter."
+      "how": "Publicly stored on OpeningBook registration and validated on-chain against OpenFour.cost() and SealedOpenPresetValidator / SealedOpenStock4Validator; no trust in the supply table submitter."
     },
     {
       "fact": "Wallet addresses, timestamps, order count, 0.0001 BNB keeper fee, 0.005 BNB launch bond, disclose() viewer addresses, and cWBNB wrap/unwrap amounts",

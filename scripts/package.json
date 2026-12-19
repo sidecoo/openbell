@@ -1,0 +1,10 @@
+{
+  "name": "openbell-scripts",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@zama-fhe/sdk": "3.9.2",
+    "viem": "^2.43.0"
+  }
+}

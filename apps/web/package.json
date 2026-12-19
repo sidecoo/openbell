@@ -1,6 +1,6 @@
 {
   "name": "openbell-web",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -11,8 +11,10 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@zama-fhe/sdk": "3.9.2",
     "react": "^19.1.0",
-    "react-dom": "^19.1.0"
+    "react-dom": "^19.1.0",
+    "viem": "^2.21.0"
   },
   "devDependencies": {
     "@testing-library/jest-dom": "^6.6.3",

@@ -1,25 +1,28 @@
-import { useState } from 'react';
-import { EvidenceLedger } from './components/EvidenceLedger';
-import { OpeningSimulator } from './components/OpeningSimulator';
-import { PresetExplorer } from './components/PresetExplorer';
-import { VisibilityMatrix } from './components/VisibilityMatrix';
-import { BSC_TELEMETRY, formatNumber, POLICY } from './lib/openfourData';
+import { useState } from "react";
+import { CounterfactualPanel } from "./components/CounterfactualPanel";
+import { EvidenceLedger } from "./components/EvidenceLedger";
+import { LiveChainConsole } from "./components/LiveChainConsole";
+import { OpeningSimulator } from "./components/OpeningSimulator";
+import { PresetExplorer } from "./components/PresetExplorer";
+import { VisibilityMatrix } from "./components/VisibilityMatrix";
+import { BSC_TELEMETRY, formatNumber, POLICY } from "./lib/openfourData";
 
-type ConsoleTab = 'simulator' | 'preset' | 'visibility' | 'evidence';
+type ConsoleTab = "live" | "counterfactual" | "simulator" | "preset" | "visibility" | "evidence";
 
 const TABS: readonly { id: ConsoleTab; index: string; label: string }[] = [
-  { id: 'simulator', index: '01', label: 'Opening Simulator (T=1..79)' },
-  { id: 'preset', index: '02', label: 'OpenFour Preset & Phase Gate' },
-  { id: 'visibility', index: '03', label: 'Selective Visibility Matrix' },
-  { id: 'evidence', index: '04', label: 'Evidence, Fork Proofs & HCU' },
+  { id: "live", index: "01", label: "Live Chain-97 & On-Demand FHE" },
+  { id: "counterfactual", index: "02", label: "9,367-Token Mainnet Replay" },
+  { id: "simulator", index: "03", label: "Opening Simulator (T=1..79)" },
+  { id: "preset", index: "04", label: "OpenFour Presets & Gate" },
+  { id: "visibility", index: "05", label: "Selective Visibility Matrix" },
+  { id: "evidence", index: "06", label: "Evidence, Fork Proofs & HCU" },
 ];
 
 export function App() {
-  const [activeTab, setActiveTab] = useState<ConsoleTab>('simulator');
+  const [activeTab, setActiveTab] = useState<ConsoleTab>("live");
 
   return (
     <div className="app-shell">
-      {/* Top Sticky Header */}
       <header className="site-header">
         <div className="container header-inner">
           <div className="brand-group">
@@ -41,55 +44,93 @@ export function App() {
             </div>
             <div>
               <div className="brand-title">
-                <span>OpenBell</span>
-                <span className="pill pill-lime">PRESET #9100002</span>
-                <span className="pill pill-emerald">OPENFOUR · ZAMA FHEVM</span>
+                <span>OpenBell v2</span>
+                <span className="pill pill-lime">PRESETS #9200002 &amp; #9200003</span>
+                <span className="pill pill-emerald">OPENFOUR · STOCK4 · ZAMA FHEVM</span>
               </div>
-              <div className="brand-sub">Sealed Bonding-Curve Opening Bell Console · Live BSC Testnet (Chain 97)</div>
+              <div className="brand-sub">
+                Sealed Bonding-Curve &amp; Stock4 Opening Call Console · Live BSC Testnet (Chain 97)
+              </div>
             </div>
           </div>
 
           <nav className="header-actions" aria-label="External project links">
-            <a className="ext-link" href={POLICY.liveUrl} target="_blank" rel="noreferrer">
-              openbell.sidecoo.com ↗
+            <a className="ext-link" href={POLICY.previewUrl}>
+              OpenFour Review UI (/preview) ↗
             </a>
             <a className="ext-link" href={POLICY.githubUrl} target="_blank" rel="noreferrer">
-              GitHub · boowenchen/openbell ↗
+              GitHub · sidecoo/openbell ↗
             </a>
-            <a className="ext-link" href={POLICY.demoVideoUrl} target="_blank" rel="noopener noreferrer">
-              Demo Video ↗
+            <a className="ext-link" href="/llms.txt" target="_blank" rel="noreferrer">
+              llms.txt ↗
             </a>
           </nav>
         </div>
       </header>
 
-      {/* Hero + Real BSC 72h four.meme Telemetry Banner */}
       <section className="hero-band">
         <div className="container">
           <div className="hero-top">
             <div className="hero-copy">
-              <div className="hero-kicker">BNB Chain Privacy Hackathon · Four.meme Track</div>
-              <h1>Encrypted Opening Call Auction for OpenFour Bonding Curves</h1>
+              <div className="hero-kicker">BNB Chain Privacy Hackathon · Four.meme Track (Private Moves, Public Memes)</div>
+              <h1>Encrypted Opening Call Auction for OpenFour Bonding &amp; Stock4 Curves</h1>
               <p>
-                Locks direct curve trading fail-closed during launch, clears sealed FHE bids across 32 verified supply
-                tiers (<code>T &lt;= 79</code> lots), executes one exact-amount OpenFour Core purchase, and settles
-                every winning buyer—creator and public alike—at the exact same uniform average cost{' '}
-                <code>C(T) / T</code>.
+                Locks direct curve trading fail-closed during launch, clears FHE-encrypted bids across 32 on-chain
+                verified supply tiers (<code>T &lt;= 79</code> lots), executes one exact-amount OpenFour Core purchase,
+                and settles every winning auction participant at the exact same uniform average cost <code>C(T)/T</code>{" "}
+                — <strong>0% price spread among auction participants, structurally eliminating block-0 ordering profit</strong>.
               </p>
             </div>
             <div className="hero-status-box">
-              <strong>Live on BSC Testnet (Chain 97) · 8/8 Sourcify Verified</strong>
-              Deployed on our developer-owned Chain-97 OpenFour fork Registry (<code>0x0AF7…7ed4</code>) with all 8
-              OpenBell &amp; <code>callbook</code> contracts verified on Sourcify. This static console runs an exact
-              client-side mirror of <code>OpeningBook</code> &amp; <code>SealedOpenTradeModule</code>. Unaudited
-              prototype; awaiting official Four.meme Registry approval.
+              <strong>Live on BSC Testnet (Chain 97) · 10/10 Sourcify Verified</strong>
+              Deployed on our developer-fork Chain-97 OpenFour Core, Registry &amp; Sandbox SIH (<code>0x8CBA…9C58</code>),
+              plus dual-chain fork tests against official Chain-97 &amp; Chain-56 OpenFour Core. Unaudited hackathon build;
+              official Four.meme Registry listing awaits governance approval.
+            </div>
+          </div>
+
+          {/* First-Screen Transparent Privacy Boundary Card */}
+          <div className="privacy-boundary-card" aria-label="Transparent Privacy Boundary">
+            <div className="telemetry-head" style={{ marginBottom: 12 }}>
+              <h2>Transparent Privacy Boundary (At a Glance)</h2>
+              <span className="pill">Note: m = 3 is a clearing quorum threshold, NOT a Sybil-resistant anonymity set</span>
+            </div>
+            <div className="privacy-boundary-grid">
+              <div className="boundary-col encrypted">
+                <div className="stat-label">ENCRYPTED IN FHE (ZAMA FHEVM)</div>
+                <ul>
+                  <li>Individual order quantity <code>q</code> &amp; limit tier index <code>L</code></li>
+                  <li>Escrowed <code>cWBNB</code> / <code>cBNC4</code> &amp; funded order counter</li>
+                  <li>Individual fill, telescoping payment &amp; refund handles</li>
+                  <li>Selective disclosure only to owner &amp; up to 3 explicit <code>disclose()</code> auditors</li>
+                </ul>
+              </div>
+              <div className="boundary-col public">
+                <div className="stat-label">INTENTIONALLY PUBLIC ON-CHAIN</div>
+                <ul>
+                  <li>Participant wallet addresses, timestamps &amp; total order count</li>
+                  <li>Verified 32-tier supply table <code>N_0..N_31</code> &amp; price grid</li>
+                  <li>Aggregate clearing tuple <code>(ok, k*, T, buyersRationed, A_p, A_lvl)</code></li>
+                  <li>Single aggregate <code>OpenFourCore.buy(T lots)</code> &amp; trade gate phase</li>
+                </ul>
+              </div>
+              <div className="boundary-col unwrap">
+                <div className="stat-label">PLAINTEXT UPON UNWRAP / SELL</div>
+                <ul>
+                  <li>Winning allocations arrive as confidential ERC-7984 <code>LotWrapper</code></li>
+                  <li>Calling <code>LotWrapper.unwrap() → finalizeUnwrap()</code> reveals unwrapped lots via Zama KMS</li>
+                  <li>Post-open <code>OpenFourCore.sell()</code> &amp; <code>cWBNB</code>/<code>cBNC4</code> wraps are public ERC-20 flows</li>
+                </ul>
+              </div>
             </div>
           </div>
 
           <div className="telemetry-panel" aria-label="Real BSC Mainnet 72-Hour four.meme Telemetry">
             <div className="telemetry-head">
               <h2>Empirical Grounding · {BSC_TELEMETRY.windowLabel}</h2>
-              <span className="pill">Source: docs/BSC-SNIPER-DATA.md · {formatNumber(BSC_TELEMETRY.tokensObserved)} four.meme tokens</span>
+              <span className="pill">
+                Source: docs/COUNTERFACTUAL-REPLAY.md · {formatNumber(BSC_TELEMETRY.tokensObserved)} four.meme tokens
+              </span>
             </div>
 
             <div className="telemetry-grid">
@@ -99,22 +140,19 @@ export function App() {
                 <div className="stat-sub">Bought inside creation tx at curve floor</div>
               </div>
               <div className="stat-card">
-                <div className="stat-label">EXTERNAL SNIPES (B0 / B3 / B20)</div>
-                <div className="stat-value lime">
-                  {BSC_TELEMETRY.externalSnipeB0Pct} / {BSC_TELEMETRY.externalSnipeB3Pct} /{' '}
-                  {BSC_TELEMETRY.externalSnipeB20Pct}
-                </div>
-                <div className="stat-sub">228 / 338 / 472 tokens hit externally</div>
+                <div className="stat-label">ORDERING RENT (N=20 / N=40)</div>
+                <div className="stat-value lime">26.36 / 34.46 BNB</div>
+                <div className="stat-sub">8.04% / 8.73% of opening volume paid above C(T)/T</div>
               </div>
               <div className="stat-card">
-                <div className="stat-label">BLOCK-0 EXTERNAL PNL</div>
-                <div className="stat-value">{BSC_TELEMETRY.block0ExternalPnlBnb}</div>
-                <div className="stat-sub">Lower bound (curve sells; 24.2 BNB single token)</div>
+                <div className="stat-label">FLAGSHIP SNIPE RATIO</div>
+                <div className="stat-value">4.775x / 3.033x</div>
+                <div className="stat-sub">Max/Min &amp; Ext/Dev on 0xdb08…4444 (N=20)</div>
               </div>
               <div className="stat-card">
-                <div className="stat-label">LATE-BUYER INFLOW</div>
-                <div className="stat-value">{BSC_TELEMETRY.lateBuyerInflowBnb}</div>
-                <div className="stat-sub">Same 101 BNB-quoted sniped cohort</div>
+                <div className="stat-label">LIVE V2 CONTRACTS</div>
+                <div className="stat-value emerald">10/10 Sourcify</div>
+                <div className="stat-sub">BondingV1 (#9200002) + Stock4 (#9200003)</div>
               </div>
               <div className="stat-card">
                 <div className="stat-label">P99 WALLETS (FIRST 3 BLOCKS)</div>
@@ -124,25 +162,10 @@ export function App() {
                 <div className="stat-sub">Fits comfortably inside 1,024-order batch cap</div>
               </div>
             </div>
-
-            <div className="candid-split">
-              <div className="candid-box changes">
-                <strong>What OpenBell Changes</strong>
-                Eliminates creator block-0 front-running (<code>presaleQuote = 0</code>, fail-closed gate) and enforces
-                one uniform opening entry price <code>C(T)/T</code> across every winning bidder in the launch window.
-              </div>
-              <div className="candid-box limits">
-                <strong>What OpenBell Does NOT Eliminate (Candid Limit)</strong>
-                Does not eliminate coordinated multi-wallet bundling or Sybil bidding: funded clusters can still
-                subscribe heavily or meet <code>m = 3</code> funded orders, but they pay the exact same uniform price as
-                everyone else.
-              </div>
-            </div>
           </div>
         </div>
       </section>
 
-      {/* Primary Console Tabs */}
       <div className="tab-bar-wrap">
         <div className="container">
           <div className="tab-bar" role="tablist" aria-label="OpenBell Console Modules">
@@ -163,37 +186,35 @@ export function App() {
         </div>
       </div>
 
-      {/* Main Module Viewport */}
       <main className="main-content">
         <div className="container">
-          {activeTab === 'simulator' && <OpeningSimulator />}
-          {activeTab === 'preset' && <PresetExplorer />}
-          {activeTab === 'visibility' && <VisibilityMatrix />}
-          {activeTab === 'evidence' && <EvidenceLedger />}
+          {activeTab === "live" && <LiveChainConsole />}
+          {activeTab === "counterfactual" && <CounterfactualPanel />}
+          {activeTab === "simulator" && <OpeningSimulator />}
+          {activeTab === "preset" && <PresetExplorer />}
+          {activeTab === "visibility" && <VisibilityMatrix />}
+          {activeTab === "evidence" && <EvidenceLedger />}
         </div>
       </main>
 
-      {/* Footer */}
       <footer className="site-footer">
         <div className="container footer-inner">
           <div>
-            <strong style={{ color: 'var(--text-primary)' }}>OpenBell</strong> · Encrypted OpenFour Bonding-Curve
-            Opening Call Auction · MIT License (Copyright © 2026 sidecoo)
+            <strong style={{ color: "var(--text-primary)" }}>OpenBell v2</strong> · Encrypted OpenFour Bonding &amp;
+            Stock4 Opening Call Auction · MIT License (Copyright © 2026 sidecoo)
             <div style={{ marginTop: 4 }}>
-              Built on the shared <code>callbook</code> FHE clearing engine (<code>Mode.Curve</code>) and Zama fhEVM.
-              Live on developer-owned BSC Testnet (Chain 97) fork Core/Registry (8/8 Sourcify verified); awaiting
-              independent audit and official Four.meme review.
+              Built on sibling <code>callbook</code> FHE clearing engine (zero edits) and Zama fhEVM. Live on
+              developer-fork BSC Testnet (Chain 97) Core/Registry/Sandbox SIH (10/10 Sourcify verified); official
+              Four.meme Registry listing requires independent audit &amp; governance approval.
             </div>
           </div>
           <div className="footer-links">
-            <a href={POLICY.liveUrl} target="_blank" rel="noreferrer">
-              {POLICY.liveUrl}
-            </a>
+            <a href={POLICY.previewUrl}>/preview</a>
             <a href={POLICY.githubUrl} target="_blank" rel="noreferrer">
               {POLICY.githubUrl}
             </a>
-            <a href={POLICY.demoVideoUrl} target="_blank" rel="noopener noreferrer">
-              Demo Video ↗
+            <a href="/llms.txt" target="_blank" rel="noreferrer">
+              llms.txt
             </a>
           </div>
         </div>

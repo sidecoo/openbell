@@ -2,14 +2,32 @@
 pragma solidity ^0.8.27;
 
 import {StdFhevmChains} from "@fhevm/forge/StdFhevmChains.sol";
+import {Plaintexts, EncryptedInput} from "@fhevm/forge/TestFhevm.sol";
+import {LibEncryptedInput} from "@fhevm/forge/LibEncryptedInput.sol";
 import {console2} from "forge-std/console2.sol";
-import {Flow, OpeningAuction, OpeningBook, ConfidentialWBNB, Policy, Phase, OF, IOpenFourCore, IOpenFourVault, IERC20} from "./Flow.sol";
+import {Vm} from "forge-std/Vm.sol";
+import {Flow, OpeningAuction, OpeningBook, ConfidentialWBNB, ConfidentialBNC4, Policy, Phase, OF, IOpenFourCore, IOpenFourVault, IERC20} from "./Flow.sol";
 import {ForkTools, OpenFour, IOpenFourCurveModule} from "./ForkTools.sol";
 import {Install} from "../script/Deploy.s.sol";
+import {LotWrapper} from "../src/LotWrapper.sol";
+
+interface ICoreMigrate {
+    function migrate(address token) external;
+}
+
+interface IStock4TaxTokenState {
+    function feeAccumulated() external view returns (uint256);
+    function totalTaxCollected() external view returns (uint256);
+    function sellFeeRate() external view returns (uint256);
+    function buyFeeRate() external view returns (uint256);
+}
 
 /// Full opening call auction lifecycle against our fork-deployed OpenFour Core on chain 97.
 contract ForkTest is Flow {
+    using LibEncryptedInput for EncryptedInput;
     uint256 private nonceBase = 900_000;
+    ConfidentialBNC4 private stock4Currency;
+    bool private stock4Registered;
 
     function setUp() public override {
         super.setUp();
@@ -23,15 +41,17 @@ contract ForkTest is Flow {
         address owner = ForkTools.owner();
         vm.deal(owner, 10 ether);
         vm.startPrank(owner);
-        Install.Deployed memory d = Install.deploy(core, owner);
+        Install.Deployed memory d = Install.deploy(core, owner, owner, vm.getNonce(owner));
         vm.stopPrank();
         auction = d.auction;
         currency = d.currency;
+        stock4Currency = d.stock4Currency;
+        stock4Registered = d.stock4Registered;
         launcher = auction.launcher();
 
         // Compute the exact 32-level supply table N_0..N_31 from the live bondingV1 curve + FeeRouter.
         uint256 snap = fhevm.snapshotState();
-        (bytes memory probeArgs, bytes memory probeSig) = ForkTools.signed(address(this), address(0), 777_001);
+        (bytes memory probeArgs, bytes memory probeSig) = ForkTools.signed(address(this), address(0), address(this), 777_001);
         address probeToken = core.createToken(probeArgs, probeSig);
         OF.RuntimeConfig memory cfg = OpenFour.config(core, probeToken);
         uint256 initial = IOpenFourCurveModule(cfg.curveModule).getInitialPrice() * Policy.LOT / 1 ether / Policy.UNIT;
@@ -43,7 +63,7 @@ contract ForkTest is Flow {
         uint64 n = 0;
         for (uint256 k = 0; k < 32; ++k) {
             while (n < Policy.CAP) {
-                uint256 nextGross = OpenFour.cost(core, probeToken, cfg.curveModule, cfg.vault, Policy.PID, cfg.createBlock, n + 1);
+                uint256 nextGross = OpenFour.cost(core, probeToken, cfg.curveModule, cfg.vault, Policy.PID, cfg.createBlock, n + 1, Policy.LOT);
                 uint256 nextUnits = (nextGross + Policy.UNIT - 1) / Policy.UNIT;
                 if (nextUnits <= uint256(n + 1) * grid[k]) {
                     n++;
@@ -60,7 +80,7 @@ contract ForkTest is Flow {
     }
 
     function _args(uint256 id) internal view override returns (bytes memory, bytes memory) {
-        return ForkTools.signed(address(launcher), address(auction), nonceBase + id);
+        return ForkTools.signed(address(launcher), address(auction), address(this), nonceBase + id);
     }
 
     function test_forkGateBlocksAllNonAuctionTradesUntilOpen() public {
@@ -177,5 +197,141 @@ contract ForkTest is Flow {
         assertEq(table[31], Policy.CAP);
         OpeningBook second = _create(777);
         assertEq(auction.book(second.token()), address(second));
+    }
+
+    function _computeStock4Table(address founderEoa) private returns (uint64[] memory sTable) {
+        uint256 snap = fhevm.snapshotState();
+        (bytes memory pArgs, bytes memory pSig) =
+            ForkTools.signedStock4(address(this), address(0), address(this), founderEoa, 300, 888_001);
+        address pTok = core.createToken(pArgs, pSig);
+        OF.RuntimeConfig memory cfg = OpenFour.config(core, pTok);
+        uint256 initial = IOpenFourCurveModule(cfg.curveModule).getInitialPrice() * Policy.STOCK4_LOT / 1 ether / Policy.UNIT;
+        uint64[] memory grid = new uint64[](32);
+        grid[0] = uint64(initial);
+        for (uint256 i = 1; i < 32; ++i) grid[i] = (grid[i - 1] * 11 + 9) / 10;
+
+        sTable = new uint64[](32);
+        uint64 n = 0;
+        for (uint256 k = 0; k < 32; ++k) {
+            while (n < Policy.STOCK4_CAP) {
+                uint256 nextGross = OpenFour.cost(
+                    core, pTok, cfg.curveModule, cfg.vault, Policy.STOCK4_PID, cfg.createBlock, n + 1, Policy.STOCK4_LOT
+                );
+                uint256 nextUnits = (nextGross + Policy.UNIT - 1) / Policy.UNIT;
+                if (nextUnits <= uint256(n + 1) * grid[k]) n++;
+                else break;
+            }
+            sTable[k] = n;
+            console2.log("STOCK4_N", k, grid[k], n);
+        }
+        assertTrue(fhevm.revertToState(snap));
+    }
+
+    function _verifyStock4PostOpenAndGraduate(address stTok, OpeningBook sb) private {
+        uint256 taxAfterOpening = IStock4TaxTokenState(stTok).totalTaxCollected();
+        assertGt(taxAfterOpening, 0, "3% buy tax credited during sealed opening");
+        address trader = _user(930);
+        deal(Policy.BNC4, trader, 5 ether);
+        vm.startPrank(trader);
+        IERC20(Policy.BNC4).approve(address(core), type(uint256).max);
+        core.buy(stTok, Policy.STOCK4_LOT, 1 ether, 0, "");
+        assertEq(IERC20(stTok).balanceOf(trader), Policy.STOCK4_LOT);
+        uint256 taxAfterBuy = IStock4TaxTokenState(stTok).totalTaxCollected();
+        assertGt(taxAfterBuy, taxAfterOpening, "3% buy tax credited on post-open buy");
+
+        IERC20(stTok).approve(address(core), Policy.STOCK4_LOT);
+        core.sell(stTok, Policy.STOCK4_LOT, 0, 0, "");
+        assertGt(IStock4TaxTokenState(stTok).totalTaxCollected(), taxAfterBuy, "3% sell tax credited to Stock4TaxToken");
+
+        uint256 rem = IOpenFourVault(sb.vault()).remainingForSale();
+        vm.recordLogs();
+        core.buy(stTok, rem, 5 ether, 0, "");
+        assertEq(IOpenFourVault(sb.vault()).remainingForSale(), 0);
+        vm.stopPrank();
+
+        if (IOpenFourVault(sb.vault()).phase() == OF.Phase.MigratePending) {
+            ICoreMigrate(address(core)).migrate(stTok);
+        }
+        assertEq(uint8(IOpenFourVault(sb.vault()).phase()), uint8(OF.Phase.Migrated), "expected Migrated phase");
+        Vm.Log[] memory logs = vm.getRecordedLogs();
+        bool sawMigrateExecuted = false;
+        bool sawMemePoolCreated = false;
+        bytes32 memePoolTopic = keccak256("MemePoolCreated(address,address,bytes32,uint160,uint128)");
+        for (uint256 i; i < logs.length; ++i) {
+            if (logs[i].emitter == address(core) && logs[i].topics[0] == IOpenFourCore.MigrateExecuted.selector) {
+                sawMigrateExecuted = true;
+                (,, bytes8 migrateTagId,,,,,) = abi.decode(
+                    logs[i].data, (address, address, bytes8, uint256, uint256, bytes32, uint8, bytes)
+                );
+                assertEq(migrateTagId, bytes8(0x4d9a569156253e90));
+            }
+            if (logs[i].topics[0] == memePoolTopic) {
+                sawMemePoolCreated = true;
+            }
+        }
+        assertTrue(sawMigrateExecuted, "expected MigrateExecuted (0x4d9a569156253e90)");
+        assertTrue(sawMemePoolCreated, "expected MemePoolCreated on sandbox SIH manager");
+    }
+
+    function test_forkStock4EncryptedOpeningTaxedSellAndSandboxSihGraduation() public {
+        if (!stock4Registered) return;
+
+        address founderEoa = _user(910);
+        uint64[] memory sTable = _computeStock4Table(founderEoa);
+
+        (bytes memory sArgs, bytes memory sSig) =
+            ForkTools.signedStock4(address(launcher), address(auction), address(this), founderEoa, 300, 888_002);
+        (address stTok, address stInst) = launcher.launch{value: BOND}(sArgs, sSig, sTable);
+        OpeningBook sb = OpeningBook(stInst);
+        assertEq(auction.book(stTok), stInst);
+        assertEq(IStock4TaxTokenState(stTok).buyFeeRate(), 300);
+        assertEq(IStock4TaxTokenState(stTok).sellFeeRate(), 300);
+
+        address sniper = _user(911);
+        deal(Policy.BNC4, sniper, 1 ether);
+        vm.startPrank(sniper);
+        IERC20(Policy.BNC4).approve(address(core), type(uint256).max);
+        vm.expectRevert();
+        core.buy(stTok, Policy.STOCK4_LOT, 1 ether, 0, "");
+        vm.stopPrank();
+
+        vm.warp(sb.opensAt());
+        (,,, bytes32 ladder,,) = sb.info(1);
+        for (uint256 i; i < 3; ++i) {
+            address u = _user(920 + i);
+            vm.deal(u, 1 ether);
+            deal(Policy.BNC4, u, 1 ether);
+            vm.startPrank(u);
+            IERC20(Policy.BNC4).approve(address(stock4Currency), 1 ether);
+            stock4Currency.wrap(u, 1 ether);
+            stock4Currency.setOperator(address(sb), type(uint48).max);
+            vm.stopPrank();
+
+            EncryptedInput memory e = encryptValues(tvUint64(2), tvUint8(4), address(sb), u);
+            vm.prank(u);
+            sb.submitBuy{value: 1e14}(ladder, 1, e.externalEuint64At(0), e.externalEuint8At(1), e.inputProof());
+        }
+
+        vm.warp(sb.opensAt() + 121);
+        for (uint256 j; j < 6; ++j) sb.clearStep(1);
+        (Plaintexts memory pt, bytes memory settleSig) = decryptPublicWithSignatures(sb.handles(1));
+        sb.settle(1, pt.abiEncoded(), settleSig);
+        sb.requestUnwrap();
+        bytes32[] memory uHandles = new bytes32[](1);
+        uHandles[0] = sb.requestId();
+        (, bytes memory uSig) = decryptPublicWithSignatures(uHandles);
+        sb.finalizeUnwrap(uSig);
+        sb.execute();
+        assertEq(uint8(auction.phase(stTok)), uint8(Phase.EXECUTED));
+
+        uint256[] memory one = new uint256[](1);
+        one[0] = 0;
+        sb.prepareClaim(0);
+        sb.claim(one);
+        LotWrapper lots = LotWrapper(address(sb.base()));
+        assertEq(lots.rate(), Policy.STOCK4_LOT);
+        assertEq(_balance(lots.confidentialBalanceOf(_user(920))), 2);
+
+        _verifyStock4PostOpenAndGraduate(stTok, sb);
     }
 }

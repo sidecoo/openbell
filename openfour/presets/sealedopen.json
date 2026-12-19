@@ -1,0 +1,64 @@
+{
+  "id": "sealedopen",
+  "name": "SealedOpen",
+  "description": "Encrypted opening call auction on OpenFour bondingV1: uniform clearing price, 79% supply cap preventing premature migration, fail-closed TradeModule gate, and post-open curve trading",
+  "version": "2.0.0",
+  "presetId": 9200002,
+  "basePresetId": 1778027615722,
+  "validator": {
+    "contract": "SealedOpenPresetValidator",
+    "args": ["0x19Ed513028A97452dE06bc6B862A31EF59F8Cc1F"]
+  },
+  "tokenImpl": {
+    "reuse": "fork"
+  },
+  "modules": {
+    "token": {
+      "contract": "StandardTokenModule",
+      "keySource": "module.token.standard",
+      "reuse": true
+    },
+    "vault": {
+      "contract": "StandardVault",
+      "keySource": "module.vault.standard",
+      "reuse": true
+    },
+    "curve": {
+      "contract": "BondingCurveModule",
+      "keySource": "module.curve.bonding",
+      "reuse": true
+    },
+    "trade": {
+      "contract": "SealedOpenTradeModule",
+      "keySource": "module.trade.sealed_open",
+      "version": "2.0.0"
+    },
+    "migrate": {
+      "contract": "BondingMigrateModule",
+      "keySource": "module.migrate.bonding",
+      "reuse": true
+    }
+  },
+  "create": {
+    "name": "OpenBell Launch",
+    "symbol": "BELL",
+    "tokenUri": "",
+    "quoteAsset": "0xae13d989daC2f0dEbFf460aC112a837C89BAa7cd",
+    "maxSupply": "10000000000",
+    "saleAmount": "8000000000",
+    "raiseAmount": "0.1",
+    "antiSniperEnabled": false,
+    "presaleQuote": "0",
+    "trade": {
+      "preparation": "60",
+      "window": "120",
+      "auction": "0x19Ed513028A97452dE06bc6B862A31EF59F8Cc1F",
+      "expectedPayer": "<CALLER_EOA>"
+    }
+  },
+  "loop": {
+    "buyAmount": "100000000",
+    "sellAmount": "100000000",
+    "sell": true
+  }
+}

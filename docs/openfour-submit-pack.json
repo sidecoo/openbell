@@ -1,0 +1,409 @@
+{
+  "kind": "openfour-submit-pack",
+  "version": "1",
+  "createdAt": "2026-12-19T13:16:43.097Z",
+  "gitRev": "3640337d02dc4b99851fe32e28aaaca7ed78b4c5",
+  "chainId": 97,
+  "forkRegistry": "0x8CBA800d6b19C9e6165839b319d485d4662B9C58",
+  "forkCore": "0x9b5f27951CE989deE426aC236f0d8880F7280f12",
+  "forkTools": "0xEd9f5D7570b8c6d5927AFdd38b57Fbc5d7e8e532",
+  "presets": [
+    {
+      "id": "sealedopen",
+      "presetId": 9200002,
+      "name": "SealedOpen",
+      "description": "Encrypted opening call auction on OpenFour bondingV1: uniform clearing price, 79% supply cap preventing premature migration, fail-closed TradeModule gate, and post-open curve trading",
+      "path": "openfour/presets/sealedopen.json",
+      "modules": {
+        "token": {
+          "contract": "StandardTokenModule",
+          "keySource": "module.token.standard",
+          "reuse": true
+        },
+        "vault": {
+          "contract": "StandardVault",
+          "keySource": "module.vault.standard",
+          "reuse": true
+        },
+        "curve": {
+          "contract": "BondingCurveModule",
+          "keySource": "module.curve.bonding",
+          "reuse": true
+        },
+        "trade": {
+          "contract": "SealedOpenTradeModule",
+          "keySource": "module.trade.sealed_open",
+          "version": "2.0.0"
+        },
+        "migrate": {
+          "contract": "BondingMigrateModule",
+          "keySource": "module.migrate.bonding",
+          "reuse": true
+        }
+      },
+      "validator": {
+        "contract": "SealedOpenPresetValidator",
+        "args": [
+          "0x19Ed513028A97452dE06bc6B862A31EF59F8Cc1F"
+        ]
+      },
+      "tokenImpl": {
+        "reuse": "fork"
+      },
+      "encodedTags": "0x01b52489072136df058d7988e142c484c8d4ea8aaaf7bafef8f4412cc23dbe8d041b8db13878ac53f137d2350f0b6e04f00000000000000000",
+      "liveEncodeSchemas": {
+        "token": {
+          "kind": "",
+          "version": 0,
+          "params": []
+        },
+        "vault": {
+          "kind": "",
+          "version": 0,
+          "params": []
+        },
+        "curve": {
+          "kind": "curve",
+          "version": 1,
+          "params": []
+        },
+        "trade": {
+          "kind": "trade",
+          "version": 2,
+          "params": [
+            {
+              "name": "preparation",
+              "abiType": "uint32",
+              "decimals": 0,
+              "optional": false,
+              "label": "Preparation (seconds)",
+              "defaultValue": "60",
+              "description": "",
+              "minValue": "30",
+              "maxValue": "3600"
+            },
+            {
+              "name": "window",
+              "abiType": "uint32",
+              "decimals": 0,
+              "optional": false,
+              "label": "Order window (seconds)",
+              "defaultValue": "120",
+              "description": "",
+              "minValue": "30",
+              "maxValue": "3600"
+            },
+            {
+              "name": "auction",
+              "abiType": "address",
+              "decimals": 0,
+              "optional": false,
+              "label": "Opening auction",
+              "defaultValue": "",
+              "description": "",
+              "minValue": "",
+              "maxValue": ""
+            },
+            {
+              "name": "expectedPayer",
+              "abiType": "address",
+              "decimals": 0,
+              "optional": false,
+              "label": "Launch payer",
+              "defaultValue": "",
+              "description": "Must match the OpeningLauncher caller or direct creator",
+              "minValue": "",
+              "maxValue": ""
+            }
+          ]
+        },
+        "migrate": {
+          "kind": "migrate",
+          "version": 1,
+          "params": []
+        },
+        "customData": {
+          "kind": "",
+          "version": 0,
+          "params": []
+        }
+      }
+    },
+    {
+      "id": "sealedopen-stock4",
+      "presetId": 9200003,
+      "name": "SealedOpenStock4",
+      "description": "Encrypted opening call auction on OpenFour Stock4 Tax (BNC4 quote): 1-10% opening/post-open buy & sell tax routed through TaxBondingVault, LotWrapper dividend-trap guard, and PancakeSwap Infinity Shared Inventory Hook (SIH) graduation",
+      "path": "openfour/presets/sealedopen-stock4.json",
+      "modules": {
+        "token": {
+          "contract": "Stock4TaxTokenModule",
+          "keySource": "module.token.tax_stock",
+          "reuse": true
+        },
+        "vault": {
+          "contract": "TaxBondingVault",
+          "keySource": "module.vault.tax_bonding",
+          "reuse": true
+        },
+        "curve": {
+          "contract": "BondingCurveModule",
+          "keySource": "module.curve.bonding",
+          "reuse": true
+        },
+        "trade": {
+          "contract": "SealedOpenStock4TradeModule",
+          "keySource": "module.trade.sealed_open_stock4",
+          "version": "2.0.0"
+        },
+        "migrate": {
+          "contract": "PancakeSwapV4SihMigrateModule",
+          "keySource": "module.migrate.bonding_tax_pcs_sih",
+          "reuse": true
+        }
+      },
+      "validator": {
+        "contract": "SealedOpenStock4Validator",
+        "args": [
+          "0x19Ed513028A97452dE06bc6B862A31EF59F8Cc1F",
+          "0x469e7730A3Ea1d2b36d21dD97c0F8F7307E76b74"
+        ]
+      },
+      "tokenImpl": {
+        "reuse": "fork"
+      },
+      "encodedTags": "0x01c9abd951e46406250f204ea4fc5f600fcf50b07e6760f3b4f4412cc23dbe8d04829c08fbaff59e504d9a569156253e900000000000000000",
+      "liveEncodeSchemas": {
+        "token": {
+          "kind": "token",
+          "version": 1,
+          "params": [
+            {
+              "name": "founder",
+              "abiType": "address",
+              "decimals": 0,
+              "optional": true,
+              "label": "Founder Address",
+              "defaultValue": "",
+              "description": "Empty defaults to creator. Ignored when taxVaultTypeId is set.",
+              "minValue": "",
+              "maxValue": ""
+            },
+            {
+              "name": "buyFeeRate",
+              "abiType": "uint256",
+              "decimals": 0,
+              "optional": false,
+              "label": "Buy Fee Rate (bps)",
+              "defaultValue": "300",
+              "description": "Range: 100-1000 (1%-10%)",
+              "minValue": "100",
+              "maxValue": "1000"
+            },
+            {
+              "name": "sellFeeRate",
+              "abiType": "uint256",
+              "decimals": 0,
+              "optional": false,
+              "label": "Sell Fee Rate (bps)",
+              "defaultValue": "300",
+              "description": "Range: 100-1000 (1%-10%)",
+              "minValue": "100",
+              "maxValue": "1000"
+            },
+            {
+              "name": "rateFounder",
+              "abiType": "uint256",
+              "decimals": 0,
+              "optional": false,
+              "label": "Founder Rate (%)",
+              "defaultValue": "10",
+              "description": "rate sum must equal 100",
+              "minValue": "10",
+              "maxValue": "100"
+            },
+            {
+              "name": "rateHolder",
+              "abiType": "uint256",
+              "decimals": 0,
+              "optional": false,
+              "label": "Holder Rate (%)",
+              "defaultValue": "70",
+              "description": "rate sum must equal 100",
+              "minValue": "0",
+              "maxValue": "100"
+            },
+            {
+              "name": "rateBurn",
+              "abiType": "uint256",
+              "decimals": 0,
+              "optional": false,
+              "label": "Burn Rate (%)",
+              "defaultValue": "5",
+              "description": "rate sum must equal 100",
+              "minValue": "0",
+              "maxValue": "100"
+            },
+            {
+              "name": "rateLiquidity",
+              "abiType": "uint256",
+              "decimals": 0,
+              "optional": false,
+              "label": "Liquidity Rate (%)",
+              "defaultValue": "5",
+              "description": "rate sum must equal 100",
+              "minValue": "0",
+              "maxValue": "100"
+            },
+            {
+              "name": "minShare",
+              "abiType": "uint256",
+              "decimals": 18,
+              "optional": false,
+              "label": "Min Share (Token)",
+              "defaultValue": "10000",
+              "description": "Holder below this amount does not share rewards",
+              "minValue": "10000",
+              "maxValue": ""
+            },
+            {
+              "name": "taxVaultTypeId",
+              "abiType": "bytes32",
+              "decimals": 0,
+              "optional": true,
+              "label": "Tax Vault Type ID",
+              "defaultValue": "",
+              "description": "bytes32 key registered in TaxRoyaltyRegistry. Empty = use founder address directly.",
+              "minValue": "",
+              "maxValue": ""
+            },
+            {
+              "name": "taxVaultInitParams",
+              "abiType": "bytes",
+              "decimals": 0,
+              "optional": true,
+              "label": "Tax Royalty Init Params",
+              "defaultValue": "",
+              "description": "ABI-encoded init data forwarded to the vault implementation. Check vault schema for encoding.",
+              "minValue": "",
+              "maxValue": ""
+            }
+          ]
+        },
+        "vault": {
+          "kind": "",
+          "version": 0,
+          "params": []
+        },
+        "curve": {
+          "kind": "curve",
+          "version": 1,
+          "params": []
+        },
+        "trade": {
+          "kind": "trade",
+          "version": 2,
+          "params": [
+            {
+              "name": "preparation",
+              "abiType": "uint32",
+              "decimals": 0,
+              "optional": false,
+              "label": "Preparation (seconds)",
+              "defaultValue": "60",
+              "description": "",
+              "minValue": "30",
+              "maxValue": "3600"
+            },
+            {
+              "name": "window",
+              "abiType": "uint32",
+              "decimals": 0,
+              "optional": false,
+              "label": "Order window (seconds)",
+              "defaultValue": "120",
+              "description": "",
+              "minValue": "30",
+              "maxValue": "3600"
+            },
+            {
+              "name": "auction",
+              "abiType": "address",
+              "decimals": 0,
+              "optional": false,
+              "label": "Opening auction",
+              "defaultValue": "",
+              "description": "",
+              "minValue": "",
+              "maxValue": ""
+            },
+            {
+              "name": "expectedPayer",
+              "abiType": "address",
+              "decimals": 0,
+              "optional": false,
+              "label": "Launch payer",
+              "defaultValue": "",
+              "description": "Must match the OpeningLauncher caller or direct creator",
+              "minValue": "",
+              "maxValue": ""
+            }
+          ]
+        },
+        "migrate": {
+          "kind": "migrate",
+          "version": 1,
+          "params": []
+        },
+        "customData": {
+          "kind": "",
+          "version": 0,
+          "params": []
+        }
+      }
+    }
+  ],
+  "sources": [
+    "src/Policy.sol",
+    "src/OpenFour.sol",
+    "src/LotWrapper.sol",
+    "src/OpeningBook.sol",
+    "src/OpeningAuction.sol",
+    "src/OpeningLauncher.sol",
+    "src/SealedOpenTradeModule.sol",
+    "src/SealedOpenPresetValidator.sol",
+    "src/SealedOpenStock4TradeModule.sol",
+    "src/SealedOpenStock4Validator.sol"
+  ],
+  "registration": {
+    "registry": "0x8CBA800d6b19C9e6165839b319d485d4662B9C58",
+    "core": "0x9b5f27951CE989deE426aC236f0d8880F7280f12",
+    "tools": "0xEd9f5D7570b8c6d5927AFdd38b57Fbc5d7e8e532",
+    "presetIds": [
+      9200002,
+      9200003
+    ],
+    "moduleKeys": {
+      "sealedOpen": "0x1b8db13878ac53f155468886640dbab36b6dbef24b9d4f9cdf02aeec6d672334",
+      "sealedOpenStock4": "0x829c08fbaff59e50fe6076e30e2d7efa156fba0846f5b60ebaee05aed2f82e1d"
+    },
+    "contracts": {
+      "auction": "0x19Ed513028A97452dE06bc6B862A31EF59F8Cc1F",
+      "launcher": "0x469e7730A3Ea1d2b36d21dD97c0F8F7307E76b74",
+      "bondingImpl": "0x665729ed1b8B7DebEFB6337478ff429Df710f6f4",
+      "stock4Impl": "0x4DC319A3E18F47Bb23DFC589A4877267FB7e2851",
+      "currency": "0x041021fed78108e845321156f9108B1301040fCf",
+      "stock4Currency": "0xA6687b026604bE5773B2E30568dd50AD87Dc3Ff1",
+      "tradeModule": "0x413a0C6b9Caa23aC0aF76597A3Fd6aEb438AdF1C",
+      "validator": "0x5519D6B557FC6CeC588CAbC46B52df63ce17B992",
+      "stock4TradeModule": "0x2Dd7666fd2A1c85a8FAF2B6Cce9118EA9B93C0e0",
+      "stock4Validator": "0x82b618278e33A51a7AD48681f8Fe4Ea96AE45c4f"
+    }
+  },
+  "frontendStyle": "apps/openfour-preview/",
+  "notes": [
+    "Do not upsert production Registries yourself.",
+    "Include this file, module source, tests, and the fork Registry address on four.meme.",
+    "Temporary review UI styled with official developer/frontend-style/ is provided under apps/openfour-preview/ (also served at /preview)."
+  ]
+}

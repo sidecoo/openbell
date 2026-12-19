@@ -1,0 +1,76 @@
+{
+  "id": "sealedopen-stock4",
+  "name": "SealedOpenStock4",
+  "description": "Encrypted opening call auction on OpenFour Stock4 Tax (BNC4 quote): 1-10% opening/post-open buy & sell tax routed through TaxBondingVault, LotWrapper dividend-trap guard, and PancakeSwap Infinity Shared Inventory Hook (SIH) graduation",
+  "version": "2.0.0",
+  "presetId": 9200003,
+  "basePresetId": 1778027615733,
+  "validator": {
+    "contract": "SealedOpenStock4Validator",
+    "args": ["0x19Ed513028A97452dE06bc6B862A31EF59F8Cc1F", "0x469e7730A3Ea1d2b36d21dD97c0F8F7307E76b74"]
+  },
+  "tokenImpl": {
+    "reuse": "fork"
+  },
+  "modules": {
+    "token": {
+      "contract": "Stock4TaxTokenModule",
+      "keySource": "module.token.tax_stock",
+      "reuse": true
+    },
+    "vault": {
+      "contract": "TaxBondingVault",
+      "keySource": "module.vault.tax_bonding",
+      "reuse": true
+    },
+    "curve": {
+      "contract": "BondingCurveModule",
+      "keySource": "module.curve.bonding",
+      "reuse": true
+    },
+    "trade": {
+      "contract": "SealedOpenStock4TradeModule",
+      "keySource": "module.trade.sealed_open_stock4",
+      "version": "2.0.0"
+    },
+    "migrate": {
+      "contract": "PancakeSwapV4SihMigrateModule",
+      "keySource": "module.migrate.bonding_tax_pcs_sih",
+      "reuse": true
+    }
+  },
+  "create": {
+    "name": "StockBell Launch",
+    "symbol": "SBELL",
+    "tokenUri": "",
+    "quoteAsset": "0xB179cBFdE44a9960Dd6C88bC3D163d36C65ae7C9",
+    "maxSupply": "1000000000",
+    "saleAmount": "800000000",
+    "raiseAmount": "0.1",
+    "antiSniperEnabled": false,
+    "presaleQuote": "0",
+    "token": {
+      "founder": "<FOUNDER_EOA>",
+      "buyFeeRate": "300",
+      "sellFeeRate": "300",
+      "rateFounder": "50",
+      "rateHolder": "0",
+      "rateBurn": "25",
+      "rateLiquidity": "25",
+      "minShare": "10000",
+      "taxVaultTypeId": "0x0000000000000000000000000000000000000000000000000000000000000000",
+      "taxVaultInitParams": "0x"
+    },
+    "trade": {
+      "preparation": "60",
+      "window": "120",
+      "auction": "0x19Ed513028A97452dE06bc6B862A31EF59F8Cc1F",
+      "expectedPayer": "<CALLER_EOA>"
+    }
+  },
+  "loop": {
+    "buyAmount": "10000000",
+    "sellAmount": "10000000",
+    "sell": true
+  }
+}

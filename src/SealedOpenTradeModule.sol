@@ -46,11 +46,22 @@ contract SealedOpenTradeModule is Initializable, IOpenFourTradeModule, IOpenFour
     }
 
     function moduleEncodeSchema() external pure override returns (ModuleEncodeSchema memory) {
-        ParamDescriptor[] memory fields = new ParamDescriptor[](3);
+        ParamDescriptor[] memory fields = new ParamDescriptor[](4);
         fields[0] = ParamDescriptor("preparation", "uint32", 0, false, "Preparation (seconds)", "60", "", "30", "3600");
         fields[1] = ParamDescriptor("window", "uint32", 0, false, "Order window (seconds)", "120", "", "30", "3600");
         fields[2] = ParamDescriptor("auction", "address", 0, false, "Opening auction", "", "", "", "");
-        return ModuleEncodeSchema("trade", 1, fields);
+        fields[3] = ParamDescriptor(
+            "expectedPayer",
+            "address",
+            0,
+            false,
+            "Launch payer",
+            "",
+            "Must match the OpeningLauncher caller or direct creator",
+            "",
+            ""
+        );
+        return ModuleEncodeSchema("trade", 2, fields);
     }
 
     function evaluate(OpenFourTypes.TradeContext calldata ctx)

@@ -3,22 +3,36 @@
     "kind": "test",
     "chain": "local-fhevm",
     "ref": "test/Gate.t.sol",
-    "what": "11/11 OpenFour TradeModule & PresetValidator security checklist tests passed: locked implementation, single init, zero-binding rejection, 96-byte flat schema & descriptor hash, view-only fail-closed evaluation across all 12 phases and both directions, reverting/malformed external view fail-closed handling, zero fee tiers, and preset 9100002 boundary enforcement",
-    "at": "2026-12-18T14:20:00Z"
+    "what": "13/13 OpenFour TradeModule & PresetValidator security checklist tests passed (BondingV1 #9200002 + Stock4 Tax #9200003): locked implementation, single init, zero-binding rejection, 128-byte v2 flat schema & descriptor hashes, view-only fail-closed evaluation across all 12 phases and both directions, reverting/malformed external view fail-closed handling, Stock4 buy/sell FeeTier bounds (<=1000 bps), and Stock4 invariants (rateHolder=0, taxVaultTypeId=0, EOA founder != launcher)",
+    "at": "2026-12-19T13:10:00Z"
   },
   {
     "kind": "test",
     "chain": "local-fhevm",
     "ref": "test/Opening.t.sol",
-    "what": "28/28 local FHEVM opening lifecycle tests passed (16 inherited Flow scenarios + 12 OpeningTest): full sealed opening, <3 funded masking, zero volume, timeouts across OPEN/CLEARING/DECRYPTING/PRICED/UNWRAP_REQUESTED/UNWRAPPED with rewrap, cost re-check abort, safety cap CAP=79, concurrent token isolation, non-creator registration rejection, viewer disclosure, post-settlement trading resumption, full-stage K=32 HCU profiling, and OB-01/OB-03/OB-05 security regressions",
-    "at": "2026-12-18T14:40:00Z"
+    "what": "29/29 local FHEVM opening lifecycle tests passed (16 inherited Flow scenarios + 13 OpeningTest): full sealed opening, <3 funded masking, zero volume, timeouts across OPEN/CLEARING/DECRYPTING/PRICED/UNWRAP_REQUESTED/UNWRAPPED with rewrap (TIMEOUT=1800s), cost re-check abort, safety cap CAP=79, concurrent token isolation, non-creator registration rejection, viewer disclosure, post-settlement trading resumption, full-stage K=32 HCU profiling, and OB-01/OB-03 (expectedPayer binding)/OB-05 security regressions",
+    "at": "2026-12-19T13:10:00Z"
   },
   {
     "kind": "test",
     "chain": "local-fhevm",
     "ref": "test/Differential.t.sol",
     "what": "3/3 differential tests passed against an independent streaming-remainder oracle: 200-run randomized curve-model fuzzing (testFuzz_curveModel), telescoping ceiling payment rounding (sum(pay_i) == C, 0 dust), and wrong-tier supply table rejection",
-    "at": "2026-12-18T14:20:00Z"
+    "at": "2026-12-19T13:10:00Z"
+  },
+  {
+    "kind": "test",
+    "chain": "bsc-testnet-and-mainnet-fork",
+    "ref": "test/OfficialCore.fork.sol",
+    "what": "2/2 dual-chain official Four.meme OpenFourCore & OpenFourRegistry fork tests passed: Chain 97 official Core (0xd6DA...85Db, full FHE sealed opening + schema/tag verification) and BSC Mainnet Chain 56 official Core (0xebe7...7f3, module registration + fail-closed gate + buy/sell)",
+    "at": "2026-12-19T13:12:00Z"
+  },
+  {
+    "kind": "test",
+    "chain": "bsc-testnet-fork",
+    "ref": "test/Fork.fork.sol",
+    "what": "Chain-97 OpenFour fork integration tests including full Stock4 Tax (#9200003, cBNC4) encrypted opening -> 3% buy tax -> LotWrapper(10M) claim -> 3% sell tax -> sellout graduation into sandbox SIH (MigrateExecuted 0x4d9a569156253e90 + MemePoolCreated) and BondingV1 exact-output & 32-tier N_k verification",
+    "at": "2026-12-19T13:12:00Z"
   },
   {
     "kind": "test",
@@ -28,45 +42,45 @@
     "at": "2026-12-18T14:20:00Z"
   },
   {
-    "kind": "test",
-    "chain": "bsc-testnet-fork",
-    "ref": "test/Fork.fork.sol",
-    "what": "20/20 real BSC Testnet (chain 97, block 149191500) OpenFour Core fork integration tests passed (16 Flow lifecycle scenarios + 4 OpenFour fork tests): all-phase trade gate blocking, post-settlement buy+sell resumption, post-refund buy+sell resumption, and live 32-level N_k verification (8.89M gas atomic create+register)",
-    "at": "2026-12-18T14:20:00Z"
-  },
-  {
     "kind": "mutation",
     "chain": "local-fhevm",
     "ref": "script/mutate.cjs",
-    "what": "5/5 substantive mutants KILLED with SHA-256 byte-for-byte source restoration: M1 fail-open gate on staticcall error, M2 fail-open gate during OPEN window, M3 floor rounding instead of ceiling, M4 cost re-check removal, and M5 supply table N_k+1 upper-bound check removal",
-    "at": "2026-12-18T14:20:00Z"
-  },
-  {
-    "kind": "deploy-dry-run",
-    "chain": "bsc-testnet-fork",
-    "ref": "script/Deploy.s.sol",
-    "what": "Chain-97 fork deployment dry-run succeeded: ConfidentialWBNB + OpeningAuction + OpeningLauncher + OpeningBook impl + SealedOpenTradeModule + SealedOpenPresetValidator + upsertModule(module.trade.sealed_open) + upsertPreset(9100002), estimated 23,741,649 gas (~0.002374 tBNB at 0.1 gwei)",
-    "at": "2026-12-18T14:20:00Z"
+    "what": "10/10 substantive strict mutants KILLED (fail-closed: failingTests.length > 0) with SHA-256 byte-for-byte source restoration: M1 fail-open gate on error, M2 fail-open during OPEN, M3 floor payment rounding, M4 cost re-check removal, M5 wrong-tier upper-bound removal, M6 OB-03 expectedPayer bypass, M7 Stock4 buyFeeRate bounds removal, M8 Stock4 rateHolder > 0 allowed, M9 Stock4 ForwardVault allowed, M10 Stock4 tax FeeTier dropped",
+    "at": "2026-12-19T13:45:00Z"
   },
   {
     "kind": "deploy",
     "chain": "bsc-testnet",
     "ref": "script/Deploy.s.sol",
-    "what": "Live BSC Testnet (chain 97) broadcast complete (deployer 0xC6135E0A4ccf4b2eD558ea201f59a61885B84B49, 17,983,000 actual gas across 8 txs at 0.1 gwei) against developer-owned fork OpenFour Registry (0x0AF7EF917FbD4af0359606Ee524befd1Ea947ed4, tx 0x4b291ca6...fd387a) & Core (0xAA5591d2481aDf733C869231F524E8ad38cAC1FB, tx 0x79f5041d...ddc916): ConfidentialWBNB 0xfcB961e295F47D072f8CC7BD17236Eb7d3a3459E (Sourcify exact_match), OpeningAuction 0x9CcEB94Eff5859B29878A7074E94c8026778f376 (match), OpeningLauncher 0x1db3669C774b7Da8908fda6fD49BFA1c284C37C8 (match), OpeningBook impl 0x393F604E4901CA7Afba849d225Ac0b2E409e1c90 (match), SealedOpenTradeModule 0xe2A1dC6AC46c9644e0941111650199D4F523BaB9 (match), SealedOpenPresetValidator 0x3639238BE14f8293B2e53eb3F9B9eFF47b681e2f (exact_match), Orders 0x169ABdF71d897cd634809A04f6d8F797E59DD0fF (match), Clearing 0x708AD61C2d1f64d1F1ECFb99d5610eEEF409Eac1 (exact_match); upsertModule tx 0x8edec0cf...b11856 (beacon 0xA946A0055a8E387c14E8707c3E3905c28774A9fE) & upsertPreset(9100002) tx 0x16de3ea6...e11ee0 verified via live cast calls",
-    "at": "2026-12-18T16:25:00Z"
+    "what": "Live BSC Testnet (chain 97) v2 broadcast complete (deployer 0x7C8a3Bdc22B57B1A595adFE49E2B2242584cC97a, 0.00379 tBNB) against developer-owned fork OpenFour Registry (0x8CBA800d6b19C9e6165839b319d485d4662B9C58), Core (0x9b5f27951CE989deE426aC236f0d8880F7280f12) & Sandbox SIH (0xd6A7De21afdB5ce8479329dAa50B45e1cFCF3e5a): 10/10 OpenBell v2 contracts verified on Sourcify (OpeningAuction 0x19Ed...8Cc1F match, OpeningLauncher 0x469e...76b74 match, bondingImpl 0x6657...0f6f4 match, stock4Impl 0x4DC3...2851 match, cWBNB 0x0410...0fCf exact_match, cBNC4 0xA668...3Ff1 exact_match, SealedOpenTradeModule 0x413a...dF1C exact_match, SealedOpenPresetValidator 0x5519...B992 exact_match, SealedOpenStock4TradeModule 0x2Dd7...C0e0 exact_match, SealedOpenStock4Validator 0x82b6...5c4f exact_match); Presets #9200002 & #9200003 active",
+    "at": "2026-12-19T13:15:00Z"
+  },
+  {
+    "kind": "live-proof",
+    "chain": "bsc-testnet",
+    "ref": "docs/live-proofs-chain97.json",
+    "what": "5 live BSC Testnet (Chain 97) v2 receipts executed end-to-end with real Zama Testnet fhEVM coprocessor & Relayer v2 (~35-44s 6-handle settle, ~4-6s 1-handle unwrap): R1 BondingV1 full lifecycle (launch -> 3 encrypted bids -> settle -> execute -> single-order claims -> LotWrapper unwrap -> OpenFourCore.sell), R2 sub-quorum (<3 funded) KMS masked refund & curve unlock, R3 pre-open sniper live reverted tx (0x7792f339...), R4 selective disclosure ACL (owner=true, auditor=true, stranger=false) + real EIP-712 userDecrypt by owner & auditor, R5 Stock4 Tax (#9200003, BNC4) encrypted opening -> 3% buy tax -> LotWrapper(10M) unwrap -> 3% sell tax -> sellout graduation into sandbox SIH (MigrateExecuted 0x4d9a569156253e90, poolId 0xbe1a6502...f611)",
+    "at": "2026-12-19T13:41:24Z"
+  },
+  {
+    "kind": "telemetry",
+    "chain": "bsc-mainnet",
+    "ref": "docs/counterfactual-replay.json",
+    "what": "Counterfactual uniform-price replay across all 9,367 BSC Mainnet four.meme tokens (blocks 139,445,529-140,021,132): 26.36 BNB ordering rent (8.04% of volume) in N=20 window and 34.46 BNB (8.73% of volume) in N=40 window; flagship snipe 0xdb08...4444 shows 4.775x max/min and 3.033x ext/dev entry ratio reduced to 0% intra-auction spread",
+    "at": "2026-12-19T13:18:00Z"
+  },
+  {
+    "kind": "spec",
+    "chain": "bsc-testnet",
+    "ref": "docs/openfour-submit-pack.json",
+    "what": "Machine-readable OpenFour submission pack (kind: openfour-submit-pack, version: 1) generated directly from live Chain-97 OpenFourTools for Presets #9200002 & #9200003 (128-byte v2 schemas, 57-byte tag payloads), paired with docs/SUBMIT-PACK.md, docs/OPENFOUR-BOOST-INTEGRATION.md, and official-style review UI at apps/openfour-preview/",
+    "at": "2026-12-19T13:18:00Z"
   },
   {
     "kind": "benchmark",
     "chain": "bsc-testnet-fork",
     "ref": "docs/OPENFOUR-FACTS.md",
     "what": "Complete chain-97 fork-measured C(t) table (t=1..79), on-chain verified 32-level supply table N_0..N_31, K=32 HCU & depth profile (peak 14,713,032 HCU / 2,884,064 depth vs 20M HCU / 4M safe depth caps), and atomic launch gas benchmarks",
-    "at": "2026-12-18T14:20:00Z"
-  },
-  {
-    "kind": "spec",
-    "chain": "bsc-testnet-fork",
-    "ref": "docs/SUBMIT-PACK.md",
-    "what": "OpenFour Developer Guide §24 submission pack for SealedOpen 1.0.0: 6-slot module composition, module.trade.sealed_open descriptor hash, 96-byte flat schema, security checklist evidence mapping, and candid fork-deploy vs official Registry disclosure",
     "at": "2026-12-18T14:20:00Z"
   },
   {
@@ -79,20 +93,20 @@
   {
     "kind": "threat-model",
     "ref": "THREAT-MODEL.md",
-    "what": "Full threat model with 9-fact x 8-actor selective visibility matrix aligned cell-for-cell with visibility.json (VISIBLE / GRANTED (ACL) / HIDDEN (FHE) / NOT VISIBLE), 3-tier verification model, trust boundaries, adversaries, and limitations",
-    "at": "2026-12-18T14:20:00Z"
+    "what": "Full v2 threat model with 9-fact x 8-actor selective visibility matrix aligned cell-for-cell with visibility.json (VISIBLE / GRANTED (ACL) / HIDDEN (FHE) / NOT VISIBLE), OB-03 structural closure, Stock4 invariants, m=3 clearing quorum disclosure, and Slot-5 fallback boundary",
+    "at": "2026-12-19T13:20:00Z"
   },
   {
     "kind": "redteam-review",
     "ref": "docs/REDTEAM-REPORT.md",
-    "what": "Public adversarial red-team review & Gate 4/5 remediation report (0 Critical, 0 High, 3 Medium, 4 Low, 1 Info): OB-01 requestDiscloseEncryptedAmount() disabled on ConfidentialWBNB/LotWrapper with full EOA/contract viewer ACL trust boundary documented, OB-03 scoped receive() & excess BNB refund forwarding on OpeningLauncher, OB-05 duplicate abort(1) in ABORTING blocked via _roll(), plus transparent disclosure of OB-02/OB-04/OB-06/OB-07/OB-08 and post-fix EIP-170/EIP-3860 contract sizes",
-    "at": "2026-12-18T14:40:00Z"
+    "what": "Public adversarial red-team review & remediation report (0 Critical, 0 High): OB-01 requestDiscloseEncryptedAmount() disabled, OB-03 closed via 128-byte expectedPayer binding in v2, OB-05 duplicate abort(1) blocked via _roll(), plus post-fix EIP-170 (OpeningBook 23,107 B, 6.0% margin) and EIP-3860 (OpeningAuction 25,528 B, 48.1% margin) sizes",
+    "at": "2026-12-19T13:45:00Z"
   },
   {
     "kind": "test",
     "chain": "browser-static",
     "ref": "apps/web/src/test/openbell.test.tsx",
-    "what": "Static Web Console Vitest suite + TypeScript strict typecheck + Vite production build: exact T=1..79 bonding-curve clearing & telescoping ceiling rounding conservation, 12-phase fail-closed gate matrix, THREAT-MODEL.md <-> visibility.json cell-for-cell parity, evidence.json ref existence, LICENSE & GitHub link verification, and zero external CDN/local path hygiene checks",
-    "at": "2026-12-18T14:40:00Z"
+    "what": "OpenBell v2 Web Console Vitest suite + TypeScript strict typecheck + Vite production build (incl. /encrypt.worker.js & /preview): exact T=1..79 bonding-curve clearing & conservation, 12-phase fail-closed gate matrix, THREAT-MODEL.md <-> visibility.json parity, evidence.json ref existence, Privacy Boundary Card, Counterfactual Replay, Live Chain-97 Console, and zero CDN/local path/AI hygiene checks",
+    "at": "2026-12-19T13:45:00Z"
   }
 ]
