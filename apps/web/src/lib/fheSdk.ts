@@ -160,6 +160,84 @@ function unwrapClearValue(raw: unknown): bigint | boolean | null {
   return null;
 }
 
+export interface FhePreloadSnapshot {
+  state: "idle" | "preloading" | "ready" | "error";
+  detail: string;
+  initMs?: number;
+  usedCachedKey?: boolean;
+}
+
+let preloadedKeyCache: { relayerUrl: string; keyBytes: unknown } | null = null;
+let preloadPromise: Promise<FhePreloadSnapshot> | null = null;
+let preloadSnapshot: FhePreloadSnapshot = {
+  state: "idle",
+  detail: "Queued for idle background preload (@zama-fhe/sdk@3.9.2 + /encrypt.worker.js)",
+};
+const preloadListeners = new Set<(snap: FhePreloadSnapshot) => void>();
+
+function setPreloadSnapshot(next: FhePreloadSnapshot) {
+  preloadSnapshot = next;
+  for (const fn of preloadListeners) fn(next);
+}
+
+export function getFhePreloadSnapshot(): FhePreloadSnapshot {
+  return preloadSnapshot;
+}
+
+export function subscribeFhePreload(listener: (snap: FhePreloadSnapshot) => void): () => void {
+  preloadListeners.add(listener);
+  listener(preloadSnapshot);
+  return () => {
+    preloadListeners.delete(listener);
+  };
+}
+
+/**
+ * Warms `/encrypt.worker.js`, dynamic `@zama-fhe/sdk` chunks, and the verified 4.6 MB Chain-97 FHE key
+ * into memory + IndexedDB during browser idle time, then disposes the temporary bootstrap instance.
+ * Every caller of `initializeBrowserZamaSdk({ walletAddress })` gets its own independent lifecycle
+ * (never sharing a disposable SDK instance across mounts) and initializes almost instantaneously.
+ * Automatically skipped in headless jsdom unit test runs.
+ */
+export function startBackgroundFhePreload(): Promise<FhePreloadSnapshot> {
+  if (preloadPromise) return preloadPromise;
+  if (typeof window === "undefined" || typeof navigator === "undefined" || /jsdom/i.test(navigator.userAgent)) {
+    return Promise.resolve(preloadSnapshot);
+  }
+  setPreloadSnapshot({
+    state: "preloading",
+    detail: "Background preloading /encrypt.worker.js & verifying Chain-97 FHE key (4.6 MB, 24h IDB cache)…",
+  });
+  preloadPromise = (async () => {
+    try {
+      void fetch("/encrypt.worker.js", { credentials: "same-origin" }).catch(() => {});
+      const sess = await initializeBrowserZamaSdk({ walletAddress: null });
+      const initMs = sess.initMs;
+      const usedCachedKey = sess.usedCachedKey;
+      const sdkVersion = sess.sdkVersion;
+      sess.dispose();
+      const ready: FhePreloadSnapshot = {
+        state: "ready",
+        initMs,
+        usedCachedKey,
+        detail: `Key & Worker preloaded · ${sdkVersion} (${initMs}ms, cached=${usedCachedKey}) — instant wallet-bound init ready`,
+      };
+      setPreloadSnapshot(ready);
+      return ready;
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : String(e);
+      const errSnap: FhePreloadSnapshot = {
+        state: "error",
+        detail: `Background preload deferred (${msg.slice(0, 90)}); click Init Zama FHE SDK to retry`,
+      };
+      setPreloadSnapshot(errSnap);
+      preloadPromise = null;
+      return errSnap;
+    }
+  })();
+  return preloadPromise;
+}
+
 /**
  * Initializes official `@zama-fhe/sdk@3.9.2` in the browser for BSC Testnet (Chain 97).
  * - Enforces OpenBell bounds: lots in [1, 79], limitLevel in [0, 31], bound to per-launch OpeningBook clone.
@@ -243,9 +321,12 @@ export async function initializeBrowserZamaSdk(options?: {
     );
   };
 
-  const cached = await idbGetKey();
+  const memCached = preloadedKeyCache && preloadedKeyCache.relayerUrl === relayerUrl ? preloadedKeyCache.keyBytes : null;
+  const cached = memCached ? null : await idbGetKey();
   const hasValidCache =
-    cached !== null && cached.relayerUrl === relayerUrl && Date.now() - cached.savedAt < KEY_CACHE_TTL_MS;
+    memCached !== null ||
+    (cached !== null && cached.relayerUrl === relayerUrl && Date.now() - cached.savedAt < KEY_CACHE_TTL_MS);
+  const cachedKeyBytes = memCached ?? cached?.keyBytes;
 
   const attempts: Array<{ useCache: boolean; sepoliaRpc: string }> = [];
   if (hasValidCache) attempts.push({ useCache: true, sepoliaRpc: SEPOLIA_KEY_VERIFICATION_RPCS[0] });
@@ -256,7 +337,7 @@ export async function initializeBrowserZamaSdk(options?: {
   let lastError: unknown = null;
 
   for (const attempt of attempts) {
-    const candidate = buildSdkInstance(attempt.sepoliaRpc, attempt.useCache ? cached?.keyBytes : undefined);
+    const candidate = buildSdkInstance(attempt.sepoliaRpc, attempt.useCache ? cachedKeyBytes : undefined);
     try {
       const keyBytes = await Promise.race([
         candidate.relayer.fetchFheEncryptionKeyBytes(),
@@ -266,12 +347,16 @@ export async function initializeBrowserZamaSdk(options?: {
       ]);
       sdk = candidate;
       usedCachedKey = attempt.useCache;
+      if (keyBytes) preloadedKeyCache = { relayerUrl, keyBytes };
       if (!attempt.useCache && keyBytes) void idbSetKey({ savedAt: Date.now(), relayerUrl, keyBytes });
       break;
     } catch (err) {
       lastError = err;
       candidate.dispose();
-      if (attempt.useCache) await idbClearKey();
+      if (attempt.useCache) {
+        preloadedKeyCache = null;
+        await idbClearKey();
+      }
     }
   }
 

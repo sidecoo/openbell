@@ -18,10 +18,10 @@
       "ordersPerTokenDist": {
         "n": 101,
         "mean": 2.5841584158415842,
-        "p50": 2.0,
-        "p75": 3.0,
-        "p90": 4.0,
-        "p99": 5.0,
+        "p50": 2,
+        "p75": 3,
+        "p90": 4,
+        "p99": 5,
         "max": 5
       },
       "totalWindowVolumeBnb": 112.9284,
@@ -48,7 +48,7 @@
         "p99": 1.8906024500813219,
         "max": 2.3317674653995324
       },
-      "openBellIntraBatchPriceRatio": 1.0
+      "openBellIntraBatchPriceRatio": 1
     },
     "N3": {
       "blocksAfterCreate": 3,
@@ -58,9 +58,9 @@
       "ordersPerTokenDist": {
         "n": 163,
         "mean": 3.411042944785276,
-        "p50": 3.0,
-        "p75": 4.0,
-        "p90": 5.0,
+        "p50": 3,
+        "p75": 4,
+        "p90": 5,
         "p99": 12.759999999999991,
         "max": 26
       },
@@ -88,7 +88,7 @@
         "p99": 2.0790035929846913,
         "max": 2.3317674653995324
       },
-      "openBellIntraBatchPriceRatio": 1.0
+      "openBellIntraBatchPriceRatio": 1
     },
     "N20": {
       "blocksAfterCreate": 20,
@@ -98,10 +98,10 @@
       "ordersPerTokenDist": {
         "n": 234,
         "mean": 5.82051282051282,
-        "p50": 4.0,
-        "p75": 6.0,
-        "p90": 12.0,
-        "p99": 34.0,
+        "p50": 4,
+        "p75": 6,
+        "p90": 12,
+        "p99": 34,
         "max": 50
       },
       "totalWindowVolumeBnb": 327.8515,
@@ -128,7 +128,7 @@
         "p99": 1.944131310686971,
         "max": 3.032816812457044
       },
-      "openBellIntraBatchPriceRatio": 1.0
+      "openBellIntraBatchPriceRatio": 1
     },
     "N40": {
       "blocksAfterCreate": 40,
@@ -138,9 +138,9 @@
       "ordersPerTokenDist": {
         "n": 303,
         "mean": 6.468646864686469,
-        "p50": 3.0,
-        "p75": 6.0,
-        "p90": 13.0,
+        "p50": 3,
+        "p75": 6,
+        "p90": 13,
         "p99": 50.86000000000013,
         "max": 112
       },
@@ -168,7 +168,7 @@
         "p99": 2.1184996271668246,
         "max": 3.112693317659369
       },
-      "openBellIntraBatchPriceRatio": 1.0
+      "openBellIntraBatchPriceRatio": 1
     }
   },
   "topExamplesN20": [
@@ -179,13 +179,55 @@
       "devBuys": 1,
       "extBuys": 20,
       "totalWindowBnb": 13.060236,
-      "devSpentBnb": 5.0,
+      "devSpentBnb": 5,
       "extSpentBnb": 8.060236,
       "fcfsMaxToMinPriceRatio": 4.7745,
       "extToDevAvgPriceRatio": 3.0328,
       "orderingRentBnb": 3.527548,
       "creatorDiscountVsUniformBnb": 3.527548,
-      "openBellIntraBatchSpreadRatio": 1.0
+      "openBellIntraBatchSpreadRatio": 1,
+      "windows": {
+        "N0": null,
+        "N3": {
+          "buysInWindow": 2,
+          "devBuys": 1,
+          "extBuys": 1,
+          "totalWindowBnb": 7.02,
+          "devSpentBnb": 5,
+          "extSpentBnb": 2.02,
+          "fcfsMaxToMinPriceRatio": 2.1066,
+          "extToDevAvgPriceRatio": 2.1066,
+          "orderingRentBnb": 0.890368,
+          "creatorDiscountVsUniformBnb": 0.890368,
+          "openBellIntraBatchSpreadRatio": 1
+        },
+        "N20": {
+          "buysInWindow": 21,
+          "devBuys": 1,
+          "extBuys": 20,
+          "totalWindowBnb": 13.060236,
+          "devSpentBnb": 5,
+          "extSpentBnb": 8.060236,
+          "fcfsMaxToMinPriceRatio": 4.7745,
+          "extToDevAvgPriceRatio": 3.0328,
+          "orderingRentBnb": 3.527548,
+          "creatorDiscountVsUniformBnb": 3.527548,
+          "openBellIntraBatchSpreadRatio": 1
+        },
+        "N40": {
+          "buysInWindow": 25,
+          "devBuys": 1,
+          "extBuys": 24,
+          "totalWindowBnb": 13.654236,
+          "devSpentBnb": 5,
+          "extSpentBnb": 8.654236,
+          "fcfsMaxToMinPriceRatio": 5.0137,
+          "extToDevAvgPriceRatio": 3.1127,
+          "orderingRentBnb": 3.774872,
+          "creatorDiscountVsUniformBnb": 3.774872,
+          "openBellIntraBatchSpreadRatio": 1
+        }
+      }
     },
     {
       "token": "0x14eb8864d4a84a9bdf41e0fd05fd35a693f3ffff",
@@ -200,7 +242,61 @@
       "extToDevAvgPriceRatio": 2.3318,
       "orderingRentBnb": 1.785633,
       "creatorDiscountVsUniformBnb": 0.241005,
-      "openBellIntraBatchSpreadRatio": 1.0
+      "openBellIntraBatchSpreadRatio": 1,
+      "windows": {
+        "N0": {
+          "buysInWindow": 4,
+          "devBuys": 1,
+          "extBuys": 3,
+          "totalWindowBnb": 8.567087,
+          "devSpentBnb": 0.190566,
+          "extSpentBnb": 8.376521,
+          "fcfsMaxToMinPriceRatio": 4.4239,
+          "extToDevAvgPriceRatio": 2.3318,
+          "orderingRentBnb": 1.785633,
+          "creatorDiscountVsUniformBnb": 0.241005,
+          "openBellIntraBatchSpreadRatio": 1
+        },
+        "N3": {
+          "buysInWindow": 4,
+          "devBuys": 1,
+          "extBuys": 3,
+          "totalWindowBnb": 8.567087,
+          "devSpentBnb": 0.190566,
+          "extSpentBnb": 8.376521,
+          "fcfsMaxToMinPriceRatio": 4.4239,
+          "extToDevAvgPriceRatio": 2.3318,
+          "orderingRentBnb": 1.785633,
+          "creatorDiscountVsUniformBnb": 0.241005,
+          "openBellIntraBatchSpreadRatio": 1
+        },
+        "N20": {
+          "buysInWindow": 4,
+          "devBuys": 1,
+          "extBuys": 3,
+          "totalWindowBnb": 8.567087,
+          "devSpentBnb": 0.190566,
+          "extSpentBnb": 8.376521,
+          "fcfsMaxToMinPriceRatio": 4.4239,
+          "extToDevAvgPriceRatio": 2.3318,
+          "orderingRentBnb": 1.785633,
+          "creatorDiscountVsUniformBnb": 0.241005,
+          "openBellIntraBatchSpreadRatio": 1
+        },
+        "N40": {
+          "buysInWindow": 6,
+          "devBuys": 1,
+          "extBuys": 5,
+          "totalWindowBnb": 8.685922,
+          "devSpentBnb": 0.190566,
+          "extSpentBnb": 8.495356,
+          "fcfsMaxToMinPriceRatio": 5.3311,
+          "extToDevAvgPriceRatio": 2.3502,
+          "orderingRentBnb": 1.827446,
+          "creatorDiscountVsUniformBnb": 0.244424,
+          "openBellIntraBatchSpreadRatio": 1
+        }
+      }
     },
     {
       "token": "0x227289e6f9810e27ab567562d6b4ea3a4415ffff",
@@ -215,7 +311,49 @@
       "extToDevAvgPriceRatio": 1.9127,
       "orderingRentBnb": 1.339314,
       "creatorDiscountVsUniformBnb": 1.07065,
-      "openBellIntraBatchSpreadRatio": 1.0
+      "openBellIntraBatchSpreadRatio": 1,
+      "windows": {
+        "N0": null,
+        "N3": {
+          "buysInWindow": 26,
+          "devBuys": 1,
+          "extBuys": 25,
+          "totalWindowBnb": 6.817136,
+          "devSpentBnb": 1.980392,
+          "extSpentBnb": 4.836744,
+          "fcfsMaxToMinPriceRatio": 3.2292,
+          "extToDevAvgPriceRatio": 2.0621,
+          "orderingRentBnb": 1.219554,
+          "creatorDiscountVsUniformBnb": 1.14044,
+          "openBellIntraBatchSpreadRatio": 1
+        },
+        "N20": {
+          "buysInWindow": 33,
+          "devBuys": 1,
+          "extBuys": 32,
+          "totalWindowBnb": 7.484654,
+          "devSpentBnb": 1.980392,
+          "extSpentBnb": 5.504262,
+          "fcfsMaxToMinPriceRatio": 3.9057,
+          "extToDevAvgPriceRatio": 1.9127,
+          "orderingRentBnb": 1.339314,
+          "creatorDiscountVsUniformBnb": 1.07065,
+          "openBellIntraBatchSpreadRatio": 1
+        },
+        "N40": {
+          "buysInWindow": 34,
+          "devBuys": 1,
+          "extBuys": 33,
+          "totalWindowBnb": 7.640828,
+          "devSpentBnb": 1.980392,
+          "extSpentBnb": 5.660436,
+          "fcfsMaxToMinPriceRatio": 4.1618,
+          "extToDevAvgPriceRatio": 1.8394,
+          "orderingRentBnb": 1.397766,
+          "creatorDiscountVsUniformBnb": 1.011451,
+          "openBellIntraBatchSpreadRatio": 1
+        }
+      }
     },
     {
       "token": "0x457feb29f5119e9dd498bb27676e9cb0a2dfffff",
@@ -230,7 +368,61 @@
       "extToDevAvgPriceRatio": 1.9523,
       "orderingRentBnb": 1.228319,
       "creatorDiscountVsUniformBnb": 0.505388,
-      "openBellIntraBatchSpreadRatio": 1.0
+      "openBellIntraBatchSpreadRatio": 1,
+      "windows": {
+        "N0": {
+          "buysInWindow": 2,
+          "devBuys": 1,
+          "extBuys": 1,
+          "totalWindowBnb": 1.188235,
+          "devSpentBnb": 0.594118,
+          "extSpentBnb": 0.594118,
+          "fcfsMaxToMinPriceRatio": 1.1851,
+          "extToDevAvgPriceRatio": 1.1851,
+          "orderingRentBnb": 0.050333,
+          "creatorDiscountVsUniformBnb": 0.050333,
+          "openBellIntraBatchSpreadRatio": 1
+        },
+        "N3": {
+          "buysInWindow": 6,
+          "devBuys": 1,
+          "extBuys": 5,
+          "totalWindowBnb": 3.123336,
+          "devSpentBnb": 0.594118,
+          "extSpentBnb": 2.529218,
+          "fcfsMaxToMinPriceRatio": 2.0186,
+          "extToDevAvgPriceRatio": 1.4866,
+          "orderingRentBnb": 0.302271,
+          "creatorDiscountVsUniformBnb": 0.214273,
+          "openBellIntraBatchSpreadRatio": 1
+        },
+        "N20": {
+          "buysInWindow": 50,
+          "devBuys": 1,
+          "extBuys": 49,
+          "totalWindowBnb": 10.304707,
+          "devSpentBnb": 0.594118,
+          "extSpentBnb": 9.71059,
+          "fcfsMaxToMinPriceRatio": 3.0484,
+          "extToDevAvgPriceRatio": 1.9523,
+          "orderingRentBnb": 1.228319,
+          "creatorDiscountVsUniformBnb": 0.505388,
+          "openBellIntraBatchSpreadRatio": 1
+        },
+        "N40": {
+          "buysInWindow": 112,
+          "devBuys": 1,
+          "extBuys": 111,
+          "totalWindowBnb": 20.652283,
+          "devSpentBnb": 0.594118,
+          "extSpentBnb": 20.058165,
+          "fcfsMaxToMinPriceRatio": 5.5379,
+          "extToDevAvgPriceRatio": 2.6205,
+          "orderingRentBnb": 3.762662,
+          "creatorDiscountVsUniformBnb": 0.893419,
+          "openBellIntraBatchSpreadRatio": 1
+        }
+      }
     },
     {
       "token": "0xae006ca1425a3548ad732d74a6f8684ebaf1ffff",
@@ -245,7 +437,61 @@
       "extToDevAvgPriceRatio": 1.8946,
       "orderingRentBnb": 1.021584,
       "creatorDiscountVsUniformBnb": 0.679308,
-      "openBellIntraBatchSpreadRatio": 1.0
+      "openBellIntraBatchSpreadRatio": 1,
+      "windows": {
+        "N0": {
+          "buysInWindow": 2,
+          "devBuys": 1,
+          "extBuys": 1,
+          "totalWindowBnb": 1.56451,
+          "devSpentBnb": 0.970392,
+          "extSpentBnb": 0.594118,
+          "fcfsMaxToMinPriceRatio": 1.2437,
+          "extToDevAvgPriceRatio": 1.2437,
+          "orderingRentBnb": 0.078024,
+          "creatorDiscountVsUniformBnb": 0.078024,
+          "openBellIntraBatchSpreadRatio": 1
+        },
+        "N3": {
+          "buysInWindow": 9,
+          "devBuys": 1,
+          "extBuys": 8,
+          "totalWindowBnb": 3.008315,
+          "devSpentBnb": 0.970392,
+          "extSpentBnb": 2.037923,
+          "fcfsMaxToMinPriceRatio": 1.8415,
+          "extToDevAvgPriceRatio": 1.4687,
+          "orderingRentBnb": 0.28295,
+          "creatorDiscountVsUniformBnb": 0.267636,
+          "openBellIntraBatchSpreadRatio": 1
+        },
+        "N20": {
+          "buysInWindow": 34,
+          "devBuys": 1,
+          "extBuys": 33,
+          "totalWindowBnb": 7.585965,
+          "devSpentBnb": 0.970392,
+          "extSpentBnb": 6.615573,
+          "fcfsMaxToMinPriceRatio": 2.6988,
+          "extToDevAvgPriceRatio": 1.8946,
+          "orderingRentBnb": 1.021584,
+          "creatorDiscountVsUniformBnb": 0.679308,
+          "openBellIntraBatchSpreadRatio": 1
+        },
+        "N40": {
+          "buysInWindow": 41,
+          "devBuys": 1,
+          "extBuys": 40,
+          "totalWindowBnb": 8.585865,
+          "devSpentBnb": 0.970392,
+          "extSpentBnb": 7.615473,
+          "fcfsMaxToMinPriceRatio": 2.6988,
+          "extToDevAvgPriceRatio": 1.849,
+          "orderingRentBnb": 1.074193,
+          "creatorDiscountVsUniformBnb": 0.666734,
+          "openBellIntraBatchSpreadRatio": 1
+        }
+      }
     },
     {
       "token": "0xe10c283eb3e420b7c7319c7e30f76cf361b5ffff",
@@ -260,7 +506,61 @@
       "extToDevAvgPriceRatio": 1.9252,
       "orderingRentBnb": 0.967055,
       "creatorDiscountVsUniformBnb": 0.423987,
-      "openBellIntraBatchSpreadRatio": 1.0
+      "openBellIntraBatchSpreadRatio": 1,
+      "windows": {
+        "N0": {
+          "buysInWindow": 4,
+          "devBuys": 1,
+          "extBuys": 3,
+          "totalWindowBnb": 1.377858,
+          "devSpentBnb": 0.544608,
+          "extSpentBnb": 0.83325,
+          "fcfsMaxToMinPriceRatio": 1.3186,
+          "extToDevAvgPriceRatio": 1.2155,
+          "orderingRentBnb": 0.065413,
+          "creatorDiscountVsUniformBnb": 0.065413,
+          "openBellIntraBatchSpreadRatio": 1
+        },
+        "N3": {
+          "buysInWindow": 4,
+          "devBuys": 1,
+          "extBuys": 3,
+          "totalWindowBnb": 1.377858,
+          "devSpentBnb": 0.544608,
+          "extSpentBnb": 0.83325,
+          "fcfsMaxToMinPriceRatio": 1.3186,
+          "extToDevAvgPriceRatio": 1.2155,
+          "orderingRentBnb": 0.065413,
+          "creatorDiscountVsUniformBnb": 0.065413,
+          "openBellIntraBatchSpreadRatio": 1
+        },
+        "N20": {
+          "buysInWindow": 34,
+          "devBuys": 1,
+          "extBuys": 33,
+          "totalWindowBnb": 6.11045,
+          "devSpentBnb": 0.544608,
+          "extSpentBnb": 5.565842,
+          "fcfsMaxToMinPriceRatio": 3.0216,
+          "extToDevAvgPriceRatio": 1.9252,
+          "orderingRentBnb": 0.967055,
+          "creatorDiscountVsUniformBnb": 0.423987,
+          "openBellIntraBatchSpreadRatio": 1
+        },
+        "N40": {
+          "buysInWindow": 51,
+          "devBuys": 1,
+          "extBuys": 50,
+          "totalWindowBnb": 8.072817,
+          "devSpentBnb": 0.544608,
+          "extSpentBnb": 7.528209,
+          "fcfsMaxToMinPriceRatio": 3.0932,
+          "extToDevAvgPriceRatio": 2.0887,
+          "orderingRentBnb": 1.312499,
+          "creatorDiscountVsUniformBnb": 0.515083,
+          "openBellIntraBatchSpreadRatio": 1
+        }
+      }
     },
     {
       "token": "0x017b9bc6a169c5a46b90c06a5373f61b13bb4444",
@@ -269,13 +569,67 @@
       "devBuys": 1,
       "extBuys": 4,
       "totalWindowBnb": 5.6706,
-      "devSpentBnb": 1.0,
+      "devSpentBnb": 1,
       "extSpentBnb": 4.6706,
       "fcfsMaxToMinPriceRatio": 3.0339,
       "extToDevAvgPriceRatio": 1.8906,
       "orderingRentBnb": 0.89427,
       "creatorDiscountVsUniformBnb": 0.633976,
-      "openBellIntraBatchSpreadRatio": 1.0
+      "openBellIntraBatchSpreadRatio": 1,
+      "windows": {
+        "N0": {
+          "buysInWindow": 5,
+          "devBuys": 1,
+          "extBuys": 4,
+          "totalWindowBnb": 5.6706,
+          "devSpentBnb": 1,
+          "extSpentBnb": 4.6706,
+          "fcfsMaxToMinPriceRatio": 3.0339,
+          "extToDevAvgPriceRatio": 1.8906,
+          "orderingRentBnb": 0.89427,
+          "creatorDiscountVsUniformBnb": 0.633976,
+          "openBellIntraBatchSpreadRatio": 1
+        },
+        "N3": {
+          "buysInWindow": 5,
+          "devBuys": 1,
+          "extBuys": 4,
+          "totalWindowBnb": 5.6706,
+          "devSpentBnb": 1,
+          "extSpentBnb": 4.6706,
+          "fcfsMaxToMinPriceRatio": 3.0339,
+          "extToDevAvgPriceRatio": 1.8906,
+          "orderingRentBnb": 0.89427,
+          "creatorDiscountVsUniformBnb": 0.633976,
+          "openBellIntraBatchSpreadRatio": 1
+        },
+        "N20": {
+          "buysInWindow": 5,
+          "devBuys": 1,
+          "extBuys": 4,
+          "totalWindowBnb": 5.6706,
+          "devSpentBnb": 1,
+          "extSpentBnb": 4.6706,
+          "fcfsMaxToMinPriceRatio": 3.0339,
+          "extToDevAvgPriceRatio": 1.8906,
+          "orderingRentBnb": 0.89427,
+          "creatorDiscountVsUniformBnb": 0.633976,
+          "openBellIntraBatchSpreadRatio": 1
+        },
+        "N40": {
+          "buysInWindow": 5,
+          "devBuys": 1,
+          "extBuys": 4,
+          "totalWindowBnb": 5.6706,
+          "devSpentBnb": 1,
+          "extSpentBnb": 4.6706,
+          "fcfsMaxToMinPriceRatio": 3.0339,
+          "extToDevAvgPriceRatio": 1.8906,
+          "orderingRentBnb": 0.89427,
+          "creatorDiscountVsUniformBnb": 0.633976,
+          "openBellIntraBatchSpreadRatio": 1
+        }
+      }
     },
     {
       "token": "0xa2334d843fa5ee1d1c33d42914ed19a035a4ffff",
@@ -284,13 +638,55 @@
       "devBuys": 1,
       "extBuys": 11,
       "totalWindowBnb": 9.309991,
-      "devSpentBnb": 2e-06,
+      "devSpentBnb": 0.000002,
       "extSpentBnb": 9.309989,
       "fcfsMaxToMinPriceRatio": 2.6629,
       "extToDevAvgPriceRatio": 1.6448,
       "orderingRentBnb": 0.760412,
-      "creatorDiscountVsUniformBnb": 1e-06,
-      "openBellIntraBatchSpreadRatio": 1.0
+      "creatorDiscountVsUniformBnb": 0.000001,
+      "openBellIntraBatchSpreadRatio": 1,
+      "windows": {
+        "N0": null,
+        "N3": {
+          "buysInWindow": 7,
+          "devBuys": 1,
+          "extBuys": 6,
+          "totalWindowBnb": 8.192675,
+          "devSpentBnb": 0.000002,
+          "extSpentBnb": 8.192673,
+          "fcfsMaxToMinPriceRatio": 2.6629,
+          "extToDevAvgPriceRatio": 1.6876,
+          "orderingRentBnb": 0.717084,
+          "creatorDiscountVsUniformBnb": 0.000002,
+          "openBellIntraBatchSpreadRatio": 1
+        },
+        "N20": {
+          "buysInWindow": 12,
+          "devBuys": 1,
+          "extBuys": 11,
+          "totalWindowBnb": 9.309991,
+          "devSpentBnb": 0.000002,
+          "extSpentBnb": 9.309989,
+          "fcfsMaxToMinPriceRatio": 2.6629,
+          "extToDevAvgPriceRatio": 1.6448,
+          "orderingRentBnb": 0.760412,
+          "creatorDiscountVsUniformBnb": 0.000001,
+          "openBellIntraBatchSpreadRatio": 1
+        },
+        "N40": {
+          "buysInWindow": 13,
+          "devBuys": 1,
+          "extBuys": 12,
+          "totalWindowBnb": 9.425776,
+          "devSpentBnb": 0.000002,
+          "extSpentBnb": 9.425774,
+          "fcfsMaxToMinPriceRatio": 2.6629,
+          "extToDevAvgPriceRatio": 1.6387,
+          "orderingRentBnb": 0.7666,
+          "creatorDiscountVsUniformBnb": 0.000001,
+          "openBellIntraBatchSpreadRatio": 1
+        }
+      }
     },
     {
       "token": "0x16b1b92f0b87fcfc5ca0054cca30bec5edd8ffff",
@@ -305,7 +701,61 @@
       "extToDevAvgPriceRatio": 1.7739,
       "orderingRentBnb": 0.754423,
       "creatorDiscountVsUniformBnb": 0.606404,
-      "openBellIntraBatchSpreadRatio": 1.0
+      "openBellIntraBatchSpreadRatio": 1,
+      "windows": {
+        "N0": {
+          "buysInWindow": 3,
+          "devBuys": 1,
+          "extBuys": 2,
+          "totalWindowBnb": 2.260196,
+          "devSpentBnb": 1.168431,
+          "extSpentBnb": 1.091764,
+          "fcfsMaxToMinPriceRatio": 1.4663,
+          "extToDevAvgPriceRatio": 1.3546,
+          "orderingRentBnb": 0.169121,
+          "creatorDiscountVsUniformBnb": 0.169121,
+          "openBellIntraBatchSpreadRatio": 1
+        },
+        "N3": {
+          "buysInWindow": 6,
+          "devBuys": 1,
+          "extBuys": 5,
+          "totalWindowBnb": 5.117902,
+          "devSpentBnb": 1.168431,
+          "extSpentBnb": 3.94947,
+          "fcfsMaxToMinPriceRatio": 2.4423,
+          "extToDevAvgPriceRatio": 1.8029,
+          "orderingRentBnb": 0.748033,
+          "creatorDiscountVsUniformBnb": 0.611796,
+          "openBellIntraBatchSpreadRatio": 1
+        },
+        "N20": {
+          "buysInWindow": 9,
+          "devBuys": 1,
+          "extBuys": 8,
+          "totalWindowBnb": 5.388819,
+          "devSpentBnb": 1.168431,
+          "extSpentBnb": 4.220388,
+          "fcfsMaxToMinPriceRatio": 2.4423,
+          "extToDevAvgPriceRatio": 1.7739,
+          "orderingRentBnb": 0.754423,
+          "creatorDiscountVsUniformBnb": 0.606404,
+          "openBellIntraBatchSpreadRatio": 1
+        },
+        "N40": {
+          "buysInWindow": 9,
+          "devBuys": 1,
+          "extBuys": 8,
+          "totalWindowBnb": 5.388819,
+          "devSpentBnb": 1.168431,
+          "extSpentBnb": 4.220388,
+          "fcfsMaxToMinPriceRatio": 2.4423,
+          "extToDevAvgPriceRatio": 1.7739,
+          "orderingRentBnb": 0.754423,
+          "creatorDiscountVsUniformBnb": 0.606404,
+          "openBellIntraBatchSpreadRatio": 1
+        }
+      }
     },
     {
       "token": "0xd4f7ef5fba919f23cb7a6ea31dda9d223dcdffff",
@@ -320,7 +770,704 @@
       "extToDevAvgPriceRatio": 1.5857,
       "orderingRentBnb": 0.738128,
       "creatorDiscountVsUniformBnb": 0.583712,
-      "openBellIntraBatchSpreadRatio": 1.0
+      "openBellIntraBatchSpreadRatio": 1,
+      "windows": {
+        "N0": null,
+        "N3": {
+          "buysInWindow": 10,
+          "devBuys": 1,
+          "extBuys": 9,
+          "totalWindowBnb": 4.233505,
+          "devSpentBnb": 1.287255,
+          "extSpentBnb": 2.94625,
+          "fcfsMaxToMinPriceRatio": 2.1885,
+          "extToDevAvgPriceRatio": 1.6596,
+          "orderingRentBnb": 0.528606,
+          "creatorDiscountVsUniformBnb": 0.492162,
+          "openBellIntraBatchSpreadRatio": 1
+        },
+        "N20": {
+          "buysInWindow": 34,
+          "devBuys": 1,
+          "extBuys": 33,
+          "totalWindowBnb": 8.288024,
+          "devSpentBnb": 1.287255,
+          "extSpentBnb": 7.000769,
+          "fcfsMaxToMinPriceRatio": 2.1885,
+          "extToDevAvgPriceRatio": 1.5857,
+          "orderingRentBnb": 0.738128,
+          "creatorDiscountVsUniformBnb": 0.583712,
+          "openBellIntraBatchSpreadRatio": 1
+        },
+        "N40": {
+          "buysInWindow": 64,
+          "devBuys": 1,
+          "extBuys": 63,
+          "totalWindowBnb": 13.222329,
+          "devSpentBnb": 1.287255,
+          "extSpentBnb": 11.935074,
+          "fcfsMaxToMinPriceRatio": 2.4086,
+          "extToDevAvgPriceRatio": 1.6372,
+          "orderingRentBnb": 1.195121,
+          "creatorDiscountVsUniformBnb": 0.69709,
+          "openBellIntraBatchSpreadRatio": 1
+        }
+      }
+    },
+    {
+      "token": "0xb6cd2f03a6b83aba84c427976831f3a423ceffff",
+      "createBlock": 140019888,
+      "buysInWindow": 14,
+      "devBuys": 1,
+      "extBuys": 13,
+      "totalWindowBnb": 4.990297,
+      "devSpentBnb": 1.485294,
+      "extSpentBnb": 3.505003,
+      "fcfsMaxToMinPriceRatio": 2.349,
+      "extToDevAvgPriceRatio": 1.7266,
+      "orderingRentBnb": 0.691335,
+      "creatorDiscountVsUniformBnb": 0.62322,
+      "openBellIntraBatchSpreadRatio": 1,
+      "windows": {
+        "N0": {
+          "buysInWindow": 2,
+          "devBuys": 1,
+          "extBuys": 1,
+          "totalWindowBnb": 1.947221,
+          "devSpentBnb": 1.485294,
+          "extSpentBnb": 0.461926,
+          "fcfsMaxToMinPriceRatio": 1.3034,
+          "extToDevAvgPriceRatio": 1.3034,
+          "orderingRentBnb": 0.086804,
+          "creatorDiscountVsUniformBnb": 0.086804,
+          "openBellIntraBatchSpreadRatio": 1
+        },
+        "N3": {
+          "buysInWindow": 4,
+          "devBuys": 1,
+          "extBuys": 3,
+          "totalWindowBnb": 3.243357,
+          "devSpentBnb": 1.485294,
+          "extSpentBnb": 1.758063,
+          "fcfsMaxToMinPriceRatio": 1.7167,
+          "extToDevAvgPriceRatio": 1.5053,
+          "orderingRentBnb": 0.33037,
+          "creatorDiscountVsUniformBnb": 0.33037,
+          "openBellIntraBatchSpreadRatio": 1
+        },
+        "N20": {
+          "buysInWindow": 14,
+          "devBuys": 1,
+          "extBuys": 13,
+          "totalWindowBnb": 4.990297,
+          "devSpentBnb": 1.485294,
+          "extSpentBnb": 3.505003,
+          "fcfsMaxToMinPriceRatio": 2.349,
+          "extToDevAvgPriceRatio": 1.7266,
+          "orderingRentBnb": 0.691335,
+          "creatorDiscountVsUniformBnb": 0.62322,
+          "openBellIntraBatchSpreadRatio": 1
+        },
+        "N40": {
+          "buysInWindow": 14,
+          "devBuys": 1,
+          "extBuys": 13,
+          "totalWindowBnb": 4.990297,
+          "devSpentBnb": 1.485294,
+          "extSpentBnb": 3.505003,
+          "fcfsMaxToMinPriceRatio": 2.349,
+          "extToDevAvgPriceRatio": 1.7266,
+          "orderingRentBnb": 0.691335,
+          "creatorDiscountVsUniformBnb": 0.62322,
+          "openBellIntraBatchSpreadRatio": 1
+        }
+      }
+    },
+    {
+      "token": "0xafba8d3dc15bdbcf79ee460dfb0aa26a5f37ffff",
+      "createBlock": 140019830,
+      "buysInWindow": 15,
+      "devBuys": 1,
+      "extBuys": 14,
+      "totalWindowBnb": 4.889795,
+      "devSpentBnb": 0.222542,
+      "extSpentBnb": 4.667254,
+      "fcfsMaxToMinPriceRatio": 2.4327,
+      "extToDevAvgPriceRatio": 1.6449,
+      "orderingRentBnb": 0.53442,
+      "creatorDiscountVsUniformBnb": 0.133088,
+      "openBellIntraBatchSpreadRatio": 1,
+      "windows": {
+        "N0": {
+          "buysInWindow": 4,
+          "devBuys": 1,
+          "extBuys": 3,
+          "totalWindowBnb": 1.524978,
+          "devSpentBnb": 0.222542,
+          "extSpentBnb": 1.302437,
+          "fcfsMaxToMinPriceRatio": 1.3702,
+          "extToDevAvgPriceRatio": 1.2376,
+          "orderingRentBnb": 0.075055,
+          "creatorDiscountVsUniformBnb": 0.043643,
+          "openBellIntraBatchSpreadRatio": 1
+        },
+        "N3": {
+          "buysInWindow": 7,
+          "devBuys": 1,
+          "extBuys": 6,
+          "totalWindowBnb": 4.215341,
+          "devSpentBnb": 0.222542,
+          "extSpentBnb": 3.9928,
+          "fcfsMaxToMinPriceRatio": 2.4327,
+          "extToDevAvgPriceRatio": 1.6567,
+          "orderingRentBnb": 0.51648,
+          "creatorDiscountVsUniformBnb": 0.133795,
+          "openBellIntraBatchSpreadRatio": 1
+        },
+        "N20": {
+          "buysInWindow": 15,
+          "devBuys": 1,
+          "extBuys": 14,
+          "totalWindowBnb": 4.889795,
+          "devSpentBnb": 0.222542,
+          "extSpentBnb": 4.667254,
+          "fcfsMaxToMinPriceRatio": 2.4327,
+          "extToDevAvgPriceRatio": 1.6449,
+          "orderingRentBnb": 0.53442,
+          "creatorDiscountVsUniformBnb": 0.133088,
+          "openBellIntraBatchSpreadRatio": 1
+        },
+        "N40": {
+          "buysInWindow": 15,
+          "devBuys": 1,
+          "extBuys": 14,
+          "totalWindowBnb": 4.889795,
+          "devSpentBnb": 0.222542,
+          "extSpentBnb": 4.667254,
+          "fcfsMaxToMinPriceRatio": 2.4327,
+          "extToDevAvgPriceRatio": 1.6449,
+          "orderingRentBnb": 0.53442,
+          "creatorDiscountVsUniformBnb": 0.133088,
+          "openBellIntraBatchSpreadRatio": 1
+        }
+      }
+    },
+    {
+      "token": "0x8ed43b674c8925564dc68496b2ccf3142738ffff",
+      "createBlock": 139830151,
+      "buysInWindow": 15,
+      "devBuys": 1,
+      "extBuys": 14,
+      "totalWindowBnb": 3.39841,
+      "devSpentBnb": 0.132213,
+      "extSpentBnb": 3.266197,
+      "fcfsMaxToMinPriceRatio": 1.967,
+      "extToDevAvgPriceRatio": 1.4739,
+      "orderingRentBnb": 0.295784,
+      "creatorDiscountVsUniformBnb": 0.059128,
+      "openBellIntraBatchSpreadRatio": 1,
+      "windows": {
+        "N0": {
+          "buysInWindow": 4,
+          "devBuys": 1,
+          "extBuys": 3,
+          "totalWindowBnb": 1.012465,
+          "devSpentBnb": 0.132213,
+          "extSpentBnb": 0.880251,
+          "fcfsMaxToMinPriceRatio": 1.2478,
+          "extToDevAvgPriceRatio": 1.1589,
+          "orderingRentBnb": 0.034363,
+          "creatorDiscountVsUniformBnb": 0.017895,
+          "openBellIntraBatchSpreadRatio": 1
+        },
+        "N3": {
+          "buysInWindow": 5,
+          "devBuys": 1,
+          "extBuys": 4,
+          "totalWindowBnb": 1.322396,
+          "devSpentBnb": 0.132213,
+          "extSpentBnb": 1.190183,
+          "fcfsMaxToMinPriceRatio": 1.371,
+          "extToDevAvgPriceRatio": 1.2076,
+          "orderingRentBnb": 0.062304,
+          "creatorDiscountVsUniformBnb": 0.024196,
+          "openBellIntraBatchSpreadRatio": 1
+        },
+        "N20": {
+          "buysInWindow": 15,
+          "devBuys": 1,
+          "extBuys": 14,
+          "totalWindowBnb": 3.39841,
+          "devSpentBnb": 0.132213,
+          "extSpentBnb": 3.266197,
+          "fcfsMaxToMinPriceRatio": 1.967,
+          "extToDevAvgPriceRatio": 1.4739,
+          "orderingRentBnb": 0.295784,
+          "creatorDiscountVsUniformBnb": 0.059128,
+          "openBellIntraBatchSpreadRatio": 1
+        },
+        "N40": {
+          "buysInWindow": 30,
+          "devBuys": 1,
+          "extBuys": 29,
+          "totalWindowBnb": 5.340782,
+          "devSpentBnb": 0.132213,
+          "extSpentBnb": 5.208569,
+          "fcfsMaxToMinPriceRatio": 2.0598,
+          "extToDevAvgPriceRatio": 1.6174,
+          "orderingRentBnb": 0.496598,
+          "creatorDiscountVsUniformBnb": 0.078404,
+          "openBellIntraBatchSpreadRatio": 1
+        }
+      }
+    },
+    {
+      "token": "0xc775075fb19f0e9533b61a6577a07635e031ffff",
+      "createBlock": 139830486,
+      "buysInWindow": 5,
+      "devBuys": 1,
+      "extBuys": 4,
+      "totalWindowBnb": 3.134941,
+      "devSpentBnb": 0.990196,
+      "extSpentBnb": 2.144744,
+      "fcfsMaxToMinPriceRatio": 1.9262,
+      "extToDevAvgPriceRatio": 1.4918,
+      "orderingRentBnb": 0.288368,
+      "creatorDiscountVsUniformBnb": 0.288368,
+      "openBellIntraBatchSpreadRatio": 1,
+      "windows": {
+        "N0": null,
+        "N3": {
+          "buysInWindow": 3,
+          "devBuys": 1,
+          "extBuys": 2,
+          "totalWindowBnb": 3.117434,
+          "devSpentBnb": 0.990196,
+          "extSpentBnb": 2.127238,
+          "fcfsMaxToMinPriceRatio": 1.7467,
+          "extToDevAvgPriceRatio": 1.4891,
+          "orderingRentBnb": 0.286014,
+          "creatorDiscountVsUniformBnb": 0.286014,
+          "openBellIntraBatchSpreadRatio": 1
+        },
+        "N20": {
+          "buysInWindow": 5,
+          "devBuys": 1,
+          "extBuys": 4,
+          "totalWindowBnb": 3.134941,
+          "devSpentBnb": 0.990196,
+          "extSpentBnb": 2.144744,
+          "fcfsMaxToMinPriceRatio": 1.9262,
+          "extToDevAvgPriceRatio": 1.4918,
+          "orderingRentBnb": 0.288368,
+          "creatorDiscountVsUniformBnb": 0.288368,
+          "openBellIntraBatchSpreadRatio": 1
+        },
+        "N40": {
+          "buysInWindow": 6,
+          "devBuys": 1,
+          "extBuys": 5,
+          "totalWindowBnb": 3.360408,
+          "devSpentBnb": 0.990196,
+          "extSpentBnb": 2.370212,
+          "fcfsMaxToMinPriceRatio": 2.1441,
+          "extToDevAvgPriceRatio": 1.4036,
+          "orderingRentBnb": 0.341287,
+          "creatorDiscountVsUniformBnb": 0.25192,
+          "openBellIntraBatchSpreadRatio": 1
+        }
+      }
+    },
+    {
+      "token": "0x85fcb82a37662ca224a38957e6cb84115ab24444",
+      "createBlock": 139830483,
+      "buysInWindow": 15,
+      "devBuys": 1,
+      "extBuys": 14,
+      "totalWindowBnb": 3.943008,
+      "devSpentBnb": 0.9,
+      "extSpentBnb": 3.043008,
+      "fcfsMaxToMinPriceRatio": 1.6032,
+      "extToDevAvgPriceRatio": 1.4005,
+      "orderingRentBnb": 0.267886,
+      "creatorDiscountVsUniformBnb": 0.25488,
+      "openBellIntraBatchSpreadRatio": 1,
+      "windows": {
+        "N0": null,
+        "N3": {
+          "buysInWindow": 2,
+          "devBuys": 1,
+          "extBuys": 1,
+          "totalWindowBnb": 1.66923,
+          "devSpentBnb": 0.9,
+          "extSpentBnb": 0.76923,
+          "fcfsMaxToMinPriceRatio": 1.2619,
+          "extToDevAvgPriceRatio": 1.2619,
+          "orderingRentBnb": 0.09517,
+          "creatorDiscountVsUniformBnb": 0.09517,
+          "openBellIntraBatchSpreadRatio": 1
+        },
+        "N20": {
+          "buysInWindow": 15,
+          "devBuys": 1,
+          "extBuys": 14,
+          "totalWindowBnb": 3.943008,
+          "devSpentBnb": 0.9,
+          "extSpentBnb": 3.043008,
+          "fcfsMaxToMinPriceRatio": 1.6032,
+          "extToDevAvgPriceRatio": 1.4005,
+          "orderingRentBnb": 0.267886,
+          "creatorDiscountVsUniformBnb": 0.25488,
+          "openBellIntraBatchSpreadRatio": 1
+        },
+        "N40": {
+          "buysInWindow": 16,
+          "devBuys": 1,
+          "extBuys": 15,
+          "totalWindowBnb": 4.190508,
+          "devSpentBnb": 0.9,
+          "extSpentBnb": 3.290508,
+          "fcfsMaxToMinPriceRatio": 1.6032,
+          "extToDevAvgPriceRatio": 1.3923,
+          "orderingRentBnb": 0.26926,
+          "creatorDiscountVsUniformBnb": 0.255699,
+          "openBellIntraBatchSpreadRatio": 1
+        }
+      }
+    },
+    {
+      "token": "0xc07e9d704b06c94bcc2249861063d5c4ca884444",
+      "createBlock": 139843606,
+      "buysInWindow": 9,
+      "devBuys": 1,
+      "extBuys": 8,
+      "totalWindowBnb": 2.64801,
+      "devSpentBnb": 0.55,
+      "extSpentBnb": 2.09801,
+      "fcfsMaxToMinPriceRatio": 1.6208,
+      "extToDevAvgPriceRatio": 1.3659,
+      "orderingRentBnb": 0.193379,
+      "creatorDiscountVsUniformBnb": 0.148185,
+      "openBellIntraBatchSpreadRatio": 1,
+      "windows": {
+        "N0": {
+          "buysInWindow": 5,
+          "devBuys": 1,
+          "extBuys": 4,
+          "totalWindowBnb": 1.7085,
+          "devSpentBnb": 0.55,
+          "extSpentBnb": 1.1585,
+          "fcfsMaxToMinPriceRatio": 1.4226,
+          "extToDevAvgPriceRatio": 1.2683,
+          "orderingRentBnb": 0.101147,
+          "creatorDiscountVsUniformBnb": 0.092115,
+          "openBellIntraBatchSpreadRatio": 1
+        },
+        "N3": {
+          "buysInWindow": 7,
+          "devBuys": 1,
+          "extBuys": 6,
+          "totalWindowBnb": 2.2035,
+          "devSpentBnb": 0.55,
+          "extSpentBnb": 1.6535,
+          "fcfsMaxToMinPriceRatio": 1.6208,
+          "extToDevAvgPriceRatio": 1.3461,
+          "orderingRentBnb": 0.161369,
+          "creatorDiscountVsUniformBnb": 0.131474,
+          "openBellIntraBatchSpreadRatio": 1
+        },
+        "N20": {
+          "buysInWindow": 9,
+          "devBuys": 1,
+          "extBuys": 8,
+          "totalWindowBnb": 2.64801,
+          "devSpentBnb": 0.55,
+          "extSpentBnb": 2.09801,
+          "fcfsMaxToMinPriceRatio": 1.6208,
+          "extToDevAvgPriceRatio": 1.3659,
+          "orderingRentBnb": 0.193379,
+          "creatorDiscountVsUniformBnb": 0.148185,
+          "openBellIntraBatchSpreadRatio": 1
+        },
+        "N40": {
+          "buysInWindow": 11,
+          "devBuys": 1,
+          "extBuys": 10,
+          "totalWindowBnb": 2.75196,
+          "devSpentBnb": 0.55,
+          "extSpentBnb": 2.20196,
+          "fcfsMaxToMinPriceRatio": 1.6208,
+          "extToDevAvgPriceRatio": 1.3613,
+          "orderingRentBnb": 0.193634,
+          "creatorDiscountVsUniformBnb": 0.148294,
+          "openBellIntraBatchSpreadRatio": 1
+        }
+      }
+    },
+    {
+      "token": "0xff59950668bec1c35e2b1d8f1879a608ac8effff",
+      "createBlock": 139843571,
+      "buysInWindow": 8,
+      "devBuys": 1,
+      "extBuys": 7,
+      "totalWindowBnb": 2.745322,
+      "devSpentBnb": 0.227745,
+      "extSpentBnb": 2.517576,
+      "fcfsMaxToMinPriceRatio": 1.6692,
+      "extToDevAvgPriceRatio": 1.3815,
+      "orderingRentBnb": 0.182679,
+      "creatorDiscountVsUniformBnb": 0.077234,
+      "openBellIntraBatchSpreadRatio": 1,
+      "windows": {
+        "N0": null,
+        "N3": {
+          "buysInWindow": 6,
+          "devBuys": 1,
+          "extBuys": 5,
+          "totalWindowBnb": 2.406077,
+          "devSpentBnb": 0.227745,
+          "extSpentBnb": 2.178332,
+          "fcfsMaxToMinPriceRatio": 1.6692,
+          "extToDevAvgPriceRatio": 1.3779,
+          "orderingRentBnb": 0.176412,
+          "creatorDiscountVsUniformBnb": 0.075226,
+          "openBellIntraBatchSpreadRatio": 1
+        },
+        "N20": {
+          "buysInWindow": 8,
+          "devBuys": 1,
+          "extBuys": 7,
+          "totalWindowBnb": 2.745322,
+          "devSpentBnb": 0.227745,
+          "extSpentBnb": 2.517576,
+          "fcfsMaxToMinPriceRatio": 1.6692,
+          "extToDevAvgPriceRatio": 1.3815,
+          "orderingRentBnb": 0.182679,
+          "creatorDiscountVsUniformBnb": 0.077234,
+          "openBellIntraBatchSpreadRatio": 1
+        },
+        "N40": {
+          "buysInWindow": 12,
+          "devBuys": 1,
+          "extBuys": 11,
+          "totalWindowBnb": 3.120186,
+          "devSpentBnb": 0.227745,
+          "extSpentBnb": 2.892441,
+          "fcfsMaxToMinPriceRatio": 1.6692,
+          "extToDevAvgPriceRatio": 1.4,
+          "orderingRentBnb": 0.1994,
+          "creatorDiscountVsUniformBnb": 0.082063,
+          "openBellIntraBatchSpreadRatio": 1
+        }
+      }
+    },
+    {
+      "token": "0xa46681499f51239b1b6a467c9433feefb4e34444",
+      "createBlock": 139843514,
+      "buysInWindow": 11,
+      "devBuys": 1,
+      "extBuys": 10,
+      "totalWindowBnb": 2.541818,
+      "devSpentBnb": 0.3,
+      "extSpentBnb": 2.241818,
+      "fcfsMaxToMinPriceRatio": 1.678,
+      "extToDevAvgPriceRatio": 1.3485,
+      "orderingRentBnb": 0.169962,
+      "creatorDiscountVsUniformBnb": 0.088556,
+      "openBellIntraBatchSpreadRatio": 1,
+      "windows": {
+        "N0": {
+          "buysInWindow": 2,
+          "devBuys": 1,
+          "extBuys": 1,
+          "totalWindowBnb": 0.597,
+          "devSpentBnb": 0.3,
+          "extSpentBnb": 0.297,
+          "fcfsMaxToMinPriceRatio": 1.0936,
+          "extToDevAvgPriceRatio": 1.0936,
+          "orderingRentBnb": 0.013344,
+          "creatorDiscountVsUniformBnb": 0.013344,
+          "openBellIntraBatchSpreadRatio": 1
+        },
+        "N3": {
+          "buysInWindow": 4,
+          "devBuys": 1,
+          "extBuys": 3,
+          "totalWindowBnb": 1.191,
+          "devSpentBnb": 0.3,
+          "extSpentBnb": 0.891,
+          "fcfsMaxToMinPriceRatio": 1.2923,
+          "extToDevAvgPriceRatio": 1.1868,
+          "orderingRentBnb": 0.050847,
+          "creatorDiscountVsUniformBnb": 0.040032,
+          "openBellIntraBatchSpreadRatio": 1
+        },
+        "N20": {
+          "buysInWindow": 11,
+          "devBuys": 1,
+          "extBuys": 10,
+          "totalWindowBnb": 2.541818,
+          "devSpentBnb": 0.3,
+          "extSpentBnb": 2.241818,
+          "fcfsMaxToMinPriceRatio": 1.678,
+          "extToDevAvgPriceRatio": 1.3485,
+          "orderingRentBnb": 0.169962,
+          "creatorDiscountVsUniformBnb": 0.088556,
+          "openBellIntraBatchSpreadRatio": 1
+        },
+        "N40": {
+          "buysInWindow": 44,
+          "devBuys": 1,
+          "extBuys": 43,
+          "totalWindowBnb": 7.403235,
+          "devSpentBnb": 0.3,
+          "extSpentBnb": 7.103235,
+          "fcfsMaxToMinPriceRatio": 2.6262,
+          "extToDevAvgPriceRatio": 1.8497,
+          "orderingRentBnb": 0.995892,
+          "creatorDiscountVsUniformBnb": 0.236428,
+          "openBellIntraBatchSpreadRatio": 1
+        }
+      }
+    },
+    {
+      "token": "0xca8647db6b2516d9c48227957c512e7481b2ffff",
+      "createBlock": 139865673,
+      "buysInWindow": 6,
+      "devBuys": 1,
+      "extBuys": 5,
+      "totalWindowBnb": 2.269243,
+      "devSpentBnb": 1.485294,
+      "extSpentBnb": 0.783949,
+      "fcfsMaxToMinPriceRatio": 1.7384,
+      "extToDevAvgPriceRatio": 1.3523,
+      "orderingRentBnb": 0.148379,
+      "creatorDiscountVsUniformBnb": 0.146896,
+      "openBellIntraBatchSpreadRatio": 1,
+      "windows": {
+        "N0": {
+          "buysInWindow": 2,
+          "devBuys": 1,
+          "extBuys": 1,
+          "totalWindowBnb": 1.782353,
+          "devSpentBnb": 1.485294,
+          "extSpentBnb": 0.297059,
+          "fcfsMaxToMinPriceRatio": 1.281,
+          "extToDevAvgPriceRatio": 1.281,
+          "orderingRentBnb": 0.056368,
+          "creatorDiscountVsUniformBnb": 0.056368,
+          "openBellIntraBatchSpreadRatio": 1
+        },
+        "N3": {
+          "buysInWindow": 3,
+          "devBuys": 1,
+          "extBuys": 2,
+          "totalWindowBnb": 2.265074,
+          "devSpentBnb": 1.485294,
+          "extSpentBnb": 0.779779,
+          "fcfsMaxToMinPriceRatio": 1.4086,
+          "extToDevAvgPriceRatio": 1.3571,
+          "orderingRentBnb": 0.147965,
+          "creatorDiscountVsUniformBnb": 0.147965,
+          "openBellIntraBatchSpreadRatio": 1
+        },
+        "N20": {
+          "buysInWindow": 6,
+          "devBuys": 1,
+          "extBuys": 5,
+          "totalWindowBnb": 2.269243,
+          "devSpentBnb": 1.485294,
+          "extSpentBnb": 0.783949,
+          "fcfsMaxToMinPriceRatio": 1.7384,
+          "extToDevAvgPriceRatio": 1.3523,
+          "orderingRentBnb": 0.148379,
+          "creatorDiscountVsUniformBnb": 0.146896,
+          "openBellIntraBatchSpreadRatio": 1
+        },
+        "N40": {
+          "buysInWindow": 6,
+          "devBuys": 1,
+          "extBuys": 5,
+          "totalWindowBnb": 2.269243,
+          "devSpentBnb": 1.485294,
+          "extSpentBnb": 0.783949,
+          "fcfsMaxToMinPriceRatio": 1.7384,
+          "extToDevAvgPriceRatio": 1.3523,
+          "orderingRentBnb": 0.148379,
+          "creatorDiscountVsUniformBnb": 0.146896,
+          "openBellIntraBatchSpreadRatio": 1
+        }
+      }
+    },
+    {
+      "token": "0x5c104e19f9871711d62353e4edbf5201a6cf4444",
+      "createBlock": 139830609,
+      "buysInWindow": 12,
+      "devBuys": 1,
+      "extBuys": 11,
+      "totalWindowBnb": 2.194683,
+      "devSpentBnb": 0.9,
+      "extSpentBnb": 1.294683,
+      "fcfsMaxToMinPriceRatio": 1.4488,
+      "extToDevAvgPriceRatio": 1.2695,
+      "orderingRentBnb": 0.128838,
+      "creatorDiscountVsUniformBnb": 0.128838,
+      "openBellIntraBatchSpreadRatio": 1,
+      "windows": {
+        "N0": {
+          "buysInWindow": 2,
+          "devBuys": 1,
+          "extBuys": 1,
+          "totalWindowBnb": 1.204683,
+          "devSpentBnb": 0.9,
+          "extSpentBnb": 0.304683,
+          "fcfsMaxToMinPriceRatio": 1.189,
+          "extToDevAvgPriceRatio": 1.189,
+          "orderingRentBnb": 0.037696,
+          "creatorDiscountVsUniformBnb": 0.037696,
+          "openBellIntraBatchSpreadRatio": 1
+        },
+        "N3": {
+          "buysInWindow": 2,
+          "devBuys": 1,
+          "extBuys": 1,
+          "totalWindowBnb": 1.204683,
+          "devSpentBnb": 0.9,
+          "extSpentBnb": 0.304683,
+          "fcfsMaxToMinPriceRatio": 1.189,
+          "extToDevAvgPriceRatio": 1.189,
+          "orderingRentBnb": 0.037696,
+          "creatorDiscountVsUniformBnb": 0.037696,
+          "openBellIntraBatchSpreadRatio": 1
+        },
+        "N20": {
+          "buysInWindow": 12,
+          "devBuys": 1,
+          "extBuys": 11,
+          "totalWindowBnb": 2.194683,
+          "devSpentBnb": 0.9,
+          "extSpentBnb": 1.294683,
+          "fcfsMaxToMinPriceRatio": 1.4488,
+          "extToDevAvgPriceRatio": 1.2695,
+          "orderingRentBnb": 0.128838,
+          "creatorDiscountVsUniformBnb": 0.128838,
+          "openBellIntraBatchSpreadRatio": 1
+        },
+        "N40": {
+          "buysInWindow": 14,
+          "devBuys": 1,
+          "extBuys": 13,
+          "totalWindowBnb": 2.508262,
+          "devSpentBnb": 0.9,
+          "extSpentBnb": 1.608262,
+          "fcfsMaxToMinPriceRatio": 1.4488,
+          "extToDevAvgPriceRatio": 1.2408,
+          "orderingRentBnb": 0.129892,
+          "creatorDiscountVsUniformBnb": 0.127908,
+          "openBellIntraBatchSpreadRatio": 1
+        }
+      }
     }
-  ]
+  ],
+  "topExamplesNote": "Top-20 verified BNB-quoted BSC Mainnet four.meme launches from the 72h cohort (blocks 139,445,529-140,021,132), ordered by N=20 intra-window ordering rent and replayed identically across N=0, N=3, N=20, and N=40 blocks."
 }

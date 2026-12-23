@@ -7,6 +7,10 @@ export const CHAIN_97_V2 = {
   relayerUrl: "https://relayer.testnet.zama.org",
   explorerUrl: "https://testnet.bscscan.com",
   sourcifyUrl: "https://sourcify.dev/#/lookup",
+  defaultSandboxSignerUrl: "https://openbell-sandbox-signer.sidecoo-b20-guard-worker.workers.dev",
+  defaultJudgePreparationSec: 35,
+  defaultJudgeWindowSec: 1800,
+  maxWindowSec: 3600,
   aclHost: "0x9Adac873Ae2f737AF011f0778305Cff0B220ac36" as Address,
   kmsVerifier: "0x1F7CAD0c05fDED5F988683AdfDB4F242b310cdcB" as Address,
   wbnb: "0xae13d989daC2f0dEbFf460aC112a837C89BAa7cd" as Address,
@@ -166,3 +170,12 @@ export const ACL_HOST_ABI = parseAbi([
 
 export const ZERO_HANDLE: Hex =
   "0x0000000000000000000000000000000000000000000000000000000000000000";
+
+// keccak256("OpeningClosed(address)")[0..4]
+export const OPENING_CLOSED_SELECTOR = "0x44d31dfa";
+
+// OpenFourCore.tokens(address) returns RuntimeConfig inline words; word index 12 is the per-token Slot-3 tradeModule clone
+export const OPENFOUR_CORE_TOKENS_ABI = parseAbi([
+  "function tokens(address token) view returns (bytes)",
+]);
+export const OPENFOUR_CORE_TOKENS_TRADE_MODULE_WORD_INDEX = 12;

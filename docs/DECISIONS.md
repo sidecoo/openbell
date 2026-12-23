@@ -1,6 +1,6 @@
 # Openbell Decisions
 
-Normative references: `FOURMEME-SPEC.md` v0.3, `ENGINE-SPEC.md` v0.3, and `MATH.md` §9. Target completion date: 2027-01-10. All test and dry-run transactions stay on local Anvil forks; no real-network transactions or official OpenFour Registry listings are implied.
+Normative references: `FOURMEME-SPEC.md` v0.3, `ENGINE-SPEC.md` v0.3, and `MATH.md` §9. OpenFour Builder Challenge deadline: `2027-01-13` (final release lock target `2027-01-12`). Live Chain-97 receipts run on our developer-fork OpenFour sandbox (10/10 Sourcify verified); no mainnet deployment or official OpenFour Registry listing is implied.
 
 ## 1. Dependencies and Repository Layout
 
@@ -48,3 +48,10 @@ After reading the 3 commits on `main` (`e5bbe28`, `ff1d52f`, `34c05fc`) and ever
 - **Single-Order `claim([id])` on Chain 97**: Live Chain-97 execution confirmed that batching multiple orders into one `claim([0, 1, 2])` transaction exceeds the 20M HCU per-transaction cap. All CLI scripts, the keeper daemon, and the Web Console always execute single-order `claim([id])` transactions.
 - **Slot-5 Pure-Core Fallback Spec**: If Four.meme's official Registry disallows external `staticcall` from Slot 3 (`TradeModule.evaluate()`), the alternative architecture moves the pre-open gate to a Slot-5 `CustomModule` / Core-storage flag without changing `OpeningBook` or FHE clearing math (documented in `docs/SUBMIT-PACK.md`).
 - **Strict Fail-Closed Mutation Harness**: Hardened `script/mutate.cjs` to 10 substantive mutants (`M1`–`M10`) and required `failingTests.length > 0` (preventing compile errors from counting as killed).
+
+## 6. v3 Release Decisions (2026-12-23 · OpenFour Deadline 2027-01-13)
+
+- **Zero Core Contract Redeploy**: Preserved all 10/10 Sourcify-verified Chain-97 v2 contracts and 5 live receipts unchanged.
+- **90-Second Judge Live Flow & `window <= 3600s` Bound**: Because `SealedOpenPresetValidator` / `SealedOpenStock4Validator` enforce `30 <= window <= 3600` seconds on-chain, pre-opening a multi-week demo book is impossible by design. Deployed `workers/sandbox-signer` live to Cloudflare Workers (`https://openbell-sandbox-signer.sidecoo-b20-guard-worker.workers.dev`, HTTP 200 verified, post-hackathon teardown scheduled `2027-01-23`) with default `preparation = 35s, window = 1800s` (30-min live `OPEN` book) and added idle background preloading of `/encrypt.worker.js` + Chain-97 FHE key in `fheSdk.ts`.
+- **Interactive Top-20 Multi-Window Counterfactual Replay**: Expanded `docs/counterfactual-replay.json` to 20 verified BNB-quoted BSC Mainnet launches with exact per-token metrics across `N = 0, 3, 20, 40` blocks, wired into an interactive ordering-rent calculator in `CounterfactualPanel.tsx` alongside verified cross-chain citations (`arXiv:2609.10246`, `arXiv:2610.39458`, BlockSec / SlowMist migration post-mortem).
+- **Stock Meme (`$oOPENAI`) & Multi-Quote (`$ZEC` / `$U`) Alignment + 2027-01-13 Lock**: Aligned `#9200003` (`SealedOpenStock4`) narrative with Four.meme's December Stock Meme (`$oOPENAI`) and multi-quote (`$ZEC` / `$U`) ecosystem rollout, added the 30/25/20/15/10 Judge Rubric Quick Map in `README.md`, and locked final submission target to `2027-01-12` ahead of the `2027-01-13` OpenFour Builder Challenge deadline.

@@ -1,32 +1,86 @@
-# OpenBell v2
+# OpenBell v3
 
-Encrypted opening call auction for OpenFour (`four.meme`) bonding-curve and Stock4 Tax launches on BNB Smart Chain (**BNB Chain Privacy Hackathon — Four.meme Track: Private Moves, Public Memes**).
+Encrypted uniform-price opening call auction for OpenFour (`four.meme`) bonding-curve and Stock4 Tax launches on BNB Smart Chain (**BNB Chain Privacy Hackathon — OpenFour Builder Challenge: Private Moves, Public Memes**).
 
-- **Live Web Console**: [https://openbell.sidecoo.com](https://openbell.sidecoo.com) · **Official OpenFour Reference Review UI**: [`/preview`](https://openbell.sidecoo.com/preview)
+> **OpenFour Builder Challenge Schedule**: Submission deadline **`2027-01-13`** (2 days ahead of main HackQuest deadline `2027-01-15 23:59 UTC`; final release lock target **`2027-01-12`**). All 10/10 Sourcify-verified Chain-97 v2 contracts and 5 live receipts remain unchanged and intact.
+
+- **Live Web Console (90-Sec Judge Flow + Preloaded FHE Worker)**: [https://openbell.sidecoo.com](https://openbell.sidecoo.com)
+- **Official OpenFour Reference Review UI (`developer/frontend-style/`)**: [`/preview`](https://openbell.sidecoo.com/preview)
+- **Live Zero-Cost Sandbox Signer Worker (HTTP 200 · 30-Min Live `OPEN` Book)**: [`https://openbell-sandbox-signer.sidecoo-b20-guard-worker.workers.dev/health`](https://openbell-sandbox-signer.sidecoo-b20-guard-worker.workers.dev/health)
 - **Repository**: [https://github.com/sidecoo/openbell](https://github.com/sidecoo/openbell) · **Agent Index**: [`apps/web/public/llms.txt`](apps/web/public/llms.txt)
 - **Official OpenFour Submit Pack**: [`docs/openfour-submit-pack.json`](docs/openfour-submit-pack.json) · [`docs/OPENFOUR-BOOST-INTEGRATION.md`](docs/OPENFOUR-BOOST-INTEGRATION.md)
-- **Live Chain-97 v2 Receipts (5 scenarios)**: [`docs/live-proofs-chain97.json`](docs/live-proofs-chain97.json)
-- **9,367-Token Mainnet Counterfactual Replay**: [`docs/COUNTERFACTUAL-REPLAY.md`](docs/COUNTERFACTUAL-REPLAY.md) · [`docs/counterfactual-replay.json`](docs/counterfactual-replay.json)
+- **Live Chain-97 Receipts (5 scenarios)**: [`docs/live-proofs-chain97.json`](docs/live-proofs-chain97.json)
+- **9,367-Token Mainnet Counterfactual Replay (Top-20 Interactive)**: [`docs/COUNTERFACTUAL-REPLAY.md`](docs/COUNTERFACTUAL-REPLAY.md) · [`docs/counterfactual-replay.json`](docs/counterfactual-replay.json)
 - **Threat Model & Selective Visibility**: [`THREAT-MODEL.md`](THREAT-MODEL.md) · [`visibility.json`](visibility.json)
 - **Verification Evidence**: [`evidence.json`](evidence.json) · [`docs/REDTEAM-REPORT.md`](docs/REDTEAM-REPORT.md) · [`docs/DECISIONS.md`](docs/DECISIONS.md)
 
 ---
 
-## Target Users, Problem & 9,367-Token Counterfactual Evidence
+## Four.meme Track Judge Rubric Quick Map (30 / 25 / 20 / 15 / 10)
 
-OpenBell targets **token creators** and **early retail buyers** launching on OpenFour (`four.meme`) bonding curves who want fair uniform opening price discovery without creator block-0 self-buy asymmetry or early-block sniper front-running.
+| Weight | Judging Criterion | Direct Proof in OpenBell | Instant Verification / Link |
+| :---: |---|---|---|
+| **30%** | **Privacy & Threat Model** | 9-fact × 8-actor selective visibility matrix (100% parity with `visibility.json`), Zama fhEVM encrypted `(q, L)` & ERC-7984 escrow (`cWBNB` / `cBNC4`), non-clearing `DL_k` never decrypted, `disclose()` ACL proof (`owner=true, auditor=true, stranger=false`), candid `m = 3` quorum & unwrap boundary. | [`THREAT-MODEL.md`](THREAT-MODEL.md) · [`visibility.json`](visibility.json) · Receipt #4 in [`docs/live-proofs-chain97.json`](docs/live-proofs-chain97.json) |
+| **25%** | **Ecosystem Fit (OpenFour & Four.meme)** | Dual OpenFour Presets (`#9200002` BondingV1 WBNB + `#9200003` Stock4 Tax BNC4 + sandbox SIH), 128-byte `moduleEncodeSchema()` v2, `ITagDescriptor`, designed for Stock Meme launches (`$oOPENAI`-class) & multi-quote extensibility (`$ZEC` / `$U`), official `frontend-style` `/preview` review page, dual-chain official `OpenFourCore` fork tests (Chain 97 + Chain 56). | [`docs/openfour-submit-pack.json`](docs/openfour-submit-pack.json) · [`/preview`](https://openbell.sidecoo.com/preview) · [`test/OfficialCore.fork.sol`](test/OfficialCore.fork.sol) · [`docs/OPENFOUR-BOOST-INTEGRATION.md`](docs/OPENFOUR-BOOST-INTEGRATION.md) |
+| **20%** | **Innovation** | First FHE 32-tier uniform-price opening call auction over OpenFour bonding & Stock4 curves with `0 wei` exact-output settlement, telescoping ceiling payments (`0` dust), `Policy.CAP = 79` anti-premature-migration bound, and 9,367-token BSC Mainnet empirical counterfactual replay (Top-20 interactive calculator). | [`src/OpeningBook.sol`](src/OpeningBook.sol) · [`docs/COUNTERFACTUAL-REPLAY.md`](docs/COUNTERFACTUAL-REPLAY.md) · [`apps/web/src/components/CounterfactualPanel.tsx`](apps/web/src/components/CounterfactualPanel.tsx) |
+| **15%** | **Execution, Tests & Security** | 10/10 Sourcify-verified Chain-97 contracts, 5 live Chain-97 receipts (incl. Stock4 3% tax + SIH graduation), 45/45 offline Foundry unit/fuzz tests (200 runs), 10/10 strict fail-closed mutants killed, dual-chain official Core fork tests, `OB-03` closed (`expectedPayer`), peak `14.71M` HCU / `2.88M` depth. | `forge test --no-match-path "test/*.fork.sol"` · `node script/mutate.cjs` · `forge test --match-path "test/OfficialCore.fork.sol" -vv` · [`docs/REDTEAM-REPORT.md`](docs/REDTEAM-REPORT.md) |
+| **10%** | **UX & Judge Live Flow** | 90-second live test experience: background-preloaded FHE WASM worker (`requestIdleCallback` + 24h IDB cache), zero-gas `eth_call` sniper revert proof, 1-click 30-min live `OPEN` Book via live Cloudflare Sandbox Signer Worker (cleanly satisfying `window <= 3600s`), full 3-KMS browser unwrap/sell & 1-command CLI. | [`https://openbell.sidecoo.com`](https://openbell.sidecoo.com) · [`workers/sandbox-signer/`](workers/sandbox-signer/src/index.ts) · [`scripts/openbell-demo.mjs`](scripts/openbell-demo.mjs) |
+
+---
+
+## Architecture Comparison vs. Other OpenFour Privacy Approaches
+
+| Capability | **OpenBell (Ours)** | **Juice** (ZK Whitelist Tiering) | **ShadowCurve** (Commit-Reveal) | **CipherRaise** (Fixed-Raise FHE Crowdfund) |
+|---|---|---|---|---|
+| **Eliminates Block-0 Ordering Rent** | **Yes** — 32-tier FHE uniform clearing `C(T)/T` (0% intra-auction spread) | No — public FCFS bonding curve (only hides VIP whitelist identity) | Partial — plaintext reveal window exposes all bids & enables last-revealer abort | No price discovery — fixed-price crowdfunding buyout only |
+| **Order Privacy Mechanism** | **Zama fhEVM** single-phase blind clearing (non-clearing `DL_k` never decrypted) | Circom Groth16 whitelist membership only (buy sizes/prices public) | Hash commit-reveal (zero FHE/ZK; all bids public on reveal) | Zama fhEVM (masked total on failure; no 32-tier clearing price) |
+| **Stock4 Tax (`#9200003`) + SIH Graduation** | **Yes** — live Chain-97 Receipt #5 (3% buy/sell tax + sandbox SIH `MigrateExecuted`), `rateHolder=0` dividend trap guard | No Stock4 Tax preset | No Stock4 Tax preset | No Stock4 Tax preset |
+| **Dual-Chain Official `OpenFourCore` Fork Proofs** | **Yes** — Chain 97 (`0xd6DA…85Db`) & Mainnet Chain 56 (`0xebe7…7f3`) | Yes (14/14 fork tests) | No dual-chain official Core fork | Developer fork only |
+| **Official `frontend-style` `/preview` Page** | **Yes** — [`apps/openfour-preview/`](apps/openfour-preview/index.html) at `/preview` | No | No | No |
+| **Mainnet Empirical Counterfactual Proof** | **Yes** — 9,367 real BSC four.meme launches + interactive Top-20 calculator | Synthetic 4-wallet demo tree | None | None |
+| **Real Browser Wallet + Preloaded FHE UX** | **Yes** — background-preloaded `@zama-fhe/sdk@3.9.2` + live 30-min Sandbox Signer Worker | Browser ZK + Nym | Relayer delivery | Script wallets only (no browser wallet tested) |
+
+---
+
+## 90-Second Judge Live Verification (Bypassing `window <= 3600s` Safely)
+
+On-chain OpenBell validators enforce `30 <= window <= 3600` seconds (`1 hour` max) so no launch can lock curve trading indefinitely. Rather than leaving stale pre-opened books or requiring judges to host their own signer, OpenBell ships a live zero-cost Cloudflare Worker (`https://openbell-sandbox-signer.sidecoo-b20-guard-worker.workers.dev`, scheduled for post-hackathon teardown on `2027-01-23`) pre-wired into `LiveChainConsole`:
+
+1. **Zero-Gas Sniper Block Proof (No Wallet Needed)**: Click **Run Zero-Gas Sniper Block `eth_call`** to execute live `SealedOpenTradeModule.evaluate(uint256.max)` + `OpenFourCore.buy()` directly against Chain 97 and confirm direct sniper buys revert fail-closed (`OpeningClosed`).
+2. **1-Click Open 30-Min Live `OPEN` Book**: Connect MetaMask/Rabby on BSC Testnet and click **Open 30-Min Live OPEN Book** (`preparation = 35s, window = 1800s`, preset `#9200002` or `#9200003`). The Worker signs `createOpenFourToken` bound strictly to `expectedPayer == your wallet` (`OB-03` safe), and your wallet atomically calls `OpeningLauncher.launch()`.
+3. **Zero-Wait Browser FHE Order**: Page load automatically preloads `/encrypt.worker.js` and caches the verified 4.6 MB Chain-97 FHE public key in IndexedDB during browser idle time. Click **Wrap 0.002 tBNB** → **Auto-Approve & Send FHE Bid** to submit a real browser-encrypted `submitBuy()` into your live 30-minute book.
+
+---
+
+## Target Users, 9,367-Token Mainnet Evidence & Cross-Chain Research
+
+OpenBell targets **token creators** and **early retail buyers** launching on OpenFour (`four.meme`) bonding curves and Stock4 Tax launches who want fair uniform opening price discovery without creator block-0 self-buy asymmetry or fast-wallet sniper rent extraction.
 
 Across a 72-hour BSC Mainnet measurement of **9,367** new four.meme tokens (`7,313` BNB-quoted, [`docs/BSC-SNIPER-DATA.md`](docs/BSC-SNIPER-DATA.md) & [`docs/COUNTERFACTUAL-REPLAY.md`](docs/COUNTERFACTUAL-REPLAY.md)):
 
 | Window | Eligible Tokens | Opening Volume | Historical Ordering Rent (Extra Paid Above Uniform `C(T)/T`) | Rent % of Volume | External / Dev Price Ratio (P50 / Max) |
 |---|---:|---:|---:|---:|---:|
 | **Block 0 (`N = 0`)** | 101 | 112.93 BNB | **6.28 BNB** | **5.57%** | `1.148x` / `2.332x` |
+| **Blocks 0–3 (`N = 3`)** | 163 | 215.51 BNB | **14.31 BNB** | **6.64%** | `1.148x` / `2.332x` |
 | **Blocks 0–20 (`N = 20`)** | 234 | 327.85 BNB | **26.36 BNB** | **8.04%** | `1.116x` / `3.033x` |
 | **Blocks 0–40 (`N = 40`)** | 303 | 394.87 BNB | **34.46 BNB** | **8.73%** | `1.092x` / `3.113x` |
 
 - **65.6%** of creators bought inside their own creation transaction at curve floor `p_0` before any external wallet could react.
-- Flagship real token (`0xdb08af50f5616c22d7e79a70fe24320b91684444`, `N = 20`): max/min entry price ratio was **`4.775x`** (`3.033x` external/dev, `3.528 BNB` creator subsidy).
+- Flagship real token (`0xdb08af50f5616c22d7e79a70fe24320b91684444`, `N = 20`): max/min entry price ratio was **`4.775x`** (`3.033x` external/dev, `3.528 BNB` creator subsidy; grows to `3.775 BNB` at `N = 40`). All **Top-20** verified BNB-quoted mainnet launches are interactively inspectable across `N = 0 / 3 / 20 / 40` in `CounterfactualPanel`.
 - Under OpenBell, **the price spread among winning auction participants is 0% (uniform `C(T)/T`) and block-0 ordering profit structurally disappears**. Post-open public curve buyers continue along the standard OpenFour bonding curve from lot `T + 1`.
+- **Cross-Chain Academic & Incident Corroboration**:
+  - **Szwajcok et al. (2026), ACM CCS (`arXiv:2609.10246`)** — *"Meme Coin Factories: Uncovering Large-Scale Manipulations on pump.fun"*: full-population study of 15,000,000 token launches classifying low-latency automation and Manipulation-as-a-Service (MMaaS), corroborating our 72h BSC Mainnet creator self-buy and early-positioning telemetry.
+  - **Gafarov (2026) (`arXiv:2610.39458`)** — *"Early-Buyer Groups and Fast-Wallet Teams on a Bonding-Curve Launchpad"*: prospective measurement of 200,443 Solana pump.fun launches documenting how fast-wallet teams monopolize bonding-curve floors and leave later retail buyers with negative expected returns (a cross-chain pattern parallel to our own 72h BSC Mainnet four.meme measurements).
+  - **BlockSec / SlowMist Four.meme Migration Incident Analysis (Feb 2025)**: analyzes Four.meme's Feb 2025 liquidity-migration pool-initialization exploit; OpenBell enforces `Policy.CAP = 79` (leaving `>= 1` full lot unsold) so opening settlement can never trigger premature graduation.
+
+---
+
+## Stock Meme (`$oOPENAI`) & Multi-Quote (`$ZEC` / `$U`) Ecosystem Alignment
+
+Four.meme's December ecosystem rollout highlights two flagship launch themes: **Pre-IPO Stock Memes** (e.g. `$oOPENAI`, paired with `$U`) and **multi-quote launches** (including Binance-Peg **`$ZEC`**).
+
+- **Designed for Stock Meme Launches (`#9200003` `SealedOpenStock4`)**: High-profile Stock Meme launches attract intense block-0 sniper bursts. Preset `#9200003` (live on Chain 97 with `cBNC4` today) reuses `Stock4TaxToken`, `TaxBondingVault`, `BondingCurveModule`, and `PancakeSwapV4SihMigrateModule`, preserving 1%–10% buy/sell tax accounting (`0 wei` discrepancy on opening execution), blocking `rateHolder > 0` (preventing up to 79/80 holder dividends from locking inside `LotWrapper`) and `ForwardVault` founder overwrites, and graduating directly into PancakeSwap Infinity SIH (proven live in Receipt #5). Supporting `$U`-quoted Stock Memes like `$oOPENAI` requires adding a standard `cU` wrapper profile.
+- **Zero-Logic-Change Multi-Quote Extensibility (`WBNB` / `BNC4` → `$ZEC` / `$U`)**: Because `OpeningBook` binds `quoteToken`, `currency` (OZ `ERC7984ERC20Wrapper`), `lotSize`, `cap`, and `presetId` strictly as constructor `immutable`s, supporting `$ZEC` (`cZEC`) or `$U` (`cU`) requires only deploying the standard ERC-7984 quote wrapper and an immutable `OpeningBook` profile—with zero changes to FHE clearing or curve math. *(Scope disclosure: Chain-97 live deployment currently runs `cWBNB` for `#9200002` and `cBNC4` for `#9200003`.)*
 
 ---
 
@@ -43,7 +97,7 @@ Both OpenBell Presets (`9200002` and `9200003`) explicitly enforce `antiSniperEn
 
 ---
 
-## Live BSC Testnet (Chain 97) v2 Deployment — 10/10 Sourcify Verified
+## Live BSC Testnet (Chain 97) Deployment — 10/10 Sourcify Verified
 
 - **Explicit scope disclosure**: The live Chain-97 OpenFour Core, Registry, Tools, and Stock4 Shared Inventory Hook (SIH) proxies are **developer-fork sandbox instances** owned by our dedicated v2 deployer (`0x7C8a3Bdc22B57B1A595adFE49E2B2242584cC97a`). No mainnet deployment has been made. Official Four.meme Registry listing requires independent audit and Four.meme governance approval.
 - **Official OpenFour Core compatibility**: Verified directly against official Four.meme **Chain-97** (`0xd6DA...85Db`) and **Chain-56 BSC Mainnet** (`0xebe7...7f3`) OpenFour Core & Registry bytecode in [`test/OfficialCore.fork.sol`](test/OfficialCore.fork.sol) (simulated governance owner in local fork; Mainnet Chain 56 verifies module registration, `ITagDescriptor`, `ModuleEncodeSchema`, and fail-closed trade gating only, NOT Mainnet FHE).
@@ -67,7 +121,7 @@ Both OpenBell Presets (`9200002` and `9200003`) explicitly enforce `antiSniperEn
 
 ---
 
-## Architecture Highlights (v2 Upgrade)
+## Architecture Highlights
 
 1. **Dual OpenFour Presets (`#9200002` BondingV1 + `#9200003` Stock4 Tax)**:
    - `#9200002` reuses 5 canonical `bondingV1` slots and swaps only Slot-3 (`module.trade.sealed_open`).
@@ -91,7 +145,9 @@ Both OpenBell Presets (`9200002` and `9200003`) explicitly enforce `antiSniperEn
 
 ```bash
 cd scripts && npm install
-node openbell-demo.mjs --key 0x<your-bsc-testnet-private-key> --signer-url <sandbox-signer-url>
+node openbell-demo.mjs \
+  --key 0x<your-bsc-testnet-private-key> \
+  --signer-url https://openbell-sandbox-signer.sidecoo-b20-guard-worker.workers.dev
 ```
 
 Executes atomic launch (`#9200002`) → 3 encrypted bids → 6-step clearing → Zama Relayer v2 KMS `settle` + `finalizeUnwrap` → `execute` (`OpenFourCore.buy`) → single-order `claim([0])` → `LotWrapper.unwrap` → `OpenFourCore.sell` → launch bond `withdraw` → structured JSON receipt.

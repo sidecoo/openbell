@@ -1,10 +1,11 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { CounterfactualPanel } from "./components/CounterfactualPanel";
 import { EvidenceLedger } from "./components/EvidenceLedger";
 import { LiveChainConsole } from "./components/LiveChainConsole";
 import { OpeningSimulator } from "./components/OpeningSimulator";
 import { PresetExplorer } from "./components/PresetExplorer";
 import { VisibilityMatrix } from "./components/VisibilityMatrix";
+import { startBackgroundFhePreload } from "./lib/fheSdk";
 import { BSC_TELEMETRY, formatNumber, POLICY } from "./lib/openfourData";
 
 type ConsoleTab = "live" | "counterfactual" | "simulator" | "preset" | "visibility" | "evidence";
@@ -20,6 +21,20 @@ const TABS: readonly { id: ConsoleTab; index: string; label: string }[] = [
 
 export function App() {
   const [activeTab, setActiveTab] = useState<ConsoleTab>("live");
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const ric = (window as unknown as { requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number }).requestIdleCallback;
+    const cic = (window as unknown as { cancelIdleCallback?: (id: number) => void }).cancelIdleCallback;
+    if (typeof ric === "function") {
+      const id = ric(() => void startBackgroundFhePreload(), { timeout: 1500 });
+      return () => {
+        if (typeof cic === "function") cic(id);
+      };
+    }
+    const tid = window.setTimeout(() => void startBackgroundFhePreload(), 350);
+    return () => window.clearTimeout(tid);
+  }, []);
 
   return (
     <div className="app-shell">
@@ -44,12 +59,12 @@ export function App() {
             </div>
             <div>
               <div className="brand-title">
-                <span>OpenBell v2</span>
+                <span>OpenBell v3</span>
                 <span className="pill pill-lime">PRESETS #9200002 &amp; #9200003</span>
                 <span className="pill pill-emerald">OPENFOUR · STOCK4 · ZAMA FHEVM</span>
               </div>
               <div className="brand-sub">
-                Sealed Bonding-Curve &amp; Stock4 Opening Call Console · Live BSC Testnet (Chain 97)
+                Sealed Bonding-Curve &amp; Stock4 Opening Call Console · OpenFour Challenge (Deadline 2027-01-13)
               </div>
             </div>
           </div>
@@ -83,9 +98,10 @@ export function App() {
             </div>
             <div className="hero-status-box">
               <strong>Live on BSC Testnet (Chain 97) · 10/10 Sourcify Verified</strong>
-              Deployed on our developer-fork Chain-97 OpenFour Core, Registry &amp; Sandbox SIH (<code>0x8CBA…9C58</code>),
-              plus dual-chain fork tests against official Chain-97 &amp; Chain-56 OpenFour Core. Unaudited hackathon build;
-              official Four.meme Registry listing awaits governance approval.
+              Deployed on our developer-fork Chain-97 OpenFour Core, Registry &amp; Sandbox SIH (<code>0x8CBA…9C58</code>)
+              with live 30-min Sandbox Signer Worker, plus dual-chain official Chain-97 &amp; Chain-56 OpenFour Core fork
+              proofs. OpenFour Builder Challenge target lock: <code>2027-01-12</code> (deadline <code>2027-01-13</code>).
+              Unaudited hackathon build; official Registry listing awaits Four.meme governance approval.
             </div>
           </div>
 
@@ -200,8 +216,8 @@ export function App() {
       <footer className="site-footer">
         <div className="container footer-inner">
           <div>
-            <strong style={{ color: "var(--text-primary)" }}>OpenBell v2</strong> · Encrypted OpenFour Bonding &amp;
-            Stock4 Opening Call Auction · MIT License (Copyright © 2026 sidecoo)
+            <strong style={{ color: "var(--text-primary)" }}>OpenBell v3</strong> · Encrypted OpenFour Bonding &amp;
+            Stock4 Opening Call Auction · OpenFour Challenge Deadline 2027-01-13 · MIT License (Copyright © 2026 sidecoo)
             <div style={{ marginTop: 4 }}>
               Built on sibling <code>callbook</code> FHE clearing engine (zero edits) and Zama fhEVM. Live on
               developer-fork BSC Testnet (Chain 97) Core/Registry/Sandbox SIH (10/10 Sourcify verified); official

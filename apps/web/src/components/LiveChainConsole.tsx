@@ -1,10 +1,13 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   decodeEventLog,
   encodeAbiParameters,
   encodeFunctionData,
+  getAddress,
   isAddress,
+  keccak256,
   parseEther,
+  toHex,
   type Abi,
   type Address,
   type Hex,
@@ -18,9 +21,11 @@ import {
   ERC20_ABI,
   ERC7984_WRAPPER_ABI,
   OPENFOUR_CORE_ABI,
+  OPENFOUR_CORE_TOKENS_TRADE_MODULE_WORD_INDEX,
   OPENFOUR_TOOLS_ABI,
   OPENING_AUCTION_ABI,
   OPENING_BOOK_ABI,
+  OPENING_CLOSED_SELECTOR,
   OPENING_LAUNCHER_ABI,
   STOCK4_VALIDATOR_ABI,
   TRADE_MODULE_ABI,
@@ -34,7 +39,13 @@ import {
   switchToBscTestnet,
   type WalletSession,
 } from "../lib/wallet";
-import { initializeBrowserZamaSdk, type BrowserFheSession } from "../lib/fheSdk";
+import {
+  getFhePreloadSnapshot,
+  initializeBrowserZamaSdk,
+  subscribeFhePreload,
+  type BrowserFheSession,
+  type FhePreloadSnapshot,
+} from "../lib/fheSdk";
 
 interface ProbeOutput {
   id: string;
@@ -66,6 +77,27 @@ function shortHex(h: string) {
   return `${h.slice(0, 10)}…${h.slice(-6)}`;
 }
 
+const TOKENS_FN_SELECTOR = keccak256(toHex("tokens(address)")).slice(0, 10);
+
+async function resolvePerLaunchTradeModuleClone(
+  pc: ReturnType<typeof getPublicTestnetClient>,
+  token: Address,
+): Promise<Address> {
+  const callData = `${TOKENS_FN_SELECTOR}000000000000000000000000${token.slice(2).toLowerCase()}` as Hex;
+  const raw = await pc.call({ to: CHAIN_97_V2.forkCore, data: callData });
+  const hex = (raw.data ?? "0x").slice(2);
+  const start = OPENFOUR_CORE_TOKENS_TRADE_MODULE_WORD_INDEX * 64;
+  if (hex.length < start + 64) {
+    throw new Error(`OpenFourCore.tokens(${token}) returned truncated payload.`);
+  }
+  const word = hex.slice(start, start + 64);
+  const addr = getAddress(`0x${word.slice(24)}`);
+  if (addr === "0x0000000000000000000000000000000000000000") {
+    throw new Error(`No per-launch tradeModule clone registered on OpenFourCore for ${token}.`);
+  }
+  return addr;
+}
+
 export function LiveChainConsole() {
   // Zero-wallet live RPC + 4 real eth_call verifiers
   const [liveSchemas, setLiveSchemas] = useState<string>("");
@@ -75,10 +107,17 @@ export function LiveChainConsole() {
   // Wallet + FHE SDK + On-Demand Judge Lab
   const [wallet, setWallet] = useState<WalletSession | null>(null);
   const [fheSession, setFheSession] = useState<BrowserFheSession | null>(null);
-  const [fheStatus, setFheStatus] = useState<string>("Not loaded (lazy-loads @zama-fhe/sdk@3.9.2 on click)");
+  const fheSessionRef = useRef<BrowserFheSession | null>(null);
+  const [preloadSnap, setPreloadSnap] = useState<FhePreloadSnapshot>(() => getFhePreloadSnapshot());
+  const [fheStatus, setFheStatus] = useState<string>(() => getFhePreloadSnapshot().detail);
   const [cwbnbClear, setCwbnbClear] = useState<string>("Not decrypted yet");
 
-  const [signerUrl, setSignerUrl] = useState<string>("");
+  const [signerUrl, setSignerUrl] = useState<string>(CHAIN_97_V2.defaultSandboxSignerUrl);
+  const [signerHealth, setSignerHealth] = useState<string>("Live default Worker ready (30-min OPEN window, OB-03 bound)");
+  const [launchPresetId, setLaunchPresetId] = useState<9200002 | 9200003>(9200002);
+  const [launchWindowInput, setLaunchWindowInput] = useState<string>(String(CHAIN_97_V2.defaultJudgeWindowSec));
+  const [liveSniperProof, setLiveSniperProof] = useState<ProbeOutput | null>(null);
+  const [nowSec, setNowSec] = useState<number>(() => Math.floor(Date.now() / 1000));
   const [targetBookInput, setTargetBookInput] = useState<string>(liveProofs.receipts.receipt1_bondingV1FullLifecycle.book);
   const [bookState, setBookState] = useState<BookState | null>(null);
   const [lots, setLots] = useState<number>(2);
@@ -90,8 +129,195 @@ export function LiveChainConsole() {
   const [labLog, setLabLog] = useState<string[]>([]);
   const [labBusy, setLabBusy] = useState<boolean>(false);
 
+  const replaceFheSession = (next: BrowserFheSession | null) => {
+    fheSessionRef.current?.dispose();
+    fheSessionRef.current = next;
+    setFheSession(next);
+  };
+
+  useEffect(() => {
+    return () => {
+      fheSessionRef.current?.dispose();
+      fheSessionRef.current = null;
+    };
+  }, []);
+
+  useEffect(() => {
+    return subscribeFhePreload((snap) => {
+      setPreloadSnap(snap);
+      setFheStatus((prev) => (prev.startsWith("Ready ·") ? prev : snap.detail));
+    });
+  }, []);
+
+  // Automatically create a wallet-bound FHE session once wallet connects and key preload is warm
+  // (enables encryptOrder, KMS publicDecrypt, AND EIP-712 userDecryptHandles with zero extra clicks)
+  useEffect(() => {
+    if (!wallet?.address || preloadSnap.state !== "ready") return;
+    if (fheSessionRef.current?.signerAddress?.toLowerCase() === wallet.address.toLowerCase()) return;
+    let cancelled = false;
+    void (async () => {
+      try {
+        const sess = await initializeBrowserZamaSdk({ walletAddress: wallet.address });
+        if (cancelled) {
+          sess.dispose();
+          return;
+        }
+        replaceFheSession(sess);
+        setFheStatus(`Ready · ${sess.sdkVersion} · wallet-bound (${sess.initMs}ms, cached=${sess.usedCachedKey})`);
+      } catch {
+        // User can retry via explicit Init button
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [wallet?.address, preloadSnap.state]);
+
+  // Countdown + automatic phase refresh when PREPARING -> OPEN or OPEN -> CLEARING boundary passes
+  const autoRefreshedPhaseRef = useRef<string>("");
+  useEffect(() => {
+    if (!bookState || (bookState.phaseName !== "PREPARING" && bookState.phaseName !== "OPEN")) return;
+    const id = window.setInterval(() => {
+      const now = Math.floor(Date.now() / 1000);
+      setNowSec(now);
+      const boundaryKey = `${bookState.book}:${bookState.phaseName}`;
+      if (
+        (bookState.phaseName === "PREPARING" && now >= bookState.opensAt) ||
+        (bookState.phaseName === "OPEN" && now > bookState.closeAt)
+      ) {
+        if (autoRefreshedPhaseRef.current !== boundaryKey) {
+          autoRefreshedPhaseRef.current = boundaryKey;
+          void refreshBook(bookState.book);
+        }
+      }
+    }, 1000);
+    return () => window.clearInterval(id);
+  }, [bookState]);
+
+  const parsedLaunchWindowSec = Math.max(
+    30,
+    Math.min(CHAIN_97_V2.maxWindowSec, Math.floor(Number(launchWindowInput) || CHAIN_97_V2.defaultJudgeWindowSec)),
+  );
+  const isStock4ActiveBook =
+    Boolean(bookState) && bookState!.quote.toLowerCase() === CHAIN_97_V2.stock4Currency.toLowerCase();
+
   const pushLog = (msg: string) =>
     setLabLog((prev) => [`[${new Date().toLocaleTimeString()}] ${msg}`, ...prev].slice(0, 20));
+
+  async function handleCheckSignerHealth() {
+    if (!signerUrl.trim()) {
+      setSignerHealth("Enter a Sandbox Signer Worker URL first.");
+      return;
+    }
+    setProbeBusy("signer");
+    try {
+      const resp = await fetch(`${signerUrl.trim().replace(/\/$/, "")}/health`);
+      const j = (await resp.json()) as { ok?: boolean; chainId?: number; configured?: boolean; defaults?: { window?: number } };
+      if (resp.ok && j.ok) {
+        setSignerHealth(
+          `HTTP 200 OK · chainId=${j.chainId ?? 97} · configured=${String(j.configured ?? true)} · defaultWindow=${j.defaults?.window ?? 1800}s`,
+        );
+      } else {
+        setSignerHealth(`Signer returned HTTP ${resp.status}`);
+      }
+    } catch (e) {
+      setSignerHealth(`Health check failed: ${e instanceof Error ? e.message : String(e)}`);
+    } finally {
+      setProbeBusy(null);
+    }
+  }
+
+  // O1 Step 1: Genuine per-launch TradeModule clone eth_call verification (zero tautological implementation probes)
+  async function runLiveSniperBlockProof() {
+    setProbeBusy("sniper");
+    try {
+      const pc = getPublicTestnetClient();
+      const targetToken = (
+        bookState ? bookState.token : liveProofs.receipts.receipt3_preOpenSniperBlocked.token
+      ) as Address;
+      const cloneAddr = await resolvePerLaunchTradeModuleClone(pc, targetToken);
+      const livePhaseNum = Number(
+        await pc.readContract({
+          address: CHAIN_97_V2.auction,
+          abi: OPENING_AUCTION_ABI,
+          functionName: "phase",
+          args: [targetToken],
+        }),
+      );
+      const livePhaseName = AUCTION_PHASES[livePhaseNum] ?? `PHASE_${livePhaseNum}`;
+      const isGateLocked = livePhaseName !== "EXECUTED" && livePhaseName !== "REFUNDING";
+
+      const evalOwn = await pc.readContract({
+        address: cloneAddr,
+        abi: TRADE_MODULE_ABI,
+        functionName: "evaluate",
+        args: [
+          {
+            token: targetToken,
+            trader: "0x000000000000000000000000000000000000dEaD",
+            amount: CHAIN_97_V2.bondingLotWei,
+            isBuy: true,
+            timestamp: 2n ** 256n - 1n,
+            blockNumber: 2n ** 256n - 1n,
+            remainingForSale: 8_000_000_000n * 10n ** 18n,
+            totalRaised: 0n,
+            curveQuote: 0n,
+            proof: "0x",
+          },
+        ],
+      });
+
+      if (isGateLocked) {
+        const hasOpeningClosed = evalOwn.revertData.slice(0, 10).toLowerCase() === OPENING_CLOSED_SELECTOR;
+        setLiveSniperProof({
+          id: "sniper",
+          ok: evalOwn.allowed === false && hasOpeningClosed,
+          summary: `LIVE ${livePhaseName} GATE BLOCKED · clone.evaluate(uint256.max).allowed=false · OpeningClosed (${OPENING_CLOSED_SELECTOR})`,
+          detail: `Queried per-launch clone ${shortHex(cloneAddr)} (resolved from OpenFourCore.tokens(${shortHex(targetToken)})). Even with forged timestamp=uint256.max, direct sniper buys are rejected with OpeningClosed(token).`,
+        });
+      } else {
+        // Token has already settled/refunded: verify real clone now returns allowed=true for own token
+        // AND still fails closed (OpeningClosed 0x44d31dfa) on wrong-token binding, proving non-tautological gating.
+        const wrongToken = "0x0000000000000000000000000000000000000001" as Address;
+        const evalWrong = await pc.readContract({
+          address: cloneAddr,
+          abi: TRADE_MODULE_ABI,
+          functionName: "evaluate",
+          args: [
+            {
+              token: wrongToken,
+              trader: "0x000000000000000000000000000000000000dEaD",
+              amount: CHAIN_97_V2.bondingLotWei,
+              isBuy: true,
+              timestamp: 2n ** 256n - 1n,
+              blockNumber: 2n ** 256n - 1n,
+              remainingForSale: 8_000_000_000n * 10n ** 18n,
+              totalRaised: 0n,
+              curveQuote: 0n,
+              proof: "0x",
+            },
+          ],
+        });
+        const wrongBlocked =
+          evalWrong.allowed === false && evalWrong.revertData.slice(0, 10).toLowerCase() === OPENING_CLOSED_SELECTOR;
+        setLiveSniperProof({
+          id: "sniper",
+          ok: evalOwn.allowed === true && wrongBlocked,
+          summary: `REAL CLONE VERIFIED · phase=${livePhaseName} → ownToken allowed=true (unlocked) · wrongToken allowed=false (${OPENING_CLOSED_SELECTOR})`,
+          detail: `Per-launch clone ${shortHex(cloneAddr)} unlocked post-settlement (proving it is not hardcoded false; historical PREPARING sniper revert tx: ${shortHex(liveProofs.receipts.receipt3_preOpenSniperBlocked.liveRevertedBuyTx)}). Run Step 2 to spawn a fresh 30-min PREPARING/OPEN book and re-click to observe live ownToken blocking!`,
+        });
+      }
+    } catch (e) {
+      setLiveSniperProof({
+        id: "sniper",
+        ok: false,
+        summary: "RPC error",
+        detail: e instanceof Error ? e.message : String(e),
+      });
+    } finally {
+      setProbeBusy(null);
+    }
+  }
 
   async function readLiveRegistrySchemas() {
     setProbeBusy("schemas");
@@ -135,37 +361,61 @@ export function LiveChainConsole() {
     }
   }
 
-  // Real eth_call #1: Forged max-timestamp TradeModule.evaluate() -> OpeningClosed
+  // Real eth_call #1: Real per-launch TradeModule clone (live EXECUTED ownToken=true vs wrongToken OpeningClosed)
   async function runEthCall1_ForgedTimestampGate() {
     setProbeBusy("p1");
     try {
       const pc = getPublicTestnetClient();
-      const res = await pc.readContract({
-        address: CHAIN_97_V2.tradeModule,
-        abi: TRADE_MODULE_ABI,
-        functionName: "evaluate",
-        args: [
-          {
-            token: liveProofs.receipts.receipt1_bondingV1FullLifecycle.token as Address,
-            trader: CHAIN_97_V2.auction,
-            amount: CHAIN_97_V2.bondingLotWei,
-            isBuy: true,
-            timestamp: 2n ** 256n - 1n,
-            blockNumber: 2n ** 256n - 1n,
-            remainingForSale: 8_000_000_000n * 10n ** 18n,
-            totalRaised: 0n,
-            curveQuote: 0n,
-            proof: "0x",
-          },
-        ],
-      });
+      const r3 = liveProofs.receipts.receipt3_preOpenSniperBlocked;
+      const cloneAddr = await resolvePerLaunchTradeModuleClone(pc, r3.token as Address);
+      const [ownRes, wrongRes] = await Promise.all([
+        pc.readContract({
+          address: cloneAddr,
+          abi: TRADE_MODULE_ABI,
+          functionName: "evaluate",
+          args: [
+            {
+              token: r3.token as Address,
+              trader: "0x000000000000000000000000000000000000dEaD",
+              amount: CHAIN_97_V2.bondingLotWei,
+              isBuy: true,
+              timestamp: 2n ** 256n - 1n,
+              blockNumber: 2n ** 256n - 1n,
+              remainingForSale: 8_000_000_000n * 10n ** 18n,
+              totalRaised: 0n,
+              curveQuote: 0n,
+              proof: "0x",
+            },
+          ],
+        }),
+        pc.readContract({
+          address: cloneAddr,
+          abi: TRADE_MODULE_ABI,
+          functionName: "evaluate",
+          args: [
+            {
+              token: "0x0000000000000000000000000000000000000001",
+              trader: "0x000000000000000000000000000000000000dEaD",
+              amount: CHAIN_97_V2.bondingLotWei,
+              isBuy: true,
+              timestamp: 2n ** 256n - 1n,
+              blockNumber: 2n ** 256n - 1n,
+              remainingForSale: 8_000_000_000n * 10n ** 18n,
+              totalRaised: 0n,
+              curveQuote: 0n,
+              proof: "0x",
+            },
+          ],
+        }),
+      ]);
+      const wrongHasSelector = wrongRes.revertData.slice(0, 10).toLowerCase() === OPENING_CLOSED_SELECTOR;
       setProbes((p) => ({
         ...p,
         p1: {
           id: "p1",
-          ok: res.allowed === false && res.revertData.length > 2,
-          summary: `allowed = ${String(res.allowed)} · revertData = ${shortHex(res.revertData)} (OpeningClosed)`,
-          detail: `Live eth_call to SealedOpenTradeModule (${CHAIN_97_V2.tradeModule}) with forged timestamp = uint256.max failed closed as expected.`,
+          ok: ownRes.allowed === true && wrongRes.allowed === false && wrongHasSelector,
+          summary: `Per-launch clone ${shortHex(cloneAddr)} · settled ownToken=${String(ownRes.allowed)} · wrongToken=${String(wrongRes.allowed)} (${OPENING_CLOSED_SELECTOR})`,
+          detail: `Live eth_call against per-launch clone (resolved from OpenFourCore.tokens) proves both post-open unlock (allowed=true) and fail-closed binding rejection (OpeningClosed ${OPENING_CLOSED_SELECTOR}).`,
         },
       }));
     } catch (e) {
@@ -355,9 +605,8 @@ export function LiveChainConsole() {
     setLabBusy(true);
     setFheStatus("Loading @zama-fhe/sdk@3.9.2 & verifying Chain-97 FHE public key...");
     try {
-      fheSession?.dispose();
       const sess = await initializeBrowserZamaSdk({ walletAddress: wallet?.address ?? null });
-      setFheSession(sess);
+      replaceFheSession(sess);
       setFheStatus(`Ready · ${sess.sdkVersion} (${sess.initMs}ms, cached=${sess.usedCachedKey})`);
       pushLog(`Zama FHE SDK ready in ${sess.initMs}ms.`);
     } catch (e) {
@@ -473,24 +722,27 @@ export function LiveChainConsole() {
     }
   }
 
-  async function handleOnDemandLaunch() {
-    if (!wallet) return;
-    if (!signerUrl.trim()) {
-      pushLog("Enter Sandbox Signer Worker URL (deployed from workers/sandbox-signer/) or load an existing OpeningBook address.");
+  async function handleOnDemandLaunch(overridePreset?: 9200002 | 9200003, overrideWindow?: number) {
+    if (!wallet) {
+      pushLog("Connect MetaMask / Rabby on BSC Testnet (Chain 97) first.");
       return;
     }
+    const urlToUse = signerUrl.trim() || CHAIN_97_V2.defaultSandboxSignerUrl;
+    const pid = overridePreset ?? launchPresetId;
+    const winSec = Math.max(30, Math.min(CHAIN_97_V2.maxWindowSec, overrideWindow ?? parsedLaunchWindowSec));
     setLabBusy(true);
     try {
-      const resp = await fetch(`${signerUrl.trim().replace(/\/$/, "")}/api/sign-launch`, {
+      pushLog(`Requesting OB-03 expectedPayer signature from Sandbox Signer (preset #${pid}, window=${winSec}s)…`);
+      const resp = await fetch(`${urlToUse.replace(/\/$/, "")}/api/sign-launch`, {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
           expectedPayer: wallet.address,
-          presetId: 9200002,
-          name: "Judge Live Bell",
-          symbol: "JBELL",
-          preparation: 35,
-          window: 90,
+          presetId: pid,
+          name: pid === 9200003 ? "Judge Stock4 Bell" : "Judge Live 30m Bell",
+          symbol: pid === 9200003 ? "JS4B" : "JBELL",
+          preparation: CHAIN_97_V2.defaultJudgePreparationSec,
+          window: winSec,
         }),
       });
       if (!resp.ok) throw new Error(`Signer HTTP ${resp.status}: ${await resp.text()}`);
@@ -515,12 +767,89 @@ export function LiveChainConsole() {
           if (dec.eventName === "Registered") {
             setTargetBookInput(dec.args.instance);
             await refreshBook(dec.args.instance);
-            pushLog(`Launched! New book=${dec.args.instance} token=${dec.args.token}`);
+            pushLog(`Launched live book! book=${dec.args.instance} token=${dec.args.token} (PREPARING 35s → OPEN ${winSec}s)`);
           }
         } catch {}
       }
     } catch (e) {
       pushLog(`Launch error: ${e instanceof Error ? e.message : String(e)}`);
+    } finally {
+      setLabBusy(false);
+    }
+  }
+
+  // O1 Step 3: 1-Click Guided Prepare (Live OPEN Phase Check + Operator + FHE Warm Check) & Real Encrypted Bid
+  async function handleGuidedPrepareAndBid() {
+    if (!wallet || !bookState) {
+      pushLog("Connect wallet and open or load an OPEN OpeningBook first.");
+      return;
+    }
+    setLabBusy(true);
+    try {
+      const pc = getPublicTestnetClient();
+      const livePhaseNum = Number(
+        await pc.readContract({
+          address: CHAIN_97_V2.auction,
+          abi: OPENING_AUCTION_ABI,
+          functionName: "phase",
+          args: [bookState.token],
+        }),
+      );
+      const livePhase = AUCTION_PHASES[livePhaseNum] ?? `PHASE_${livePhaseNum}`;
+      if (livePhase !== "OPEN") {
+        await refreshBook(bookState.book);
+        const waitHint =
+          livePhase === "PREPARING"
+            ? ` Wait ${Math.max(1, bookState.opensAt - Math.floor(Date.now() / 1000))}s until opensAt before submitting.`
+            : " Open a fresh 30-min live book in Step 2 first.";
+        pushLog(`Blocked pre-flight to save gas: book phase is ${livePhase} (must be OPEN).${waitHint}`);
+        return;
+      }
+
+      let activeSession = fheSessionRef.current;
+      if (!activeSession || activeSession.signerAddress?.toLowerCase() !== wallet.address.toLowerCase()) {
+        pushLog("Initializing wallet-bound Zama FHE SDK (uses preloaded 4.6 MB key)…");
+        activeSession = await initializeBrowserZamaSdk({ walletAddress: wallet.address });
+        replaceFheSession(activeSession);
+        setFheStatus(`Ready · ${activeSession.sdkVersion} · wallet-bound (${activeSession.initMs}ms, cached=${activeSession.usedCachedKey})`);
+      }
+      const isOp = await pc.readContract({
+        address: bookState.quote,
+        abi: ERC7984_WRAPPER_ABI,
+        functionName: "isOperator",
+        args: [wallet.address, bookState.book],
+      });
+      if (!isOp) {
+        const until = bookState.closeAt + CHAIN_97_V2.timeoutSeconds + 600;
+        const opHash = await sendTestnetTx(wallet.address, {
+          to: bookState.quote,
+          data: encodeFunctionData({ abi: ERC7984_WRAPPER_ABI, functionName: "setOperator", args: [bookState.book, until] }),
+        });
+        await pc.waitForTransactionReceipt({ hash: opHash });
+        pushLog(`Auto-approved ${isStock4ActiveBook ? "cBNC4" : "cWBNB"} operator for ${shortHex(bookState.book)}.`);
+      }
+      const enc = await activeSession.encryptOrder({
+        bookAddress: bookState.book,
+        traderAddress: wallet.address,
+        lots,
+        limitLevel,
+      });
+      pushLog(`Encrypted (${lots} lots @ L${limitLevel}) in ${enc.encryptMs}ms via preloaded browser WASM worker.`);
+      const bidHash = await sendTestnetTx(wallet.address, {
+        to: bookState.book,
+        value: CHAIN_97_V2.orderFeeWei,
+        gas: 9_000_000n,
+        data: encodeFunctionData({
+          abi: OPENING_BOOK_ABI,
+          functionName: "submitBuy",
+          args: [bookState.ladderId, 1n, enc.encryptedQuantity, enc.encryptedLimit, enc.inputProof],
+        }),
+      });
+      await pc.waitForTransactionReceipt({ hash: bidHash });
+      pushLog(`Real FHE submitBuy confirmed on Chain 97: ${shortHex(bidHash)}`);
+      await refreshBook(bookState.book);
+    } catch (e) {
+      pushLog(`Guided bid error: ${e instanceof Error ? e.message : String(e)}`);
     } finally {
       setLabBusy(false);
     }
@@ -761,6 +1090,127 @@ export function LiveChainConsole() {
 
   return (
     <div className="stack-lg">
+      {/* Section 0 (v3 O1): 90-Second Judge Guided Live Experience */}
+      <div className="panel judge-flow-banner">
+        <div className="panel-head">
+          <div>
+            <span className="pill pill-lime">90-SECOND JUDGE LIVE FLOW · ZERO-WAIT PRELOADED FHE WORKER</span>
+            <h2 style={{ marginTop: 8 }}>Test OpenBell Live on BSC Testnet (Chain 97) in 3 Clicks</h2>
+            <p className="muted" style={{ marginTop: 6 }}>
+              On-chain validators strictly enforce <code>window &lt;= 3,600s</code> (1 hour) so no launch can lock trading
+              indefinitely. Instead of stale pre-opened pools, our live zero-cost Cloudflare Sandbox Signer lets any judge
+              spawn a fresh <strong>30-minute live <code>OPEN</code> Book</strong> bound to their wallet (<code>OB-03</code>),
+              prove sniper <code>eth_call</code> blocking with zero gas, and submit a real FHE-encrypted bid using the
+              background-preloaded WASM worker.
+            </p>
+          </div>
+          <div className="btn-row">
+            <span className={`pill ${preloadSnap.state === "ready" ? "pill-emerald" : "pill-amber"}`}>
+              FHE Worker: {preloadSnap.state === "ready" ? `Preloaded (${preloadSnap.initMs ?? 0}ms)` : preloadSnap.state}
+            </span>
+            <button
+              type="button"
+              className="btn"
+              disabled={probeBusy === "signer"}
+              onClick={handleCheckSignerHealth}
+            >
+              {probeBusy === "signer" ? "Checking…" : "Check Signer Worker (HTTP 200)"}
+            </button>
+          </div>
+        </div>
+
+        <div className="notice-box mono" style={{ marginTop: 10 }}>
+          Sandbox Signer: <code>{signerUrl}</code> · {signerHealth}
+        </div>
+
+        <div className="step-grid-3" style={{ marginTop: 14 }}>
+          <div className={`step-card ${liveSniperProof?.ok ? "done" : ""}`}>
+            <div className="step-num">STEP 1 · ZERO GAS (PER-LAUNCH CLONE)</div>
+            <strong>Prove Per-Launch Trade Gate On-Chain</strong>
+            <p className="muted" style={{ fontSize: 13, margin: 0 }}>
+              Resolves the token&apos;s real Slot-3 <code>tradeModule</code> clone from <code>OpenFourCore.tokens()</code>{" "}
+              and verifies exact <code>OpeningClosed</code> (<code>0x44d31dfa</code>) gating vs. post-open unlock.
+            </p>
+            <button
+              type="button"
+              className="btn btn-primary"
+              disabled={probeBusy === "sniper"}
+              onClick={runLiveSniperBlockProof}
+            >
+              {probeBusy === "sniper" ? "Probing Chain 97…" : "Run Zero-Gas Sniper Block eth_call"}
+            </button>
+            {liveSniperProof && (
+              <div className={`probe-out ${liveSniperProof.ok ? "ok" : "err"}`}>
+                <strong>{liveSniperProof.summary}</strong>
+                <div className="mono">{liveSniperProof.detail}</div>
+              </div>
+            )}
+          </div>
+
+          <div className={`step-card ${bookState && (bookState.phaseName === "PREPARING" || bookState.phaseName === "OPEN") ? "done" : ""}`}>
+            <div className="step-num">STEP 2 · 1-CLICK 30-MIN LIVE BOOK</div>
+            <strong>Open Fresh 30-Min Live <code>OPEN</code> Book</strong>
+            <p className="muted" style={{ fontSize: 13, margin: 0 }}>
+              Signs <code>expectedPayer == your wallet</code> via live Worker (<code>prep=35s, window=1800s</code>) and
+              atomically calls <code>OpeningLauncher.launch()</code>.
+            </p>
+            <div className="btn-row">
+              {!wallet ? (
+                <button type="button" className="btn btn-primary" onClick={handleConnectWallet}>
+                  Connect Wallet (Chain 97)
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  className="btn btn-primary"
+                  disabled={labBusy}
+                  onClick={() => void handleOnDemandLaunch(9200002, 1800)}
+                >
+                  Open 30-Min Live OPEN Book (#9200002)
+                </button>
+              )}
+            </div>
+            {bookState && (bookState.phaseName === "PREPARING" || bookState.phaseName === "OPEN") && (
+              <div className="probe-out ok mono">
+                Live Book {shortHex(bookState.book)} · Phase <strong>{bookState.phaseName}</strong> ·{" "}
+                {bookState.phaseName === "PREPARING"
+                  ? `Opens in ${Math.max(0, bookState.opensAt - nowSec)}s`
+                  : `Closes in ${Math.max(0, bookState.closeAt - nowSec)}s`}
+              </div>
+            )}
+          </div>
+
+          <div className="step-card">
+            <div className="step-num">STEP 3 · REAL BROWSER FHE BID</div>
+            <strong>Encrypt &amp; Send Real Sealed Bid</strong>
+            <p className="muted" style={{ fontSize: 13, margin: 0 }}>
+              Verifies live <code>OPEN</code> phase pre-flight, auto-approves{" "}
+              <code>{isStock4ActiveBook ? "cBNC4" : "cWBNB"}</code> operator, encrypts{" "}
+              <code>(lots={lots}, L={limitLevel})</code> via preloaded WASM worker, and submits <code>submitBuy()</code>.
+            </p>
+            <div className="btn-row">
+              {!isStock4ActiveBook ? (
+                <button type="button" className="btn" disabled={!wallet || labBusy} onClick={handleWrapCwbnb}>
+                  Wrap 0.002 tBNB → cWBNB
+                </button>
+              ) : (
+                <span className="pill pill-amber">Stock4 uses cBNC4</span>
+              )}
+              <button
+                type="button"
+                className="btn btn-primary"
+                disabled={!wallet || !bookState || bookState.phaseName !== "OPEN" || labBusy}
+                onClick={handleGuidedPrepareAndBid}
+              >
+                {bookState && bookState.phaseName === "PREPARING"
+                  ? `Opens in ${Math.max(0, bookState.opensAt - nowSec)}s…`
+                  : "Auto-Approve & Send FHE Bid"}
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
       {/* Section A: Zero-Wallet Live Chain-97 Verification (4 Real eth_call Buttons) */}
       <div className="panel">
         <div className="panel-head">
@@ -786,12 +1236,13 @@ export function LiveChainConsole() {
 
         <div className="grid-2" style={{ marginTop: 14 }}>
           <div className="stat-card">
-            <div className="stat-label">ETH_CALL #1 · FORGED MAX TIMESTAMP</div>
+            <div className="stat-label">ETH_CALL #1 · PER-LAUNCH CLONE GATE CONTRAST</div>
             <p className="muted" style={{ fontSize: 13 }}>
-              Calls <code>SealedOpenTradeModule.evaluate()</code> with <code>timestamp = uint256.max</code>.
+              Resolves the live per-launch <code>tradeModule</code> clone from <code>OpenFourCore.tokens()</code> and
+              verifies settled unlock (<code>allowed=true</code>) vs. wrong-token <code>OpeningClosed</code> (<code>0x44d31dfa</code>).
             </p>
             <button type="button" className="btn" disabled={probeBusy === "p1"} onClick={runEthCall1_ForgedTimestampGate}>
-              {probeBusy === "p1" ? "Calling…" : "Run Live Gate eth_call"}
+              {probeBusy === "p1" ? "Calling…" : "Run Live Clone Gate eth_call"}
             </button>
             {probes.p1 && (
               <div className={`probe-out ${probes.p1.ok ? "ok" : "err"}`}>
@@ -986,17 +1437,47 @@ export function LiveChainConsole() {
               </button>
             </div>
             <label className="field-label">
-              Sandbox Signer URL (optional, for 1-click Launch My Test Token)
+              Sandbox Signer URL (pre-configured to live Cloudflare Worker; override optional)
               <input
                 className="text-input mono"
                 value={signerUrl}
                 onChange={(e) => setSignerUrl(e.target.value)}
-                placeholder="https://openbell-sandbox-signer.<account>.workers.dev"
+                placeholder={CHAIN_97_V2.defaultSandboxSignerUrl}
               />
             </label>
             <div className="btn-row">
-              <button type="button" className="btn btn-primary" disabled={!wallet || labBusy} onClick={handleOnDemandLaunch}>
-                Launch My Test Token (#9200002)
+              <label className="field-label" style={{ flex: 1 }}>
+                Preset
+                <select
+                  className="text-input mono"
+                  value={launchPresetId}
+                  onChange={(e) => setLaunchPresetId(Number(e.target.value) as 9200002 | 9200003)}
+                >
+                  <option value={9200002}>#9200002 · BondingV1 (WBNB)</option>
+                  <option value={9200003}>#9200003 · Stock4 Tax (BNC4)</option>
+                </select>
+              </label>
+              <label className="field-label" style={{ flex: 1 }}>
+                Open Window (30–3600s)
+                <input
+                  className="text-input mono"
+                  type="number"
+                  min={30}
+                  max={3600}
+                  value={launchWindowInput}
+                  onChange={(e) => setLaunchWindowInput(e.target.value)}
+                  onBlur={() => setLaunchWindowInput(String(parsedLaunchWindowSec))}
+                />
+              </label>
+            </div>
+            <div className="btn-row">
+              <button
+                type="button"
+                className="btn btn-primary"
+                disabled={!wallet || labBusy}
+                onClick={() => void handleOnDemandLaunch()}
+              >
+                Launch Live Book (#{launchPresetId} · {Math.max(1, Math.round(parsedLaunchWindowSec / 60))}m Window)
               </button>
             </div>
             <label className="field-label">

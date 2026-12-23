@@ -967,3 +967,75 @@ tr:last-child td {
 }
 .ext-inline { color: #a3e635; text-decoration: none; }
 .ext-inline:hover { text-decoration: underline; }
+
+/* OpenBell v3 additions: 90-Second Judge Flow, Interactive Top-20 Replay & Stock Meme Cards */
+.judge-flow-banner {
+  border: 1px solid var(--accent-lime-border);
+  background: linear-gradient(135deg, rgba(163, 230, 53, 0.08), rgba(16, 185, 129, 0.05) 60%, rgba(15, 23, 42, 0.72));
+}
+.step-grid-3 {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.step-card {
+  background: rgba(11, 14, 14, 0.75);
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  padding: 13px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.step-card.done {
+  border-color: var(--accent-emerald-border);
+  background: rgba(16, 185, 129, 0.07);
+}
+.step-num {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--accent-lime);
+  letter-spacing: 0.04em;
+}
+.clickable-row {
+  cursor: pointer;
+  transition: background-color 120ms ease;
+}
+.clickable-row:hover {
+  background: rgba(163, 230, 53, 0.06);
+}
+.clickable-row.selected-row {
+  background: rgba(163, 230, 53, 0.12);
+  outline: 1px solid rgba(163, 230, 53, 0.35);
+}
+.compare-split {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.compare-box {
+  border-radius: 8px;
+  padding: 14px;
+  border: 1px solid var(--border-strong);
+  background: rgba(11, 14, 14, 0.72);
+}
+.compare-box.fcfs {
+  border-color: var(--accent-amber-border);
+  background: rgba(245, 158, 11, 0.06);
+}
+.compare-box.openbell {
+  border-color: var(--accent-emerald-border);
+  background: rgba(16, 185, 129, 0.07);
+}
+.range-slider {
+  width: 100%;
+  accent-color: var(--accent-lime);
+  cursor: pointer;
+}
+@media (max-width: 900px) {
+  .step-grid-3,
+  .compare-split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

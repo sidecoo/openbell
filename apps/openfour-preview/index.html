@@ -23,10 +23,11 @@
         <div class="of-row" style="justify-content: space-between;">
           <div>
             <span class="of-badge">Temporary UI for OpenFour review — reference only</span>
-            <h1 class="of-title" style="margin-top: 8px;">OpenBell v2 Preset Reference UI</h1>
+            <h1 class="of-title" style="margin-top: 8px;">OpenBell v3 Preset Reference UI</h1>
             <p class="of-lede">
               Styled strictly with <code>developer/frontend-style/</code> (<code>tokens.css</code> + <code>base.css</code>) per
-              <code>developer-guide.md</code> §18. Demonstrates the two OpenBell encrypted opening presets for audit review.
+              <code>developer-guide.md</code> §18. Demonstrates the two OpenBell encrypted opening presets for audit review
+              (BondingV1 WBNB + Stock4 Tax BNC4, designed for Stock Meme launches such as <code>$oOPENAI</code> and extensible to <code>$ZEC</code> / <code>$U</code> quote wrappers).
             </p>
           </div>
           <div class="of-row">
@@ -119,8 +120,8 @@
           ],
         },
         9200003: {
-          heading: "Preset #9200003 — SealedOpenStock4 (Stock4 Tax / BNC4)",
-          desc: "Reuses Stock4TaxToken, TaxBondingVault, BondingCurve, and PancakeSwapV4SihMigrateModule (sandbox SIH on developer fork), swapping only Slot-3 TradeModule (module.trade.sealed_open_stock4 v2.0.0).",
+          heading: "Preset #9200003 — SealedOpenStock4 (Stock4 Tax / Stock Meme $oOPENAI · BNC4)",
+          desc: "Reuses Stock4TaxToken, TaxBondingVault, BondingCurve, and PancakeSwapV4SihMigrateModule (sandbox SIH on developer fork), swapping only Slot-3 TradeModule (module.trade.sealed_open_stock4 v2.0.0). Designed for Four.meme Stock Meme launches ($oOPENAI-class) and pure-immutable multi-quote extensibility (WBNB, BNC4, $ZEC, $U).",
           quote: "0xB179cBFdE44a9960Dd6C88bC3D163d36C65ae7C9 (BNC4)",
           curve: "1B / 800M / 0.1 BNC4 (10M/lot · cap 79/80)",
           tag: "module.trade.sealed_open_stock4 · v2.0.0",

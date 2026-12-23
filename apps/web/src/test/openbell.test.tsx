@@ -272,21 +272,41 @@ describe('Release Hygiene, Parity & Security Invariants', () => {
     expect(headers).toContain('Cross-Origin-Resource-Policy: same-origin');
     expect(headers).toContain('X-Frame-Options: DENY');
 
+    const previewHtml = readRepoFile('apps/openfour-preview/index.html');
+    expect(previewHtml).not.toContain('className=');
+    expect(previewHtml).toContain('class="of-badge"');
+
     const readme = readRepoFile('README.md');
     expect(readme).toContain(POLICY.githubUrl);
     expect(readme).toContain(POLICY.liveUrl);
     expect(readme).toContain('callbook');
     expect(readme).toContain('MIT');
+    // O3: Judge Rubric Quick Map (30/25/20/15/10) + 2027-01-13 deadline
+    expect(readme).toContain('30%');
+    expect(readme).toContain('25%');
+    expect(readme).toContain('20%');
+    expect(readme).toContain('15%');
+    expect(readme).toContain('10%');
+    expect(readme).toContain('2027-01-13');
+    expect(readme).toContain('2609.10246');
+    expect(readme).toContain('2610.39458');
   });
 
-  it('enforces zero external CDNs, zero local paths, zero AI strings, and zero forbidden claims', () => {
+  it('enforces zero external CDNs, zero local paths, zero AI strings, zero retracted citations, and zero forbidden claims', () => {
     const filesToScan = [
       path.join(REPO_ROOT, 'README.md'),
       path.join(REPO_ROOT, 'THREAT-MODEL.md'),
       path.join(REPO_ROOT, 'visibility.json'),
       path.join(REPO_ROOT, 'evidence.json'),
       path.join(REPO_ROOT, 'docs/BSC-SNIPER-DATA.md'),
+      path.join(REPO_ROOT, 'docs/COUNTERFACTUAL-REPLAY.md'),
+      path.join(REPO_ROOT, 'docs/OPENFOUR-BOOST-INTEGRATION.md'),
+      path.join(REPO_ROOT, 'docs/SUBMIT-PACK.md'),
+      path.join(REPO_ROOT, 'docs/DECISIONS.md'),
+      path.join(REPO_ROOT, 'apps/web/public/llms.txt'),
+      path.join(REPO_ROOT, 'apps/openfour-preview/index.html'),
       path.join(REPO_ROOT, 'apps/web/index.html'),
+      path.join(REPO_ROOT, 'workers/sandbox-signer/src/index.ts'),
       ...collectFiles(path.join(REPO_ROOT, 'apps/web/src'), ['.ts', '.tsx', '.css']).filter(
         (f) => !f.endsWith('openbell.test.tsx'),
       ),
@@ -295,7 +315,8 @@ describe('Release Hygiene, Parity & Security Invariants', () => {
     const forbiddenPatterns: readonly { label: string; regex: RegExp }[] = [
       { label: 'external CDN', regex: /(fonts\.googleapis\.com|fonts\.gstatic\.com|cdn\.jsdelivr\.net|unpkg\.com|cdnjs\.cloudflare\.com|esm\.sh)/i },
       { label: 'local path', regex: /([A-Z]:\\(?:AI|Users)\\|\/Users\/[a-z0-9_-]+\/)/i },
-      { label: 'AI attribution', regex: /(Co-Authored-By|Anthropic|OpenAI|ChatGPT|Claude\s?(3|4|Sonnet|Opus|Code)|Gemini\s?(1\.5|2|3|Pro|Flash)|Antigravity)/i },
+      { label: 'AI attribution', regex: /(Co-Authored-By|Anthropic|\bOpenAI\b|ChatGPT|Claude\s?(3|4|Sonnet|Opus|Code)|Gemini\s?(1\.5|2|3|Pro|Flash)|Antigravity)/i },
+      { label: 'retracted paper arXiv:2607.02795', regex: /2607\.02795/ },
       { label: 'forbidden claim: mainnet ready', regex: /\bmainnet[\s-]ready\b/i },
       { label: 'forbidden claim: zero leaks', regex: /\bzero[\s-]leaks\b/i },
     ];
@@ -307,6 +328,22 @@ describe('Release Hygiene, Parity & Security Invariants', () => {
       }
       // Ensure we never claim "is audited" / "fully audited" (while allowing "unaudited" and "independent audit")
       expect(/\b(is|fully|independently)\s+audited\b/i.test(content), `Claimed audited in ${file}`).toBe(false);
+    }
+  });
+
+  it('verifies counterfactual-replay.json contains 20 verified multi-window mainnet tokens', () => {
+    const replay = JSON.parse(readRepoFile('docs/counterfactual-replay.json')) as {
+      topExamplesN20: Array<{
+        token: string;
+        orderingRentBnb: number;
+        windows?: { N0?: unknown; N3?: unknown; N20?: { orderingRentBnb: number }; N40?: { orderingRentBnb: number } };
+      }>;
+    };
+    expect(replay.topExamplesN20).toHaveLength(20);
+    expect(replay.topExamplesN20[0]?.token).toBe('0xdb08af50f5616c22d7e79a70fe24320b91684444');
+    for (const row of replay.topExamplesN20) {
+      expect(row.windows?.N20?.orderingRentBnb).toBeCloseTo(row.orderingRentBnb, 4);
+      expect(row.windows?.N40?.orderingRentBnb).toBeGreaterThanOrEqual(row.orderingRentBnb - 1e-6);
     }
   });
 });
@@ -327,9 +364,20 @@ describe('OpenBell Console UI Rendering & Navigation', () => {
     expect(screen.getByText('65.6%')).toBeInTheDocument();
     expect(screen.getByText('26.36 / 34.46 BNB')).toBeInTheDocument();
 
-    // Tab 2: 9,367-Token Mainnet Replay
+    // Tab 1 (default): 90-Second Judge Live Flow & pre-wired Sandbox Signer
+    expect(screen.getByText(/90-SECOND JUDGE LIVE FLOW/i)).toBeInTheDocument();
+    expect(screen.getByText(/Run Zero-Gas Sniper Block eth_call/i)).toBeInTheDocument();
+    expect(screen.getByText(/openbell-sandbox-signer\.sidecoo-b20-guard-worker\.workers\.dev/i)).toBeInTheDocument();
+
+    // Tab 2: 9,367-Token Mainnet Replay (Top-20 interactive + N=0/20/40 + academic citations)
     await user.click(screen.getByRole('tab', { name: /9,367-Token Mainnet Replay/i }));
     expect(screen.getByText(/Counterfactual Uniform-Price Opening Replay/i)).toBeInTheDocument();
+    expect(screen.getByText(/20 Verified Mainnet Tokens/i)).toBeInTheDocument();
+    expect(screen.getByText(/arXiv:2609\.10246/i)).toBeInTheDocument();
+    expect(screen.getByText(/arXiv:2610\.39458/i)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'N = 40' }));
+    expect(screen.getAllByText(/34\.46 BNB/i).length).toBeGreaterThanOrEqual(2);
+    expect(screen.getByText(/ELIGIBLE COHORT \(N40\)/i)).toBeInTheDocument();
 
     // Tab 3: Opening Simulator (T=1..79)
     await user.click(screen.getByRole('tab', { name: /Opening Simulator/i }));
@@ -338,11 +386,13 @@ describe('OpenBell Console UI Rendering & Navigation', () => {
     await user.click(screen.getByRole('tab', { name: /Self-Disclosed Audit Replay/i }));
     expect(screen.getByText(/Self-Disclosed Judge Audit Formula/i)).toBeInTheDocument();
 
-    // Tab 4: OpenFour Presets & Gate
+    // Tab 4: OpenFour Presets & Gate (+ Stock Meme $oOPENAI & $ZEC/$U)
     await user.click(screen.getByRole('tab', { name: /OpenFour Presets & Gate/i }));
     expect(screen.getByText(/Open Partner Form Question/i)).toBeInTheDocument();
     expect(screen.getByText(/Live Fail-Closed Phase Gate Tester/i)).toBeInTheDocument();
     expect(screen.getByText(/Why OpenBell disables built-in/i)).toBeInTheDocument();
+    expect(screen.getAllByText(/\$oOPENAI/i).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/\$ZEC/i).length).toBeGreaterThan(0);
 
     // Tab 5: Selective Visibility Matrix
     await user.click(screen.getByRole('tab', { name: /Selective Visibility Matrix/i }));

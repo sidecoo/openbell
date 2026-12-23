@@ -26,14 +26,22 @@ For each token's actual first-come-first-served (FCFS) opening window:
 - Across the first 20 blocks (~10 seconds), **100% of observed launches fit well within OpenBell's 1,024-order batch ceiling** (max 50 orders in N=20, max 112 orders in N=40).
 - **8.04% of all N=20 opening capital (`26.36 BNB` in 72 hours)** was redistributed strictly by block/tx ordering—and **`17.25 BNB` (65.4% of that rent)** flowed directly as a price discount to creators buying in tx 0 ahead of external buyers.
 
-## 3. Top Real Mainnet Cases (N = 20 Window)
+## 3. Top Real Mainnet Cases (Top-20 Multi-Window Replay: N = 0 / 20 / 40)
 
-| Token (BSC Mainnet) | Create Block | Buys (Dev / Ext) | Window Volume (BNB) | FCFS Max/Min Ratio | External / Creator Avg Price | Intra-Window Ordering Rent | Creator Subsidy vs Uniform | OpenBell Intra-Batch Spread |
+All **Top-20** verified BNB-quoted BSC Mainnet launches are stored in [`counterfactual-replay.json`](counterfactual-replay.json) with per-token metrics across `N = 0`, `N = 3`, `N = 20`, and `N = 40` blocks and can be inspected interactively in the OpenBell Web Console (`CounterfactualPanel`). Top 5 flagship launches (`N = 20`):
+
+| Token (BSC Mainnet) | Create Block | Buys (Dev / Ext) | Window Volume (BNB) | FCFS Max/Min Ratio | External / Creator Avg Price | Intra-Window Ordering Rent (`N=0` / `N=20` / `N=40`) | Creator Subsidy vs Uniform (`N=20`) | OpenBell Intra-Batch Spread |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| `0xdb08af50f5616c22d7e79a70fe24320b91684444` | 139,864,552 | 21 (1 / 20) | 13.060 | **4.775x** | **3.033x** | **3.528 BNB** | 3.528 BNB | **1.000x** |
-| `0x14eb8864d4a84a9bdf41e0fd05fd35a693f3ffff` | 139,638,325 | 4 (1 / 3) | 8.567 | **4.424x** | **2.332x** | **1.786 BNB** | 0.241 BNB | **1.000x** |
-| `0x227289e6f9810e27ab567562d6b4ea3a4415ffff` | 140,019,808 | 33 (1 / 32) | 7.485 | **3.906x** | **1.913x** | **1.339 BNB** | 1.071 BNB | **1.000x** |
-| `0x457feb29f5119e9dd498bb27676e9cb0a2dfffff` | 140,019,829 | 50 (1 / 49) | 10.305 | **3.048x** | **1.952x** | **1.228 BNB** | 0.505 BNB | **1.000x** |
-| `0xae006ca1425a3548ad732d74a6f8684ebaf1ffff` | 140,019,830 | 34 (1 / 33) | 7.586 | **2.699x** | **1.895x** | **1.022 BNB** | 0.679 BNB | **1.000x** |
+| `0xdb08af50f5616c22d7e79a70fe24320b91684444` | 139,864,552 | 21 (1 / 20) | 13.060 | **4.775x** | **3.033x** | `0.000` / **3.528** / `3.775` BNB | 3.528 BNB | **1.000x** |
+| `0x14eb8864d4a84a9bdf41e0fd05fd35a693f3ffff` | 139,638,325 | 4 (1 / 3) | 8.567 | **4.424x** | **2.332x** | `1.786` / **1.786** / `1.827` BNB | 0.241 BNB | **1.000x** |
+| `0x227289e6f9810e27ab567562d6b4ea3a4415ffff` | 140,019,808 | 33 (1 / 32) | 7.485 | **3.906x** | **1.913x** | `0.000` / **1.339** / `1.398` BNB | 1.071 BNB | **1.000x** |
+| `0x457feb29f5119e9dd498bb27676e9cb0a2dfffff` | 140,019,829 | 50 (1 / 49) | 10.305 | **3.048x** | **1.952x** | `0.050` / **1.228** / `3.763` BNB | 0.505 BNB | **1.000x** |
+| `0xae006ca1425a3548ad732d74a6f8684ebaf1ffff` | 140,019,830 | 34 (1 / 33) | 7.586 | **2.699x** | **1.895x** | `0.078` / **1.022** / `1.074` BNB | 0.679 BNB | **1.000x** |
 
 In the flagship case `0xdb08...4444`, the creator bought `5.0 BNB` in the creation transaction while 20 external buyers deployed `8.06 BNB` within the next 20 blocks—paying **3.03x** the creator's average price (up to **4.77x** on the last buy). Under OpenBell's uniform clearing auction, all 21 buys share the exact same average price `C(T)/T`, eliminating the `3.528 BNB` creator ordering subsidy outright.
+
+## 4. Cross-Chain Academic & Security Corroboration
+
+- **Szwajcok et al. (2026), ACM CCS (`arXiv:2609.10246`)** — *"Meme Coin Factories: Uncovering Large-Scale Manipulations on pump.fun"*: full-population analysis of 15,000,000 token launches classifying low-latency automation and Manipulation-as-a-Service (MMaaS), aligning with our 72h BSC Mainnet finding of 65.6% creator block-0 self-buy.
+- **Gafarov (2026) (`arXiv:2610.39458`)** — *"Early-Buyer Groups and Fast-Wallet Teams on a Bonding-Curve Launchpad"*: prospective measurement of 200,443 Solana pump.fun launches documenting how fast-wallet teams monopolize curve floors and leave later retail buyers with negative expected returns (a cross-chain mechanism parallel to our 72h BSC Mainnet four.meme telemetry).
+- **BlockSec / SlowMist Four.meme Migration Incident Analysis (Feb 2025)**: analyzes Four.meme's Feb 2025 liquidity-migration pool-initialization exploit; OpenBell enforces `Policy.CAP = 79` (leaving `>= 1` full lot unsold) so opening settlement cannot trigger premature migration.

@@ -1,6 +1,6 @@
-# SealedOpen 2.0.0
+# SealedOpen 2.0.0 (OpenBell v3)
 
-OpenFour developer guide §24 · Four.meme track · BSC testnet, chain 97 (plus dual-chain official Core fork verification on Chain 97 & BSC Mainnet Chain 56)
+OpenFour developer guide §24 · Four.meme OpenFour Builder Challenge (**deadline `2027-01-13`**, target lock `2027-01-12`) · BSC testnet, chain 97 (plus dual-chain official Core fork verification on Chain 97 & BSC Mainnet Chain 56)
 
 | Submission field | Value |
 | --- | --- |

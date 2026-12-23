@@ -1,6 +1,7 @@
 name = "openbell-sandbox-signer"
 main = "src/index.ts"
 compatibility_date = "2025-12-01"
+compatibility_flags = ["nodejs_compat"]
 
 [vars]
 CHAIN_ID = "97"
@@ -8,8 +9,8 @@ OPENING_AUCTION = "0x19Ed513028A97452dE06bc6B862A31EF59F8Cc1F"
 OPENING_LAUNCHER = "0x469e7730A3Ea1d2b36d21dD97c0F8F7307E76b74"
 WBNB_97 = "0xae13d989daC2f0dEbFf460aC112a837C89BAa7cd"
 BNC4_97 = "0xB179cBFdE44a9960Dd6C88bC3D163d36C65ae7C9"
-ALLOWED_ORIGINS = "https://openbell.sidecoo.com,http://localhost:5173"
-MAX_REQ_PER_MIN = "6"
+ALLOWED_ORIGINS = "https://openbell.sidecoo.com,http://localhost:5173,http://127.0.0.1:5173"
+MAX_REQ_PER_MIN = "12"
 
 # Required secret (set via `wrangler secret put CORE_SIGNER_PRIVATE_KEY`):
 # CORE_SIGNER_PRIVATE_KEY — signs createOpenFourToken ONLY for our Chain-97 developer-fork OpenFourCore sandbox.

@@ -1,13 +1,15 @@
-# OpenFour Boost Launchpad Integration Guide (OpenBell v2)
+# OpenFour Boost Launchpad Integration Guide (OpenBell v3)
 
-OpenBell exposes two schema-driven OpenFour Presets designed for drop-in registration in Four.meme's **OpenFour Boost Launchpad** (`four-meme-community/openfour-boost-launchpad`) and **OpenFour Workbench**:
+OpenBell exposes two schema-driven OpenFour Presets designed for drop-in registration in Four.meme's **OpenFour Boost Launchpad** (`four-meme-community/openfour-boost-launchpad`) and **OpenFour Workbench** (**OpenFour Builder Challenge deadline: `2027-01-13`**, target release lock `2027-01-12`):
 
 | Preset | Preset ID | Base Preset | Quote Asset | Trade Module (`ITagDescriptor`) | Validator |
 |---|---:|---|---|---|---|
 | **SealedOpen** | `9200002` | `1778027615722` (`bondingV1`) | `WBNB` | `module.trade.sealed_open` (`v2.0.0`) | `SealedOpenPresetValidator` |
 | **SealedOpenStock4** | `9200003` | `1778027615733` (`stock4TaxV1`) | `BNC4` | `module.trade.sealed_open_stock4` (`v2.0.0`) | `SealedOpenStock4Validator` |
 
-> **Deployment scope note:** During the hackathon phase, Presets `9200002` and `9200003` are registered on our developer-fork OpenFour Registry on BSC Testnet (Chain 97), and verified against official Chain-97 and Chain-56 `OpenFourCore` / `OpenFourRegistry` bytecode in `test/OfficialCore.fork.sol`. Production Registry upserts are performed exclusively by Four.meme governance after audit review.
+> **Stock Meme (`$oOPENAI`) & Multi-Quote (`$ZEC` / `$U`) Alignment:** Preset `#9200003` (live on Chain 97 with `cBNC4` today) is designed for Four.meme's Stock Meme launches (e.g. Pre-IPO `$oOPENAI`, which pairs with `$U`) while preserving 1%–10% buy/sell tax routing and SIH graduation. Because `OpeningBook` binds `quoteToken` and its ERC-7984 `currency` wrapper via constructor `immutable`s, adding `$ZEC` (`cZEC`) or `$U` (`cU`) quote profiles requires zero FHE or curve math changes.
+>
+> **Deployment scope note:** During the hackathon phase, Presets `9200002` and `9200003` are registered on our developer-fork OpenFour Registry on BSC Testnet (Chain 97) with a live zero-cost Sandbox Signer Worker (`https://openbell-sandbox-signer.sidecoo-b20-guard-worker.workers.dev`, scheduled for post-hackathon teardown `2027-01-23`), and verified against official Chain-97 and Chain-56 `OpenFourCore` / `OpenFourRegistry` bytecode in `test/OfficialCore.fork.sol`. Production Registry upserts are performed exclusively by Four.meme governance after audit review.
 
 ---
 

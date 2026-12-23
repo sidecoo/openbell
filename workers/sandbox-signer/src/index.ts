@@ -42,13 +42,25 @@ function corsHeaders(req: Request, env: Env): Record<string, string> {
     "Access-Control-Allow-Methods": "POST, GET, OPTIONS",
     "Access-Control-Allow-Headers": "Content-Type",
     "Content-Type": "application/json; charset=utf-8",
+    Vary: "Origin",
   };
 }
 
 function checkRateLimit(ip: string, maxPerMin: number): boolean {
   const now = Date.now();
+  // Prune expired buckets to bound memory in long-lived isolates
+  if (ipBuckets.size > 512) {
+    for (const [k, ts] of ipBuckets.entries()) {
+      const fresh = ts.filter((t) => now - t < 60_000);
+      if (fresh.length === 0) ipBuckets.delete(k);
+      else ipBuckets.set(k, fresh);
+    }
+  }
   const prev = (ipBuckets.get(ip) || []).filter((t) => now - t < 60_000);
-  if (prev.length >= maxPerMin) return false;
+  if (prev.length >= maxPerMin) {
+    ipBuckets.set(ip, prev);
+    return false;
+  }
   prev.push(now);
   ipBuckets.set(ip, prev);
   return true;
@@ -57,6 +69,18 @@ function checkRateLimit(ip: string, maxPerMin: number): boolean {
 export default {
   async fetch(req: Request, env: Env): Promise<Response> {
     const headers = corsHeaders(req, env);
+    try {
+      return await handleRequest(req, env, headers);
+    } catch {
+      return new Response(
+        JSON.stringify({ error: "Internal sandbox signer error" }),
+        { status: 500, headers },
+      );
+    }
+  },
+};
+
+async function handleRequest(req: Request, env: Env, headers: Record<string, string>): Promise<Response> {
     if (req.method === "OPTIONS") return new Response(null, { status: 204, headers });
 
     const url = new URL(req.url);
@@ -64,10 +88,14 @@ export default {
       return new Response(
         JSON.stringify({
           ok: true,
+          service: "openbell-sandbox-signer",
+          version: "3.0.0",
           chainId: Number(env.CHAIN_ID || 97),
           auction: env.OPENING_AUCTION,
           launcher: env.OPENING_LAUNCHER,
           presets: [9200002, 9200003],
+          defaults: { preparation: 35, window: 1800, maxWindow: 3600 },
+          configured: Boolean(env.CORE_SIGNER_PRIVATE_KEY),
         }),
         { status: 200, headers },
       );
@@ -103,8 +131,15 @@ export default {
     }
 
     const preparation = Math.floor(Number(body.preparation ?? 35));
-    const windowSec = Math.floor(Number(body.window ?? 90));
-    if (preparation < 30 || preparation > 3600 || windowSec < 30 || windowSec > 3600) {
+    const windowSec = Math.floor(Number(body.window ?? 1800));
+    if (
+      !Number.isFinite(preparation) ||
+      !Number.isFinite(windowSec) ||
+      preparation < 30 ||
+      preparation > 3600 ||
+      windowSec < 30 ||
+      windowSec > 3600
+    ) {
       return new Response(JSON.stringify({ error: "preparation and window must be in [30, 3600]" }), { status: 400, headers });
     }
 
@@ -221,17 +256,24 @@ export default {
       ],
     );
 
-    const pk = env.CORE_SIGNER_PRIVATE_KEY.startsWith("0x")
-      ? (env.CORE_SIGNER_PRIVATE_KEY as Hex)
-      : (`0x${env.CORE_SIGNER_PRIVATE_KEY}` as Hex);
-    const signer = privateKeyToAccount(pk);
-    const digest = keccak256(
-      encodePacked(
-        ["string", "uint256", "address", "bytes32"],
-        ["createOpenFourToken", chainId, env.OPENING_LAUNCHER as Address, keccak256(createArgs)],
-      ),
-    );
-    const signature = await signer.signMessage({ message: { raw: digest } });
+    const rawPk = env.CORE_SIGNER_PRIVATE_KEY.trim();
+    const pk = rawPk.startsWith("0x") ? (rawPk as Hex) : (`0x${rawPk}` as Hex);
+    let signature: Hex;
+    try {
+      const signer = privateKeyToAccount(pk);
+      const digest = keccak256(
+        encodePacked(
+          ["string", "uint256", "address", "bytes32"],
+          ["createOpenFourToken", chainId, env.OPENING_LAUNCHER as Address, keccak256(createArgs)],
+        ),
+      );
+      signature = await signer.signMessage({ message: { raw: digest } });
+    } catch {
+      return new Response(
+        JSON.stringify({ error: "Sandbox signing failed" }),
+        { status: 500, headers },
+      );
+    }
 
     return new Response(
       JSON.stringify({
@@ -242,11 +284,12 @@ export default {
         expectedPayer,
         requestId: requestId.toString(),
         validTimestamp: Number(validTimestamp),
+        preparation,
+        window: windowSec,
         createArgs,
         signature,
         supplyTable: isStock4 ? STOCK4_TABLE : BONDING_V1_TABLE,
       }),
       { status: 200, headers },
     );
-  },
-};
+}
