@@ -7,7 +7,7 @@ Encrypted uniform-price opening call auction for OpenFour (`four.meme`) bonding-
 - **Live Web Console (90-Sec Judge Flow + Preloaded FHE Worker)**: [https://openbell.sidecoo.com](https://openbell.sidecoo.com)
 - **Official OpenFour Reference Review UI (`developer/frontend-style/`)**: [`/preview`](https://openbell.sidecoo.com/preview)
 - **Live Zero-Cost Sandbox Signer Worker (HTTP 200 · 30-Min Live `OPEN` Book)**: [`https://openbell-sandbox-signer.sidecoo-b20-guard-worker.workers.dev/health`](https://openbell-sandbox-signer.sidecoo-b20-guard-worker.workers.dev/health)
-- **Repository**: [https://github.com/sidecoo/openbell](https://github.com/sidecoo/openbell) · **Agent Index**: [`apps/web/public/llms.txt`](apps/web/public/llms.txt)
+- **Repository**: [https://github.com/sidecoo/openbell](https://github.com/sidecoo/openbell) · **Demo Video**: [https://youtu.be/8c4Vwzf3Mo0](https://youtu.be/8c4Vwzf3Mo0) *(1:48)* · **Agent Index**: [`apps/web/public/llms.txt`](apps/web/public/llms.txt)
 - **Official OpenFour Submit Pack**: [`docs/openfour-submit-pack.json`](docs/openfour-submit-pack.json) · [`docs/OPENFOUR-BOOST-INTEGRATION.md`](docs/OPENFOUR-BOOST-INTEGRATION.md)
 - **Live Chain-97 Receipts (5 scenarios)**: [`docs/live-proofs-chain97.json`](docs/live-proofs-chain97.json)
 - **9,367-Token Mainnet Counterfactual Replay (Top-20 Interactive)**: [`docs/COUNTERFACTUAL-REPLAY.md`](docs/COUNTERFACTUAL-REPLAY.md) · [`docs/counterfactual-replay.json`](docs/counterfactual-replay.json)
