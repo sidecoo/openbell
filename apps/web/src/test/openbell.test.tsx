@@ -267,6 +267,8 @@ describe('Release Hygiene, Parity & Security Invariants', () => {
     expect(headers).toContain("frame-ancestors 'none'");
     expect(headers).toContain("object-src 'none'");
     expect(headers).toContain("base-uri 'none'");
+    expect(headers).toContain('https://zama-mpc-testnet-public-efd88e2b.s3.eu-west-1.amazonaws.com');
+    expect(headers).toContain('https://*.s3.eu-west-1.amazonaws.com');
     expect(headers).toContain('Cross-Origin-Opener-Policy: same-origin');
     expect(headers).toContain('Cross-Origin-Embedder-Policy: credentialless');
     expect(headers).toContain('Cross-Origin-Resource-Policy: same-origin');
@@ -275,6 +277,9 @@ describe('Release Hygiene, Parity & Security Invariants', () => {
     const previewHtml = readRepoFile('apps/openfour-preview/index.html');
     expect(previewHtml).not.toContain('className=');
     expect(previewHtml).toContain('class="of-badge"');
+    expect(previewHtml).toContain('eth_getCode');
+    expect(previewHtml).toContain('0x8CBA800d6b19C9e6165839b319d485d4662B9C58');
+    expect(previewHtml).toContain('0xEd9f5D7570b8c6d5927AFdd38b57Fbc5d7e8e532');
 
     const readme = readRepoFile('README.md');
     expect(readme).toContain(POLICY.githubUrl);

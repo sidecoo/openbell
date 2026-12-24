@@ -7,6 +7,7 @@
     <link rel="stylesheet" href="./base.css" />
     <style>
       .of-grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+      .of-span-full { grid-column: 1 / -1; }
       .of-stack { display: flex; flex-direction: column; gap: 14px; }
       .of-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
       .of-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; word-break: break-all; }
@@ -69,7 +70,7 @@
             <label class="of-label">expectedPayer (OB-03 Caller Binding)
               <input id="f-payer" class="of-input of-mono" value="0x0000000000000000000000000000000000000000" placeholder="0x... launch caller EOA" />
             </label>
-            <label class="of-label">Stock4 Tax Invariants (Preset #9200003 only)
+            <label class="of-label of-span-full">Stock4 Tax Invariants (Preset #9200003 only)
               <input id="f-tax" class="of-input of-mono" readonly value="N/A (0% bondingV1 standard token)" />
             </label>
           </div>
@@ -158,18 +159,54 @@
       document.getElementById("btn-9200003").onclick = () => render(9200003);
       render(9200002);
 
+      const CHAIN97_CONTRACTS = {
+        registry: "0x8CBA800d6b19C9e6165839b319d485d4662B9C58",
+        tools: "0xEd9f5D7570b8c6d5927AFdd38b57Fbc5d7e8e532",
+        tradeModuleByPreset: {
+          9200002: "0x413a0C6b9Caa23aC0aF76597A3Fd6aEb438AdF1C",
+          9200003: "0x2Dd7666fd2A1c85a8FAF2B6Cce9118EA9B93C0e0",
+        },
+      };
+
+      async function rpcCall(id, method, params) {
+        const res = await fetch("https://bsc-testnet-rpc.publicnode.com", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ jsonrpc: "2.0", id, method, params }),
+        });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const j = await res.json();
+        if (j.error) throw new Error(j.error.message || "RPC error");
+        return j.result;
+      }
+
+      function bytecodeBytes(hex) {
+        if (typeof hex !== "string" || !hex.startsWith("0x") || hex.length <= 2) return 0;
+        return (hex.length - 2) / 2;
+      }
+
       document.getElementById("btn-check").onclick = async () => {
         const box = document.getElementById("live-status");
-        box.textContent = "Querying BSC Testnet (Chain 97) RPC...";
+        const tradeAddr = CHAIN97_CONTRACTS.tradeModuleByPreset[activeId];
+        box.textContent = "Querying BSC Testnet (Chain 97) RPC: eth_blockNumber + eth_getCode(OpenFourRegistry, OpenFourTools, TradeModule)...";
         try {
-          const res = await fetch("https://bsc-testnet-rpc.publicnode.com", {
-            method: "POST",
-            headers: { "content-type": "application/json" },
-            body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "eth_blockNumber", params: [] }),
-          });
-          const j = await res.json();
-          const blk = parseInt(j.result, 16);
-          box.textContent = `Connected to BSC Testnet (Chain 97) · block #${blk} · Preset #${activeId} (${PRESETS[activeId].tag}). Full live contract reads and eth_call proofs are available on the main OpenBell Console.`;
+          const [blkHex, regCode, toolsCode, tmCode] = await Promise.all([
+            rpcCall(1, "eth_blockNumber", []),
+            rpcCall(2, "eth_getCode", [CHAIN97_CONTRACTS.registry, "latest"]),
+            rpcCall(3, "eth_getCode", [CHAIN97_CONTRACTS.tools, "latest"]),
+            rpcCall(4, "eth_getCode", [tradeAddr, "latest"]),
+          ]);
+          const blk = parseInt(blkHex, 16);
+          const regBytes = bytecodeBytes(regCode);
+          const toolsBytes = bytecodeBytes(toolsCode);
+          const tmBytes = bytecodeBytes(tmCode);
+          const ok = regBytes > 0 && toolsBytes > 0 && tmBytes > 0;
+          box.textContent =
+            (ok ? "VERIFIED on BSC Testnet (Chain 97)" : "MISSING BYTECODE on Chain 97") +
+            ` · block #${blk}` +
+            ` · OpenFourRegistry (${CHAIN97_CONTRACTS.registry}): ${regBytes} B` +
+            ` · OpenFourTools (${CHAIN97_CONTRACTS.tools}): ${toolsBytes} B` +
+            ` · Preset #${activeId} ${PRESETS[activeId].tag} (${tradeAddr}): ${tmBytes} B`;
         } catch (err) {
           box.textContent = "RPC check failed: " + (err && err.message ? err.message : String(err));
         }
