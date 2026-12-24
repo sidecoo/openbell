@@ -1,0 +1,75 @@
+name: OpenBell CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  contracts:
+    name: Contracts (Foundry FHEVM — 45 Offline Unit, Security & Fuzz Tests)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout openbell into monorepo-compatible layout
+        uses: actions/checkout@v4
+        with:
+          path: work/S1-launch/repos/openbell
+
+      - name: Stage read-only pinned Callbook engine snapshot (commit 7297a09)
+        run: cp -r work/S1-launch/repos/openbell/vendor/callbook work/S1-launch/repos/callbook
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: work/S1-launch/repos/openbell/vendor/callbook/package-lock.json
+
+      - name: Install FHEVM Solidity & Forge npm dependencies
+        working-directory: work/S1-launch/repos/callbook
+        run: npm ci --legacy-peer-deps
+
+      - name: Checkout pinned OpenFour upstream interfaces (079a45e)
+        run: |
+          git clone --filter=blob:none --no-checkout https://github.com/four-meme-community/openfour-docs.git work/verify/openfour/upstream
+          git -C work/verify/openfour/upstream checkout 079a45e9c3358c9f357c84f336c7d915c9f0e9fc
+
+      - name: Install Foundry
+        uses: foundry-rs/foundry-toolchain@v1
+
+      - name: Run 45 offline Foundry unit, gate, HCU & 200-run differential fuzz tests
+        working-directory: work/S1-launch/repos/openbell
+        run: forge test --no-match-path "test/*.fork.sol" -vv
+
+  web:
+    name: Web Console (Typecheck, Vitest & Production Vite Build)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/web
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: apps/web/package-lock.json
+
+      - name: Install web dependencies
+        run: npm ci
+
+      - name: TypeScript strict typecheck
+        run: npm run typecheck
+
+      - name: Run Vitest suite (math, gate, parity, hygiene & v4 UI)
+        run: npm test
+
+      - name: Build production bundle & verify worker and /preview assets
+        run: |
+          npm run build
+          test -f dist/index.html
+          test -f dist/encrypt.worker.js
+          test -f dist/preview/index.html
+          test -f dist/llms.txt

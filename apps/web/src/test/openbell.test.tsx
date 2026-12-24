@@ -290,6 +290,29 @@ describe('Release Hygiene, Parity & Security Invariants', () => {
     expect(readme).toContain('2027-01-13');
     expect(readme).toContain('2609.10246');
     expect(readme).toContain('2610.39458');
+    expect(readme).toContain('2606.14939v1');
+    expect(readme).toContain('2136141727337722198');
+    expect(readme).toContain('8c4Vwzf3Mo0');
+
+    // v4 submit pack sync & CI workflow checks
+    const submitPack = JSON.parse(readRepoFile('docs/openfour-submit-pack.json')) as {
+      release?: string;
+      contractsGitRev?: string;
+      gitRev?: string;
+      links?: { xAnnouncement?: string; demoVideo?: string; liveConsole?: string; previewUi?: string };
+    };
+    expect(submitPack.release).toBe('v4');
+    expect(submitPack.gitRev).toBeUndefined();
+    expect(submitPack.contractsGitRev).toBe('63e81cefec2c7dc082642a3a2f1e9248736bbba0');
+    expect(submitPack.links?.xAnnouncement).toBe('https://x.com/sidecoo_ai/status/2136141727337722198');
+    expect(submitPack.links?.demoVideo).toBe('https://youtu.be/8c4Vwzf3Mo0');
+    expect(fs.existsSync(path.join(REPO_ROOT, '.github/workflows/ci.yml'))).toBe(true);
+
+    // v4 Threat Model precision checks: Sybil/allowlist composition + commit-reveal comparison (arXiv:2606.14939v1)
+    const tm = readRepoFile('THREAT-MODEL.md');
+    expect(tm).toContain('arXiv:2606.14939v1');
+    expect(tm).toContain('last-revealer abort');
+    expect(tm).toContain('allowlist');
   });
 
   it('enforces zero external CDNs, zero local paths, zero AI strings, zero retracted citations, and zero forbidden claims', () => {
@@ -358,7 +381,20 @@ describe('OpenBell Console UI Rendering & Navigation', () => {
     expect(githubLinks.some((a) => a.getAttribute('href') === POLICY.githubUrl)).toBe(true);
     expect(screen.getByRole('link', { name: /OpenFour Review UI/i })).toHaveAttribute('href', '/preview');
 
-    // First-Screen Transparent Privacy Boundary Card & Telemetry
+    // Above-the-Fold v4 3-Step Zero-Wallet Judge Experience
+    const heroStrip = screen.getByRole('region', { name: /3-Step Zero-Wallet Judge Experience/i });
+    expect(within(heroStrip).getByText(/ZERO-WALLET 3-STEP JUDGE TOUR/i)).toBeInTheDocument();
+    expect(within(heroStrip).getByRole('button', { name: /Verify Sniper Revert/i })).toBeInTheDocument();
+    expect(within(heroStrip).getByLabelText(/Select real sniped four\.meme token/i)).toBeInTheDocument();
+    expect(within(heroStrip).getByText(/\$oOPENAI · \$ZEC/i)).toBeInTheDocument();
+    expect(within(heroStrip).getByRole('button', { name: /Launch 90s Live Book/i })).toBeInTheDocument();
+
+    // Interactive Step 2 window toggle (N=20 -> N=40) & Step 3 Receipt #1 zero-wallet clearing check
+    await user.click(within(heroStrip).getByRole('button', { name: 'N=40' }));
+    await user.click(within(heroStrip).getByRole('button', { name: /Verify Receipt #1 Clearing/i }));
+    expect(await within(heroStrip).findByText(/PASS · Receipt #1: k\*=1, T=5 lots, C\(5\)=1,689 cWBNB/i)).toBeInTheDocument();
+
+    // Collapsed Secondary Privacy Boundary & Telemetry Disclosures
     expect(screen.getByText(/Transparent Privacy Boundary/i)).toBeInTheDocument();
     expect(screen.getByText(/m = 3 is a clearing quorum threshold/i)).toBeInTheDocument();
     expect(screen.getByText('65.6%')).toBeInTheDocument();

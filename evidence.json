@@ -73,8 +73,8 @@
     "kind": "spec",
     "chain": "bsc-testnet",
     "ref": "docs/openfour-submit-pack.json",
-    "what": "Machine-readable OpenFour submission pack (kind: openfour-submit-pack, version: 1) generated directly from live Chain-97 OpenFourTools for Presets #9200002 & #9200003 (128-byte v2 schemas, 57-byte tag payloads), paired with docs/SUBMIT-PACK.md, docs/OPENFOUR-BOOST-INTEGRATION.md, and official-style review UI at apps/openfour-preview/",
-    "at": "2026-12-19T13:18:00Z"
+    "what": "Machine-readable OpenFour submission pack (kind: openfour-submit-pack, release: v4, contractsGitRev: 63e81ce) generated from live Chain-97 OpenFourTools for Presets #9200002 & #9200003 (128-byte v2 schemas, 57-byte tag payloads), updated with v4 URLs (console, /preview, Sandbox Signer, YouTube demo, @sidecoo_ai X thread) and Stock4Validator NatSpec erratum",
+    "at": "2026-12-25T00:00:00Z"
   },
   {
     "kind": "benchmark",
@@ -93,8 +93,8 @@
   {
     "kind": "threat-model",
     "ref": "THREAT-MODEL.md",
-    "what": "Full v2 threat model with 9-fact x 8-actor selective visibility matrix aligned cell-for-cell with visibility.json (VISIBLE / GRANTED (ACL) / HIDDEN (FHE) / NOT VISIBLE), OB-03 structural closure, Stock4 invariants, m=3 clearing quorum disclosure, and Slot-5 fallback boundary",
-    "at": "2026-12-19T13:20:00Z"
+    "what": "Full v4 threat model with 9-fact x 8-actor selective visibility matrix aligned cell-for-cell with visibility.json (VISIBLE / GRANTED (ACL) / HIDDEN (FHE) / NOT VISIBLE), multi-wallet/Sybil boundary & orthogonal ZK allowlist composition, FHE vs commit-reveal free-option/last-revealer abort comparison (arXiv:2606.14939v1), OB-03 structural closure, Stock4 invariants, and Slot-5 fallback boundary",
+    "at": "2026-12-25T00:00:00Z"
   },
   {
     "kind": "redteam-review",
@@ -106,7 +106,7 @@
     "kind": "test",
     "chain": "browser-static",
     "ref": "apps/web/src/test/openbell.test.tsx",
-    "what": "OpenBell v3 Web Console Vitest suite + TypeScript strict typecheck + Vite production build (incl. /encrypt.worker.js & /preview): exact T=1..79 bonding-curve clearing & conservation, 12-phase fail-closed gate matrix, THREAT-MODEL.md <-> visibility.json parity, evidence.json ref existence, 90-sec Judge Flow + preloaded FHE worker, Top-20 interactive multi-window Counterfactual Replay, Stock Meme ($oOPENAI) / multi-quote ($ZEC / $U) alignment, retracted-paper exclusion, and zero CDN/local path/AI hygiene checks",
-    "at": "2026-12-23T15:50:00Z"
+    "what": "OpenBell v4 Web Console Vitest suite + TypeScript strict typecheck + Vite production build (incl. /encrypt.worker.js & /preview) + GitHub Actions CI (.github/workflows/ci.yml): above-the-fold 3-step zero-wallet judge tour, exact T=1..79 bonding-curve clearing & conservation, 12-phase fail-closed gate matrix, THREAT-MODEL.md <-> visibility.json parity, submit-pack contractsGitRev verification, evidence.json ref existence, Top-20 interactive multi-window Counterfactual Replay, Stock Meme ($oOPENAI) / multi-quote ($ZEC / $U) alignment, retracted-paper exclusion, and zero CDN/local path/AI hygiene checks",
+    "at": "2026-12-25T00:00:00Z"
   }
 ]

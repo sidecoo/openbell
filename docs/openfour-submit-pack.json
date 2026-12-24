@@ -1,8 +1,22 @@
 {
   "kind": "openfour-submit-pack",
   "version": "1",
-  "createdAt": "2026-12-19T13:16:43.097Z",
-  "gitRev": "3640337d02dc4b99851fe32e28aaaca7ed78b4c5",
+  "release": "v4",
+  "contractsDeployedAt": "2026-12-19T13:16:43.097Z",
+  "updatedAt": "2026-12-25T00:00:00.000Z",
+  "contractsGitRev": "63e81cefec2c7dc082642a3a2f1e9248736bbba0",
+  "contractsGitRevNote": "Verified Chain-97 v2 contract source commit (10/10 Sourcify matched; deployed contracts unchanged in v3 and v4)",
+  "links": {
+    "repository": "https://github.com/sidecoo/openbell",
+    "liveConsole": "https://openbell.sidecoo.com",
+    "previewUi": "https://openbell.sidecoo.com/preview",
+    "sandboxSignerHealth": "https://openbell-sandbox-signer.sidecoo-b20-guard-worker.workers.dev/health",
+    "demoVideo": "https://youtu.be/8c4Vwzf3Mo0",
+    "xAnnouncement": "https://x.com/sidecoo_ai/status/2136141727337722198",
+    "liveProofs": "docs/live-proofs-chain97.json",
+    "threatModel": "THREAT-MODEL.md",
+    "counterfactualReplay": "docs/COUNTERFACTUAL-REPLAY.md"
+  },
   "chainId": 97,
   "forkRegistry": "0x8CBA800d6b19C9e6165839b319d485d4662B9C58",
   "forkCore": "0x9b5f27951CE989deE426aC236f0d8880F7280f12",
@@ -404,6 +418,8 @@
   "notes": [
     "Do not upsert production Registries yourself.",
     "Include this file, module source, tests, and the fork Registry address on four.meme.",
-    "Temporary review UI styled with official developer/frontend-style/ is provided under apps/openfour-preview/ (also served at /preview)."
+    "Temporary review UI styled with official developer/frontend-style/ is provided under apps/openfour-preview/ (also served at /preview).",
+    "contractsGitRev points to the exact Chain-97 verified v2 contract commit (63e81ce); v3 and v4 update console UX, sandbox signer, submit pack metadata, threat model, and CI without redeploying verified contracts.",
+    "NatSpec erratum: src/SealedOpenStock4Validator.sol:8 retains an early-draft comment mentioning 0% buy tax, whereas deployed Sourcify-verified bytecode enforces 100 <= buyFeeRate, sellFeeRate <= 1000 (1%-10%)."
   ]
 }

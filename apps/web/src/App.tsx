@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { CounterfactualPanel } from "./components/CounterfactualPanel";
 import { EvidenceLedger } from "./components/EvidenceLedger";
+import { HeroJudgeStrip, type HeroNavTab } from "./components/HeroJudgeStrip";
 import { LiveChainConsole } from "./components/LiveChainConsole";
 import { OpeningSimulator } from "./components/OpeningSimulator";
 import { PresetExplorer } from "./components/PresetExplorer";
@@ -8,7 +9,7 @@ import { VisibilityMatrix } from "./components/VisibilityMatrix";
 import { startBackgroundFhePreload } from "./lib/fheSdk";
 import { BSC_TELEMETRY, formatNumber, POLICY } from "./lib/openfourData";
 
-type ConsoleTab = "live" | "counterfactual" | "simulator" | "preset" | "visibility" | "evidence";
+type ConsoleTab = HeroNavTab;
 
 const TABS: readonly { id: ConsoleTab; index: string; label: string }[] = [
   { id: "live", index: "01", label: "Live Chain-97 & On-Demand FHE" },
@@ -21,6 +22,15 @@ const TABS: readonly { id: ConsoleTab; index: string; label: string }[] = [
 
 export function App() {
   const [activeTab, setActiveTab] = useState<ConsoleTab>("live");
+
+  const handleJumpToSandbox = () => {
+    setActiveTab("live");
+    if (typeof window !== "undefined") {
+      window.setTimeout(() => {
+        document.getElementById("judge-live-flow")?.scrollIntoView({ behavior: "smooth", block: "start" });
+      }, 40);
+    }
+  };
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -59,12 +69,12 @@ export function App() {
             </div>
             <div>
               <div className="brand-title">
-                <span>OpenBell v3</span>
+                <span>OpenBell v4</span>
                 <span className="pill pill-lime">PRESETS #9200002 &amp; #9200003</span>
                 <span className="pill pill-emerald">OPENFOUR · STOCK4 · ZAMA FHEVM</span>
               </div>
               <div className="brand-sub">
-                Sealed Bonding-Curve &amp; Stock4 Opening Call Console · OpenFour Challenge (Deadline 2027-01-13)
+                Zero-Snipe FHE Opening Call Auction · OpenFour Challenge (Deadline 2027-01-13)
               </div>
             </div>
           </div>
@@ -88,96 +98,99 @@ export function App() {
           <div className="hero-top">
             <div className="hero-copy">
               <div className="hero-kicker">BNB Chain Privacy Hackathon · Four.meme Track (Private Moves, Public Memes)</div>
-              <h1>Encrypted Opening Call Auction for OpenFour Bonding &amp; Stock4 Curves</h1>
+              <h1>Zero-Snipe Fair Openings on Four.meme — Every Winner Pays One Uniform Price</h1>
               <p>
-                Locks direct curve trading fail-closed during launch, clears FHE-encrypted bids across 32 on-chain
-                verified supply tiers (<code>T &lt;= 79</code> lots), executes one exact-amount OpenFour Core purchase,
-                and settles every winning auction participant at the exact same uniform average cost <code>C(T)/T</code>{" "}
-                — <strong>0% price spread among auction participants, structurally eliminating block-0 ordering profit</strong>.
+                Locks direct curve buys fail-closed during launch, clears Zama FHE-encrypted bids across 32 on-chain
+                tiers (<code>T &lt;= 79</code>), and settles every winner at uniform <code>C(T)/T</code> —{" "}
+                <strong>0% intra-auction spread, structurally eliminating block-0 sniper rent</strong>.
               </p>
             </div>
             <div className="hero-status-box">
-              <strong>Live on BSC Testnet (Chain 97) · 10/10 Sourcify Verified</strong>
-              Deployed on our developer-fork Chain-97 OpenFour Core, Registry &amp; Sandbox SIH (<code>0x8CBA…9C58</code>)
-              with live 30-min Sandbox Signer Worker, plus dual-chain official Chain-97 &amp; Chain-56 OpenFour Core fork
-              proofs. OpenFour Builder Challenge target lock: <code>2027-01-12</code> (deadline <code>2027-01-13</code>).
-              Unaudited hackathon build; official Registry listing awaits Four.meme governance approval.
+              <strong>Live Chain-97 Sandbox · 10/10 Sourcify Verified</strong>
+              Developer-fork OpenFour Core/Registry (<code>0x8CBA…9C58</code>) + dual-chain official Chain-97/56 fork
+              proofs + live 30-min Sandbox Signer. Target lock <code>2027-01-12</code>; unaudited prototype.
             </div>
           </div>
 
-          {/* First-Screen Transparent Privacy Boundary Card */}
-          <div className="privacy-boundary-card" aria-label="Transparent Privacy Boundary">
-            <div className="telemetry-head" style={{ marginBottom: 12 }}>
-              <h2>Transparent Privacy Boundary (At a Glance)</h2>
-              <span className="pill">Note: m = 3 is a clearing quorum threshold, NOT a Sybil-resistant anonymity set</span>
-            </div>
-            <div className="privacy-boundary-grid">
-              <div className="boundary-col encrypted">
-                <div className="stat-label">ENCRYPTED IN FHE (ZAMA FHEVM)</div>
-                <ul>
-                  <li>Individual order quantity <code>q</code> &amp; limit tier index <code>L</code></li>
-                  <li>Escrowed <code>cWBNB</code> / <code>cBNC4</code> &amp; funded order counter</li>
-                  <li>Individual fill, telescoping payment &amp; refund handles</li>
-                  <li>Selective disclosure only to owner &amp; up to 3 explicit <code>disclose()</code> auditors</li>
-                </ul>
-              </div>
-              <div className="boundary-col public">
-                <div className="stat-label">INTENTIONALLY PUBLIC ON-CHAIN</div>
-                <ul>
-                  <li>Participant wallet addresses, timestamps &amp; total order count</li>
-                  <li>Verified 32-tier supply table <code>N_0..N_31</code> &amp; price grid</li>
-                  <li>Aggregate clearing tuple <code>(ok, k*, T, buyersRationed, A_p, A_lvl)</code></li>
-                  <li>Single aggregate <code>OpenFourCore.buy(T lots)</code> &amp; trade gate phase</li>
-                </ul>
-              </div>
-              <div className="boundary-col unwrap">
-                <div className="stat-label">PLAINTEXT UPON UNWRAP / SELL</div>
-                <ul>
-                  <li>Winning allocations arrive as confidential ERC-7984 <code>LotWrapper</code></li>
-                  <li>Calling <code>LotWrapper.unwrap() → finalizeUnwrap()</code> reveals unwrapped lots via Zama KMS</li>
-                  <li>Post-open <code>OpenFourCore.sell()</code> &amp; <code>cWBNB</code>/<code>cBNC4</code> wraps are public ERC-20 flows</li>
-                </ul>
-              </div>
-            </div>
-          </div>
+          {/* Above-the-Fold 3-Step Zero-Wallet Judge Experience */}
+          <HeroJudgeStrip onNavigateTab={setActiveTab} onJumpToSandbox={handleJumpToSandbox} />
 
-          <div className="telemetry-panel" aria-label="Real BSC Mainnet 72-Hour four.meme Telemetry">
-            <div className="telemetry-head">
-              <h2>Empirical Grounding · {BSC_TELEMETRY.windowLabel}</h2>
-              <span className="pill">
-                Source: docs/COUNTERFACTUAL-REPLAY.md · {formatNumber(BSC_TELEMETRY.tokensObserved)} four.meme tokens
-              </span>
-            </div>
-
-            <div className="telemetry-grid">
-              <div className="stat-card">
-                <div className="stat-label">CREATOR SELF-BUY (TX 0)</div>
-                <div className="stat-value amber">{BSC_TELEMETRY.creatorSelfBuyPct}</div>
-                <div className="stat-sub">Bought inside creation tx at curve floor</div>
-              </div>
-              <div className="stat-card">
-                <div className="stat-label">ORDERING RENT (N=20 / N=40)</div>
-                <div className="stat-value lime">26.36 / 34.46 BNB</div>
-                <div className="stat-sub">8.04% / 8.73% of opening volume paid above C(T)/T</div>
-              </div>
-              <div className="stat-card">
-                <div className="stat-label">FLAGSHIP SNIPE RATIO</div>
-                <div className="stat-value">4.775x / 3.033x</div>
-                <div className="stat-sub">Max/Min &amp; Ext/Dev on 0xdb08…4444 (N=20)</div>
-              </div>
-              <div className="stat-card">
-                <div className="stat-label">LIVE V2 CONTRACTS</div>
-                <div className="stat-value emerald">10/10 Sourcify</div>
-                <div className="stat-sub">BondingV1 (#9200002) + Stock4 (#9200003)</div>
-              </div>
-              <div className="stat-card">
-                <div className="stat-label">P99 WALLETS (FIRST 3 BLOCKS)</div>
-                <div className="stat-value emerald">
-                  {BSC_TELEMETRY.first3BlocksP99Wallets} vs {formatNumber(BSC_TELEMETRY.batchCapacity)}
+          {/* Secondary Explanatory Details (Collapsed by Default so Interactive Console Leads) */}
+          <div className="hero-disclosures" aria-label="Privacy boundary and mainnet telemetry details">
+            <details className="hero-disclosure">
+              <summary className="hero-disclosure-summary">
+                <span className="summary-label">Transparent Privacy Boundary (At a Glance)</span>
+                <span className="pill">Note: m = 3 is a clearing quorum threshold, NOT a Sybil-resistant anonymity set</span>
+              </summary>
+              <div className="hero-disclosure-body">
+                <div className="privacy-boundary-grid">
+                  <div className="boundary-col encrypted">
+                    <div className="stat-label">ENCRYPTED IN FHE (ZAMA FHEVM)</div>
+                    <ul>
+                      <li>Individual order quantity <code>q</code> &amp; limit tier index <code>L</code></li>
+                      <li>Escrowed <code>cWBNB</code> / <code>cBNC4</code> &amp; funded order counter</li>
+                      <li>Individual fill, telescoping payment &amp; refund handles</li>
+                      <li>Selective disclosure only to owner &amp; up to 3 explicit <code>disclose()</code> auditors</li>
+                    </ul>
+                  </div>
+                  <div className="boundary-col public">
+                    <div className="stat-label">INTENTIONALLY PUBLIC ON-CHAIN</div>
+                    <ul>
+                      <li>Participant wallet addresses, timestamps &amp; total order count</li>
+                      <li>Verified 32-tier supply table <code>N_0..N_31</code> &amp; price grid</li>
+                      <li>Aggregate clearing tuple <code>(ok, k*, T, buyersRationed, A_p, A_lvl)</code></li>
+                      <li>Single aggregate <code>OpenFourCore.buy(T lots)</code> &amp; trade gate phase</li>
+                    </ul>
+                  </div>
+                  <div className="boundary-col unwrap">
+                    <div className="stat-label">PLAINTEXT UPON UNWRAP / SELL</div>
+                    <ul>
+                      <li>Winning allocations arrive as confidential ERC-7984 <code>LotWrapper</code></li>
+                      <li>Calling <code>LotWrapper.unwrap() → finalizeUnwrap()</code> reveals unwrapped lots via Zama KMS</li>
+                      <li>Post-open <code>OpenFourCore.sell()</code> &amp; <code>cWBNB</code>/<code>cBNC4</code> wraps are public ERC-20 flows</li>
+                    </ul>
+                  </div>
                 </div>
-                <div className="stat-sub">Fits comfortably inside 1,024-order batch cap</div>
               </div>
-            </div>
+            </details>
+
+            <details className="hero-disclosure">
+              <summary className="hero-disclosure-summary">
+                <span className="summary-label">Empirical Grounding · {BSC_TELEMETRY.windowLabel}</span>
+                <span className="pill pill-amber">65.6% creator tx-0 self-buy · 26.36 / 34.46 BNB ordering rent · {formatNumber(BSC_TELEMETRY.tokensObserved)} tokens</span>
+              </summary>
+              <div className="hero-disclosure-body">
+                <div className="telemetry-grid" style={{ marginBottom: 0 }}>
+                  <div className="stat-card">
+                    <div className="stat-label">CREATOR SELF-BUY (TX 0)</div>
+                    <div className="stat-value amber">{BSC_TELEMETRY.creatorSelfBuyPct}</div>
+                    <div className="stat-sub">Bought inside creation tx at curve floor</div>
+                  </div>
+                  <div className="stat-card">
+                    <div className="stat-label">ORDERING RENT (N=20 / N=40)</div>
+                    <div className="stat-value lime">26.36 / 34.46 BNB</div>
+                    <div className="stat-sub">8.04% / 8.73% of opening volume paid above C(T)/T</div>
+                  </div>
+                  <div className="stat-card">
+                    <div className="stat-label">FLAGSHIP SNIPE RATIO</div>
+                    <div className="stat-value">4.775x / 3.033x</div>
+                    <div className="stat-sub">Max/Min &amp; Ext/Dev on 0xdb08…4444 (N=20)</div>
+                  </div>
+                  <div className="stat-card">
+                    <div className="stat-label">LIVE V2 CONTRACTS</div>
+                    <div className="stat-value emerald">10/10 Sourcify</div>
+                    <div className="stat-sub">BondingV1 (#9200002) + Stock4 (#9200003)</div>
+                  </div>
+                  <div className="stat-card">
+                    <div className="stat-label">P99 WALLETS (FIRST 3 BLOCKS)</div>
+                    <div className="stat-value emerald">
+                      {BSC_TELEMETRY.first3BlocksP99Wallets} vs {formatNumber(BSC_TELEMETRY.batchCapacity)}
+                    </div>
+                    <div className="stat-sub">Fits comfortably inside 1,024-order batch cap</div>
+                  </div>
+                </div>
+              </div>
+            </details>
           </div>
         </div>
       </section>
@@ -216,7 +229,7 @@ export function App() {
       <footer className="site-footer">
         <div className="container footer-inner">
           <div>
-            <strong style={{ color: "var(--text-primary)" }}>OpenBell v3</strong> · Encrypted OpenFour Bonding &amp;
+            <strong style={{ color: "var(--text-primary)" }}>OpenBell v4</strong> · Encrypted OpenFour Bonding &amp;
             Stock4 Opening Call Auction · OpenFour Challenge Deadline 2027-01-13 · MIT License (Copyright © 2026 sidecoo)
             <div style={{ marginTop: 4 }}>
               Built on sibling <code>callbook</code> FHE clearing engine (zero edits) and Zama fhEVM. Live on

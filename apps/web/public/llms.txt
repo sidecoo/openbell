@@ -1,10 +1,12 @@
-# OpenBell v3 — Encrypted Opening Call Auction for OpenFour (Four.meme)
+# OpenBell v4 — Encrypted Opening Call Auction for OpenFour (Four.meme)
 
 > BNB Chain Privacy Hackathon — OpenFour Builder Challenge (Deadline: 2027-01-13 · Target Lock: 2027-01-12)
 > Repository: https://github.com/sidecoo/openbell
-> Live Console: https://openbell.sidecoo.com
+> Live Console (Above-the-Fold 3-Step Zero-Wallet Tour + 90-Sec Live Flow): https://openbell.sidecoo.com
 > Official OpenFour Temporary Review UI: https://openbell.sidecoo.com/preview
 > Live Sandbox Signer Worker (30-min live OPEN books): https://openbell-sandbox-signer.sidecoo-b20-guard-worker.workers.dev/health
+> Demo Video: https://youtu.be/8c4Vwzf3Mo0
+> X Thread (@sidecoo_ai): https://x.com/sidecoo_ai/status/2136141727337722198
 
 ## Summary
 OpenBell replaces the block-0 race on Four.meme OpenFour bonding curves with an FHE-encrypted uniform-price opening call auction powered by Zama fhEVM and OpenZeppelin ERC-7984 confidential wrappers (`cWBNB` and `cBNC4`).
@@ -34,10 +36,11 @@ Scope: Deployed on our developer-fork OpenFour Core + Registry + sandbox SIH on 
 ## Presets, Ecosystem Fit & Key Evidence Artifacts
 - BondingV1 Preset: `#9200002` (`openfour/presets/sealedopen.json`)
 - Stock4 Tax Preset (aligned with Four.meme Stock Meme `$oOPENAI` launches; pure-immutable multi-quote extensible to `$ZEC` / `$U`): `#9200003` (`openfour/presets/sealedopen-stock4.json`)
-- Official OpenFour Submit Pack: `docs/openfour-submit-pack.json`
+- Official OpenFour Submit Pack (`contractsGitRev: 63e81ce`): `docs/openfour-submit-pack.json`
+- Full-Repo CI (Foundry 45/45 + Web Typecheck/Vitest/Build): `.github/workflows/ci.yml`
 - OpenFour Boost Integration Guide: `docs/OPENFOUR-BOOST-INTEGRATION.md`
 - 5 Live Chain-97 v2 Receipts: `docs/live-proofs-chain97.json`
 - 9,367-Token BSC Mainnet Counterfactual Replay (Top-20 multi-window `N=0/3/20/40`): `docs/COUNTERFACTUAL-REPLAY.md` & `docs/counterfactual-replay.json`
-- Cross-Chain Research: `arXiv:2609.10246` (ACM CCS, 15M launches), `arXiv:2610.39458` (200k launches), BlockSec / SlowMist Four.meme migration post-mortem
-- Threat Model & Selective Visibility Matrix: `THREAT-MODEL.md` & `visibility.json`
+- Cross-Chain & Auction Research: `arXiv:2606.14939v1` (sealed-bid auctions & commit-reveal free-option/last-revealer abort), `arXiv:2602.13480v2` (MELT bundler traces), `arXiv:2609.10246` (ACM CCS, 15M launches), `arXiv:2610.39458` (200k launches), BlockSec / SlowMist Four.meme migration post-mortem
+- Threat Model & Selective Visibility Matrix (incl. multi-wallet Sybil boundary & orthogonal ZK allowlist composition): `THREAT-MODEL.md` & `visibility.json`
 - 1-Command Judge CLI: `node scripts/openbell-demo.mjs --key <chain97-pk> --signer-url https://openbell-sandbox-signer.sidecoo-b20-guard-worker.workers.dev`

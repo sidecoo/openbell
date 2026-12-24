@@ -1090,8 +1090,8 @@ export function LiveChainConsole() {
 
   return (
     <div className="stack-lg">
-      {/* Section 0 (v3 O1): 90-Second Judge Guided Live Experience */}
-      <div className="panel judge-flow-banner">
+      {/* Section 0 (v3/v4 O1): 90-Second Judge Guided Live Experience */}
+      <div id="judge-live-flow" className="panel judge-flow-banner">
         <div className="panel-head">
           <div>
             <span className="pill pill-lime">90-SECOND JUDGE LIVE FLOW · ZERO-WAIT PRELOADED FHE WORKER</span>

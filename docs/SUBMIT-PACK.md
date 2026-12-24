@@ -1,9 +1,10 @@
-# SealedOpen 2.0.0 (OpenBell v3)
+# SealedOpen 2.0.0 (OpenBell v4 · Verified Contracts `63e81ce`)
 
 OpenFour developer guide §24 · Four.meme OpenFour Builder Challenge (**deadline `2027-01-13`**, target lock `2027-01-12`) · BSC testnet, chain 97 (plus dual-chain official Core fork verification on Chain 97 & BSC Mainnet Chain 56)
 
 | Submission field | Value |
 | --- | --- |
+| Verified contract source commit | `63e81cefec2c7dc082642a3a2f1e9248736bbba0` (10/10 Sourcify matched; unchanged in v3/v4) |
 | Developer-owned fork Registry (Chain 97) | `0x8CBA800d6b19C9e6165839b319d485d4662B9C58` (block `149391057`) |
 | Developer-owned fork Core (Chain 97) | `0x9b5f27951CE989deE426aC236f0d8880F7280f12` (with Sandbox SIH Manager `0xd6A7De21afdB5ce8479329dAa50B45e1cFCF3e5a` & Hook `0xcBcaa06d9C1AbE132cF2972e0B930C40b3B6c83B`) |
 | Preset IDs | `9200002` (`SealedOpen` BondingV1 WBNB) & `9200003` (`SealedOpenStock4` Stock4 Tax BNC4 + Sandbox SIH) on developer Registry |
