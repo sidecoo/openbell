@@ -32,8 +32,8 @@ jobs:
 
       - name: Checkout pinned OpenFour upstream interfaces (079a45e)
         run: |
-          git clone --filter=blob:none --no-checkout https://github.com/four-meme-community/openfour-docs.git work/verify/openfour/upstream
-          git -C work/verify/openfour/upstream checkout 079a45e9c3358c9f357c84f336c7d915c9f0e9fc
+          git clone --filter=blob:none --no-checkout https://github.com/four-meme-community/openfour-docs.git work/S1-launch/verify/openfour/upstream
+          git -C work/S1-launch/verify/openfour/upstream checkout 079a45e9c3358c9f357c84f336c7d915c9f0e9fc
 
       - name: Install Foundry
         uses: foundry-rs/foundry-toolchain@v1
