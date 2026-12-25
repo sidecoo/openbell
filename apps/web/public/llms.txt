@@ -5,7 +5,7 @@
 > Live Console (Zero-MetaMask Ephemeral Wallet + 3-Step Judge Tour): https://openbell.sidecoo.com
 > Official OpenFour Boost Review UI (live 57B Tags + getPresetEncodeSchemas): https://openbell.sidecoo.com/preview
 > Live Sandbox Signer Worker v5 (30-min live OPEN books + 0.003 tBNB /api/guest-drip): https://openbell-sandbox-signer.sidecoo-b20-guard-worker.workers.dev/health
-> Demo Video: https://youtu.be/8c4Vwzf3Mo0
+> Demo Video: https://youtu.be/N7BSEq4qxJk
 > X Thread (@sidecoo_ai): https://x.com/sidecoo_ai/status/2136141727337722198
 
 ## Summary

@@ -304,7 +304,7 @@ describe('Release Hygiene, Parity & Security Invariants', () => {
     expect(readme).toContain('2610.39458');
     expect(readme).toContain('2606.14939v1');
     expect(readme).toContain('2136141727337722198');
-    expect(readme).toContain('8c4Vwzf3Mo0');
+    expect(readme).toContain('N7BSEq4qxJk');
 
     // v5 submit pack sync & CI workflow checks (deployed contractsGitRev unchanged)
     const submitPack = JSON.parse(readRepoFile('docs/openfour-submit-pack.json')) as {
@@ -317,7 +317,7 @@ describe('Release Hygiene, Parity & Security Invariants', () => {
     expect(submitPack.gitRev).toBeUndefined();
     expect(submitPack.contractsGitRev).toBe('63e81cefec2c7dc082642a3a2f1e9248736bbba0');
     expect(submitPack.links?.xAnnouncement).toBe('https://x.com/sidecoo_ai/status/2136141727337722198');
-    expect(submitPack.links?.demoVideo).toBe('https://youtu.be/8c4Vwzf3Mo0');
+    expect(submitPack.links?.demoVideo).toBe('https://youtu.be/N7BSEq4qxJk');
     expect(fs.existsSync(path.join(REPO_ROOT, '.github/workflows/ci.yml'))).toBe(true);
     expect(readRepoFile('docs/OPENFOUR-BOOST-INTEGRATION.md')).toContain('(OpenBell v5)');
     expect(readRepoFile('workers/sandbox-signer/src/index.ts')).toContain('version: "5.0.0"');
