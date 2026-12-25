@@ -52,8 +52,8 @@ export const CHAIN_97_V2 = {
 } as const;
 
 export const BONDING_V1_SUPPLY_TABLE: readonly bigint[] = [
-  0n, 8n, 16n, 23n, 29n, 34n, 40n, 44n, 49n, 53n, 56n, 60n, 63n, 66n, 68n, 71n,
-  73n, 75n, 77n, 79n, 79n, 79n, 79n, 79n, 79n, 79n, 79n, 79n, 79n, 79n, 79n, 79n,
+  0n, 8n, 17n, 25n, 33n, 40n, 46n, 51n, 56n, 61n, 65n, 69n, 73n, 76n, 79n, 79n,
+  79n, 79n, 79n, 79n, 79n, 79n, 79n, 79n, 79n, 79n, 79n, 79n, 79n, 79n, 79n, 79n,
 ];
 
 export const STOCK4_SUPPLY_TABLE: readonly bigint[] = [

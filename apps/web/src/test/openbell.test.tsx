@@ -11,6 +11,7 @@ import {
   type BidInput,
 } from '../lib/curveEngine';
 import { CURVE_POINTS, POLICY, SUPPLY_TABLE } from '../lib/openfourData';
+import { BONDING_V1_SUPPLY_TABLE } from '../lib/v2Contracts';
 import { ALL_PHASES, evaluateTradeGate } from '../lib/phaseGate';
 import { resolveCellStatus } from '../components/VisibilityMatrix';
 
@@ -61,6 +62,7 @@ describe('OpenBell Bonding-Curve Math & Conservation (T = 1..79)', () => {
     for (let k = 15; k < 32; k++) {
       expect(SUPPLY_TABLE[k]?.supplyLots).toBe(79);
     }
+    expect(BONDING_V1_SUPPLY_TABLE.map(Number)).toEqual(SUPPLY_TABLE.map((t) => t.supplyLots));
 
     for (const tier of SUPPLY_TABLE) {
       const n = tier.supplyLots;

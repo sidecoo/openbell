@@ -33,8 +33,8 @@ interface Env {
 }
 
 const BONDING_V1_TABLE = [
-  0, 8, 16, 23, 29, 34, 40, 44, 49, 53, 56, 60, 63, 66, 68, 71,
-  73, 75, 77, 79, 79, 79, 79, 79, 79, 79, 79, 79, 79, 79, 79, 79,
+  0, 8, 17, 25, 33, 40, 46, 51, 56, 61, 65, 69, 73, 76, 79, 79,
+  79, 79, 79, 79, 79, 79, 79, 79, 79, 79, 79, 79, 79, 79, 79, 79,
 ];
 const STOCK4_TABLE = [
   0, 5, 14, 23, 31, 38, 44, 50, 55, 60, 64, 68, 72, 75, 78, 79,
@@ -354,6 +354,9 @@ async function ensureActiveGuestBook(env: Env): Promise<{ book: CachedGuestBook;
     });
 
     const rcpt = await publicClient.waitForTransactionReceipt({ hash, timeout: 45_000 });
+    if (rcpt.status !== "success") {
+      throw new Error(`Guest book launch tx reverted on-chain (${hash}).`);
+    }
     let bookAddr: Address | null = null;
     let tokenAddr: Address | null = null;
     for (const log of rcpt.logs) {
