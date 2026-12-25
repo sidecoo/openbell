@@ -1,11 +1,11 @@
 {
   "kind": "openfour-submit-pack",
   "version": "1",
-  "release": "v4",
+  "release": "v5",
   "contractsDeployedAt": "2026-12-19T13:16:43.097Z",
-  "updatedAt": "2026-12-25T00:00:00.000Z",
+  "updatedAt": "2026-12-26T00:00:00.000Z",
   "contractsGitRev": "63e81cefec2c7dc082642a3a2f1e9248736bbba0",
-  "contractsGitRevNote": "Verified Chain-97 v2 contract source commit (10/10 Sourcify matched; deployed contracts unchanged in v3 and v4)",
+  "contractsGitRevNote": "Verified Chain-97 v2 contract source commit (10/10 Sourcify matched; deployed contracts unchanged in v3, v4, and v5)",
   "links": {
     "repository": "https://github.com/sidecoo/openbell",
     "liveConsole": "https://openbell.sidecoo.com",

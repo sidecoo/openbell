@@ -1,4 +1,4 @@
-# OpenFour Boost Launchpad Integration Guide (OpenBell v3)
+# OpenFour Boost Launchpad Integration Guide (OpenBell v5)
 
 OpenBell exposes two schema-driven OpenFour Presets designed for drop-in registration in Four.meme's **OpenFour Boost Launchpad** (`four-meme-community/openfour-boost-launchpad`) and **OpenFour Workbench** (**OpenFour Builder Challenge deadline: `2027-01-13`**, target release lock `2027-01-12`):
 

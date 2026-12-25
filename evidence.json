@@ -104,9 +104,16 @@
   },
   {
     "kind": "test",
+    "chain": "local-fhevm",
+    "ref": "test/SideChannelAndScale.t.sol",
+    "what": "2/2 v5 side-channel indistinguishability & 50-order scale benchmark tests passed on unmodified v2 contracts: 0 HCU delta (12,712,152 exact), 0 handle-depth delta (1,665,000 exact), 0 event-log shape delta (1 book log 32B + 1 cWBNB log), and 1,190 gas (0.0185%) EVM spread across q=1/L=0 (6,436,033), q=79/L=31 (6,436,398), q=10/L=15 (6,436,846), and q=0/L=0 dummy (6,437,223); 50-order batch (48 funded + 2 ghost bids) cleared k*=16, T=68 lots in 16,105,641 clear6 gas (peak 14,713,032 HCU / 920,000 depth) with 50/50 claims conserving lots and quote with 0 book dust",
+    "at": "2026-12-26T00:00:00Z"
+  },
+  {
+    "kind": "test",
     "chain": "browser-static",
     "ref": "apps/web/src/test/openbell.test.tsx",
-    "what": "OpenBell v4 Web Console Vitest suite + TypeScript strict typecheck + Vite production build (incl. /encrypt.worker.js & /preview) + GitHub Actions CI (.github/workflows/ci.yml): above-the-fold 3-step zero-wallet judge tour, exact T=1..79 bonding-curve clearing & conservation, 12-phase fail-closed gate matrix, THREAT-MODEL.md <-> visibility.json parity, submit-pack contractsGitRev verification, evidence.json ref existence, Top-20 interactive multi-window Counterfactual Replay, Stock Meme ($oOPENAI) / multi-quote ($ZEC / $U) alignment, retracted-paper exclusion, and zero CDN/local path/AI hygiene checks",
-    "at": "2026-12-25T00:00:00Z"
+    "what": "OpenBell v5 Web Console Vitest suite + TypeScript strict typecheck + Vite production build (incl. /encrypt.worker.js & /preview) + GitHub Actions CI (.github/workflows/ci.yml): meme-readable Hero (cWBNB & cBNC4 live assets only), Zero-MetaMask Ephemeral Testnet Wallet + /api/guest-drip + Recorded Live Run Fallback, Side-Channel & 50-Order benchmark ledger, 1800s timeout alignment, Dec 25 $4ZKORE + arXiv:2602.15395 BSC PBS evidence, /preview 57B tags + getPresetEncodeSchemas live decoder, THREAT-MODEL.md <-> visibility.json parity, submit-pack contractsGitRev verification, evidence.json ref existence, and zero CDN/local path/AI hygiene checks",
+    "at": "2026-12-26T00:00:00Z"
   }
 ]

@@ -12,22 +12,33 @@ import { BSC_TELEMETRY, formatNumber, POLICY } from "./lib/openfourData";
 type ConsoleTab = HeroNavTab;
 
 const TABS: readonly { id: ConsoleTab; index: string; label: string }[] = [
-  { id: "live", index: "01", label: "Live Chain-97 & On-Demand FHE" },
+  { id: "live", index: "01", label: "Live Chain-97 & Guest FHE" },
   { id: "counterfactual", index: "02", label: "9,367-Token Mainnet Replay" },
   { id: "simulator", index: "03", label: "Opening Simulator (T=1..79)" },
   { id: "preset", index: "04", label: "OpenFour Presets & Gate" },
   { id: "visibility", index: "05", label: "Selective Visibility Matrix" },
-  { id: "evidence", index: "06", label: "Evidence, Fork Proofs & HCU" },
+  { id: "evidence", index: "06", label: "Evidence, Side-Channel & 50-Order" },
 ];
 
 export function App() {
   const [activeTab, setActiveTab] = useState<ConsoleTab>("live");
+  const [guestTriggerNonce, setGuestTriggerNonce] = useState<number>(0);
 
   const handleJumpToSandbox = () => {
     setActiveTab("live");
     if (typeof window !== "undefined") {
       window.setTimeout(() => {
         document.getElementById("judge-live-flow")?.scrollIntoView({ behavior: "smooth", block: "start" });
+      }, 40);
+    }
+  };
+
+  const handleStartGuestFlow = () => {
+    setActiveTab("live");
+    setGuestTriggerNonce((n) => n + 1);
+    if (typeof window !== "undefined") {
+      window.setTimeout(() => {
+        document.getElementById("guest-ephemeral-box")?.scrollIntoView({ behavior: "smooth", block: "start" });
       }, 40);
     }
   };
@@ -69,12 +80,12 @@ export function App() {
             </div>
             <div>
               <div className="brand-title">
-                <span>OpenBell v4</span>
-                <span className="pill pill-lime">PRESETS #9200002 &amp; #9200003</span>
-                <span className="pill pill-emerald">OPENFOUR · STOCK4 · ZAMA FHEVM</span>
+                <span>OpenBell v5</span>
+                <span className="pill pill-lime">LIVE: cWBNB (#9200002) &amp; cBNC4 (#9200003)</span>
+                <span className="pill pill-emerald">OPENFOUR · ZAMA FHEVM</span>
               </div>
               <div className="brand-sub">
-                Zero-Snipe FHE Opening Call Auction · OpenFour Challenge (Deadline 2027-01-13)
+                Fair Meme Launch Opening Call Auction · OpenFour Challenge (Deadline 2027-01-13)
               </div>
             </div>
           </div>
@@ -98,22 +109,31 @@ export function App() {
           <div className="hero-top">
             <div className="hero-copy">
               <div className="hero-kicker">BNB Chain Privacy Hackathon · Four.meme Track (Private Moves, Public Memes)</div>
-              <h1>Zero-Snipe Fair Openings on Four.meme — Every Winner Pays One Uniform Price</h1>
+              <h1>Stop Block-0 Snipers on Four.meme — Sealed Bids, One Fair Launch Price</h1>
               <p>
-                Locks direct curve buys fail-closed during launch, clears Zama FHE-encrypted bids across 32 on-chain
-                tiers (<code>T &lt;= 79</code>), and settles every winner at uniform <code>C(T)/T</code> —{" "}
-                <strong>0% intra-auction spread, structurally eliminating block-0 sniper rent</strong>.
+                Block-0 snipers and dev bundlers scoop the bonding curve floor before humans can click buy — even on
+                wallet-hidden launches like OpenFour&apos;s Dec 25 <code>$4ZKORE</code> (<code>PrivacyNote</code>),
+                where 20 bundled wallets still swept the FCFS curve and dumped 425M tokens. On BSC, whitelisted PBS
+                builders (<code>48Club</code>/<code>Blockrazor</code>) control <strong>&gt;87%</strong> of blocks (
+                <code>arXiv:2602.15395</code>). OpenBell locks direct buys at launch, collects{" "}
+                <strong>Zama FHE sealed bids</strong> in live <code>cWBNB</code> / <code>cBNC4</code>, and fills every
+                winner at <strong>one fair clearing price <code>C(T)/T</code></strong> — zero block-0 edge, 0% sniper spread.
               </p>
             </div>
             <div className="hero-status-box">
-              <strong>Live Chain-97 Sandbox · 10/10 Sourcify Verified</strong>
-              Developer-fork OpenFour Core/Registry (<code>0x8CBA…9C58</code>) + dual-chain official Chain-97/56 fork
-              proofs + live 30-min Sandbox Signer. Target lock <code>2027-01-12</code>; unaudited prototype.
+              <strong>Live BSC Testnet (97) · 10/10 Sourcify Verified</strong>
+              Live assets: <code>cWBNB</code> (BondingV1 <code>#9200002</code>) &amp; <code>cBNC4</code> (Stock4 Tax{" "}
+              <code>#9200003</code>) on developer-fork OpenFour Core/Registry (<code>0x8CBA…9C58</code>) + zero-MetaMask
+              ephemeral testnet wallet drip + dual-chain official Chain-97/56 fork proofs. Unaudited prototype.
             </div>
           </div>
 
           {/* Above-the-Fold 3-Step Zero-Wallet Judge Experience */}
-          <HeroJudgeStrip onNavigateTab={setActiveTab} onJumpToSandbox={handleJumpToSandbox} />
+          <HeroJudgeStrip
+            onNavigateTab={setActiveTab}
+            onJumpToSandbox={handleJumpToSandbox}
+            onStartGuestFlow={handleStartGuestFlow}
+          />
 
           {/* Secondary Explanatory Details (Collapsed by Default so Interactive Console Leads) */}
           <div className="hero-disclosures" aria-label="Privacy boundary and mainnet telemetry details">
@@ -156,8 +176,8 @@ export function App() {
 
             <details className="hero-disclosure">
               <summary className="hero-disclosure-summary">
-                <span className="summary-label">Empirical Grounding · {BSC_TELEMETRY.windowLabel}</span>
-                <span className="pill pill-amber">65.6% creator tx-0 self-buy · 26.36 / 34.46 BNB ordering rent · {formatNumber(BSC_TELEMETRY.tokensObserved)} tokens</span>
+                <span className="summary-label">Empirical Grounding · {BSC_TELEMETRY.windowLabel} + Dec 25 $4ZKORE &amp; BSC PBS</span>
+                <span className="pill pill-amber">65.6% creator tx-0 self-buy · &gt;87% BSC PBS builders · 26.36 / 34.46 BNB rent · {formatNumber(BSC_TELEMETRY.tokensObserved)} tokens</span>
               </summary>
               <div className="hero-disclosure-body">
                 <div className="telemetry-grid" style={{ marginBottom: 0 }}>
@@ -172,21 +192,21 @@ export function App() {
                     <div className="stat-sub">8.04% / 8.73% of opening volume paid above C(T)/T</div>
                   </div>
                   <div className="stat-card">
-                    <div className="stat-label">FLAGSHIP SNIPE RATIO</div>
-                    <div className="stat-value">4.775x / 3.033x</div>
-                    <div className="stat-sub">Max/Min &amp; Ext/Dev on 0xdb08…4444 (N=20)</div>
+                    <div className="stat-label">BSC PBS BUILDER SHARE</div>
+                    <div className="stat-value amber">&gt;87% Blocks</div>
+                    <div className="stat-sub">48Club &amp; Blockrazor (&gt;90% MEV · arXiv:2602.15395)</div>
                   </div>
                   <div className="stat-card">
-                    <div className="stat-label">LIVE V2 CONTRACTS</div>
-                    <div className="stat-value emerald">10/10 Sourcify</div>
-                    <div className="stat-sub">BondingV1 (#9200002) + Stock4 (#9200003)</div>
+                    <div className="stat-label">DEC 25 $4ZKORE CASE</div>
+                    <div className="stat-value">20 Bundlers</div>
+                    <div className="stat-sub">425.13M dumped (83.36%) despite wallet privacy</div>
                   </div>
                   <div className="stat-card">
                     <div className="stat-label">P99 WALLETS (FIRST 3 BLOCKS)</div>
                     <div className="stat-value emerald">
                       {BSC_TELEMETRY.first3BlocksP99Wallets} vs {formatNumber(BSC_TELEMETRY.batchCapacity)}
                     </div>
-                    <div className="stat-sub">Fits comfortably inside 1,024-order batch cap</div>
+                    <div className="stat-sub">50-order FHE batch benchmarked · 1,024-order cap</div>
                   </div>
                 </div>
               </div>
@@ -217,7 +237,7 @@ export function App() {
 
       <main className="main-content">
         <div className="container">
-          {activeTab === "live" && <LiveChainConsole />}
+          {activeTab === "live" && <LiveChainConsole guestTriggerNonce={guestTriggerNonce} />}
           {activeTab === "counterfactual" && <CounterfactualPanel />}
           {activeTab === "simulator" && <OpeningSimulator />}
           {activeTab === "preset" && <PresetExplorer />}
@@ -229,12 +249,13 @@ export function App() {
       <footer className="site-footer">
         <div className="container footer-inner">
           <div>
-            <strong style={{ color: "var(--text-primary)" }}>OpenBell v4</strong> · Encrypted OpenFour Bonding &amp;
+            <strong style={{ color: "var(--text-primary)" }}>OpenBell v5</strong> · Encrypted OpenFour Bonding &amp;
             Stock4 Opening Call Auction · OpenFour Challenge Deadline 2027-01-13 · MIT License (Copyright © 2026 sidecoo)
             <div style={{ marginTop: 4 }}>
               Built on sibling <code>callbook</code> FHE clearing engine (zero edits) and Zama fhEVM. Live on
-              developer-fork BSC Testnet (Chain 97) Core/Registry/Sandbox SIH (10/10 Sourcify verified); official
-              Four.meme Registry listing requires independent audit &amp; governance approval.
+              developer-fork BSC Testnet (Chain 97) Core/Registry/Sandbox SIH (10/10 Sourcify verified;{" "}
+              <code>cWBNB</code> &amp; <code>cBNC4</code>); official Four.meme Registry listing requires independent
+              audit &amp; governance approval.
             </div>
           </div>
           <div className="footer-links">

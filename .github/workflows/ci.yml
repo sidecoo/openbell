@@ -8,7 +8,7 @@ on:
 
 jobs:
   contracts:
-    name: Contracts (Foundry FHEVM — 45 Offline Unit, Security & Fuzz Tests)
+    name: Contracts (Foundry FHEVM — 47 Offline Unit, Security, Side-Channel & 50-Order Scale Tests)
     runs-on: ubuntu-latest
     steps:
       - name: Checkout openbell into monorepo-compatible layout
@@ -38,7 +38,7 @@ jobs:
       - name: Install Foundry
         uses: foundry-rs/foundry-toolchain@v1
 
-      - name: Run 45 offline Foundry unit, gate, HCU & 200-run differential fuzz tests
+      - name: Run 47 offline Foundry unit, gate, HCU, side-channel, 50-order scale & 200-run fuzz tests
         working-directory: work/S1-launch/repos/openbell
         run: forge test --no-match-path "test/*.fork.sol" -vv
 
@@ -63,7 +63,7 @@ jobs:
       - name: TypeScript strict typecheck
         run: npm run typecheck
 
-      - name: Run Vitest suite (math, gate, parity, hygiene & v4 UI)
+      - name: Run Vitest suite (math, gate, parity, hygiene & v5 UI)
         run: npm test
 
       - name: Build production bundle & verify worker and /preview assets

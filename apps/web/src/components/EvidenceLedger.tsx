@@ -8,6 +8,8 @@ import {
   LIVE_TESTNET_DEPLOY,
   MUTANTS,
   POLICY,
+  SCALE_50_BENCHMARK,
+  SIDE_CHANNEL_BENCHMARK,
   SUPPLY_TABLE,
 } from '../lib/openfourData';
 
@@ -39,14 +41,14 @@ export function EvidenceLedger() {
               measurements in <code>docs/OPENFOUR-FACTS.md</code>.
             </p>
           </div>
-          <span className="pill pill-emerald">45 OFFLINE · DUAL-CHAIN OFFICIAL FORK · 10/10 MUTANTS · 10/10 SOURCIFY</span>
+          <span className="pill pill-emerald">47 OFFLINE · DUAL-CHAIN OFFICIAL FORK · 10/10 MUTANTS · 10/10 SOURCIFY</span>
         </div>
 
         <div className="grid-4">
           <div className="stat-card">
             <div className="stat-label">OFFLINE + DUAL-CHAIN FORK</div>
-            <div className="stat-value lime">45 + 3 Fork</div>
-            <div className="stat-sub">13 Gate + 29 Opening + 3 Diff (200 fuzz) + Official Chain 97/56 + Stock4 SIH</div>
+            <div className="stat-value lime">47 + 3 Fork</div>
+            <div className="stat-sub">13 Gate + 29 Opening + 3 Diff + 2 Side-Channel/50-Order + Official 97/56</div>
           </div>
           <div className="stat-card">
             <div className="stat-label">STRICT MUTATION SUITE</div>
@@ -204,6 +206,81 @@ export function EvidenceLedger() {
               ))}
             </tbody>
           </table>
+        </div>
+      </section>
+
+      {/* Side-Channel Indistinguishability & 50-Order Scale Benchmark (v5) */}
+      <section className="panel" aria-label="Side-Channel Indistinguishability and 50-Order Scale Benchmark">
+        <div className="panel-header">
+          <div>
+            <h3 className="panel-title">
+              Gas &amp; Log Side-Channel Indistinguishability + 50-Order Batch Scale (test/SideChannelAndScale.t.sol)
+            </h3>
+            <p className="panel-subtitle">
+              Measured directly on unmodified v2 contracts: <strong>0 HCU variance</strong>, <strong>0 log-shape variance</strong>,
+              and only <strong>{formatNumber(SCALE_50_BENCHMARK.gasSpreadAcrossExtremeInputs)} gas ({SCALE_50_BENCHMARK.gasSpreadPct})</strong>{' '}
+              EVM delta across <code>q=1/L=0</code>, <code>q=79/L=31</code>, <code>q=10/L=15</code>, and <code>q=0/L=0</code> dummy bids.
+            </p>
+          </div>
+          <span className="pill pill-emerald">0 HCU DELTA · 0 LOG DELTA · 50/50 CLAIMS 0 DUST</span>
+        </div>
+
+        <div className="table-wrap" style={{ marginBottom: 14 }}>
+          <table>
+            <thead>
+              <tr>
+                <th>Secret Order Profile</th>
+                <th>Plaintext Input</th>
+                <th className="num">EVM Gas Used</th>
+                <th className="num">Tx HCU</th>
+                <th className="num">Max Depth</th>
+                <th>OpeningBook Logs</th>
+                <th>cWBNB Logs</th>
+              </tr>
+            </thead>
+            <tbody>
+              {SIDE_CHANNEL_BENCHMARK.map((row) => (
+                <tr key={row.label}>
+                  <td style={{ fontWeight: 600 }}>{row.label}</td>
+                  <td className="mono">{row.secretInput}</td>
+                  <td className="num mono">{formatNumber(row.evmGas)}</td>
+                  <td className="num mono" style={{ color: '#34d399' }}>{formatNumber(row.txHcu)}</td>
+                  <td className="num mono">{formatNumber(row.maxDepth)}</td>
+                  <td className="mono">{row.bookLogs}</td>
+                  <td className="mono">{row.currencyLogs}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+
+        <div className="grid-4">
+          <div className="stat-card">
+            <div className="stat-label">50-ORDER BATCH SCALE</div>
+            <div className="stat-value lime">{SCALE_50_BENCHMARK.totalOrders} Orders</div>
+            <div className="stat-sub">
+              {SCALE_50_BENCHMARK.fundedOrders} funded + {SCALE_50_BENCHMARK.unfundedGhostBids} ghost bids (both 0 fill/pay)
+            </div>
+          </div>
+          <div className="stat-card">
+            <div className="stat-label">50-ORDER CLEARING RESULT</div>
+            <div className="stat-value emerald">k*={SCALE_50_BENCHMARK.clearingTierK} · T={SCALE_50_BENCHMARK.clearedLotsT}</div>
+            <div className="stat-sub">0 wei curve diff · 0 book dust · 12 lots unsold</div>
+          </div>
+          <div className="stat-card">
+            <div className="stat-label">6-STEP CLEAR GAS (O(K))</div>
+            <div className="stat-value">{formatNumber(SCALE_50_BENCHMARK.clear6StepTotalGas)}</div>
+            <div className="stat-sub">
+              Peak {formatNumber(SCALE_50_BENCHMARK.clearPeakHcu)} HCU / {formatNumber(SCALE_50_BENCHMARK.clearPeakDepth)} depth
+            </div>
+          </div>
+          <div className="stat-card">
+            <div className="stat-label">AVG SUBMITBUY GAS (50)</div>
+            <div className="stat-value amber">{formatNumber(SCALE_50_BENCHMARK.avgSubmitGas)}</div>
+            <div className="stat-sub">
+              Range {formatNumber(SCALE_50_BENCHMARK.minSubmitGas)}–{formatNumber(SCALE_50_BENCHMARK.maxSubmitGas)}
+            </div>
+          </div>
         </div>
       </section>
 

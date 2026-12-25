@@ -130,7 +130,7 @@ export function OpeningSimulator() {
                 checked={simulateTimeout}
                 onChange={(e) => setSimulateTimeout(e.target.checked)}
               />
-              Simulate expiry &gt; closeAt + 600s
+              Simulate expiry &gt; closeAt + 1800s
             </label>
           </div>
           <CurveChart simulation={simulation} />

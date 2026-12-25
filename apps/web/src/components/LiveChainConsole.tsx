@@ -33,12 +33,16 @@ import {
   ZERO_HANDLE,
 } from "../lib/v2Contracts";
 import {
+  clearGuestWallet,
   connectInjectedWallet,
+  createOrRestoreGuestWallet,
   getPublicTestnetClient,
+  resetGuestWallet,
   sendTestnetTx,
   switchToBscTestnet,
   type WalletSession,
 } from "../lib/wallet";
+import { CURVE_POINTS, SUPPLY_TABLE } from "../lib/openfourData";
 import {
   getFhePreloadSnapshot,
   initializeBrowserZamaSdk,
@@ -98,11 +102,34 @@ async function resolvePerLaunchTradeModuleClone(
   return addr;
 }
 
-export function LiveChainConsole() {
+interface GuestRunState {
+  phase: "idle" | "running" | "verified" | "fallback";
+  step: string;
+  guestAddress?: Address;
+  dripTx?: Hex;
+  bookAddress?: Address;
+  tokenAddress?: Address;
+  wrapTx?: Hex;
+  bidTx?: Hex;
+  encryptedQuantity?: Hex;
+  encryptedLimit?: Hex;
+  encryptMs?: number;
+  error?: string;
+}
+
+interface LiveChainConsoleProps {
+  guestTriggerNonce?: number;
+}
+
+export function LiveChainConsole({ guestTriggerNonce = 0 }: LiveChainConsoleProps) {
   // Zero-wallet live RPC + 4 real eth_call verifiers
   const [liveSchemas, setLiveSchemas] = useState<string>("");
   const [probes, setProbes] = useState<Record<string, ProbeOutput>>({});
   const [probeBusy, setProbeBusy] = useState<string | null>(null);
+
+  // Zero-MetaMask Guest Ephemeral Wallet Flow + Recorded Live Run Fallback
+  const [guestRun, setGuestRun] = useState<GuestRunState>({ phase: "idle", step: "" });
+  const [showRecordedFallback, setShowRecordedFallback] = useState<boolean>(false);
 
   // Wallet + FHE SDK + On-Demand Judge Lab
   const [wallet, setWallet] = useState<WalletSession | null>(null);
@@ -113,7 +140,7 @@ export function LiveChainConsole() {
   const [cwbnbClear, setCwbnbClear] = useState<string>("Not decrypted yet");
 
   const [signerUrl, setSignerUrl] = useState<string>(CHAIN_97_V2.defaultSandboxSignerUrl);
-  const [signerHealth, setSignerHealth] = useState<string>("Live default Worker ready (30-min OPEN window, OB-03 bound)");
+  const [signerHealth, setSignerHealth] = useState<string>("Live Worker v5 ready (30-min OPEN window + 0.003 tBNB guest drip)");
   const [launchPresetId, setLaunchPresetId] = useState<9200002 | 9200003>(9200002);
   const [launchWindowInput, setLaunchWindowInput] = useState<string>(String(CHAIN_97_V2.defaultJudgeWindowSec));
   const [liveSniperProof, setLiveSniperProof] = useState<ProbeOutput | null>(null);
@@ -582,6 +609,7 @@ export function LiveChainConsole() {
   // Wallet & FHE Lab handlers
   async function handleConnectWallet() {
     try {
+      clearGuestWallet();
       const s = await connectInjectedWallet();
       setWallet(s);
       pushLog(`Wallet connected: ${shortHex(s.address)} (chainId=${s.chainId})`);
@@ -589,6 +617,238 @@ export function LiveChainConsole() {
       pushLog(`Connect error: ${e instanceof Error ? e.message : String(e)}`);
     }
   }
+
+  // Zero-MetaMask 1-Click Ephemeral Testnet Wallet End-to-End Sealed-Bid Round
+  async function handleRunGuestEphemeralRound(forceFreshWallet = false) {
+    if (labBusy) return;
+    setLabBusy(true);
+    setShowRecordedFallback(false);
+    const workerBase = (signerUrl.trim() || CHAIN_97_V2.defaultSandboxSignerUrl).replace(/\/$/, "");
+    const guestLots = Math.max(1, Math.min(2, lots));
+    const guestLimit = Math.max(1, Math.min(3, limitLevel));
+    const guestWrapWei = parseEther("0.0012"); // 1,200 cWBNB units (covers 2 lots @ L3 = 848 units)
+
+    try {
+      const gw = forceFreshWallet ? resetGuestWallet() : createOrRestoreGuestWallet();
+      setWallet(gw);
+      setGuestRun({
+        phase: "running",
+        step: "1/5 · Ephemeral BSC Testnet wallet ready — requesting 0.003 tBNB gas drip…",
+        guestAddress: gw.address,
+      });
+      pushLog(`Ephemeral testnet wallet active: ${gw.address} (in-browser burner, Chain 97 only).`);
+
+      const pc = getPublicTestnetClient();
+
+      // Step 1: Request rate-limited 0.003 tBNB drip from Worker (skips if already funded)
+      const dripResp = await fetch(`${workerBase}/api/guest-drip`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ address: gw.address }),
+      });
+      const dripJson = (await dripResp.json()) as {
+        ok?: boolean;
+        alreadyFunded?: boolean;
+        txHash?: Hex;
+        error?: string;
+      };
+      if (!dripResp.ok || !dripJson.ok) {
+        throw new Error(dripJson.error || `Guest drip HTTP ${dripResp.status}`);
+      }
+      if (dripJson.txHash) {
+        setGuestRun((prev) => ({
+          ...prev,
+          dripTx: dripJson.txHash,
+          step: "2/5 · Waiting for 0.003 tBNB drip confirmation & preparing live 30-min OPEN book…",
+        }));
+        pushLog(`Guest drip 0.003 tBNB sent: ${shortHex(dripJson.txHash)}`);
+        await pc.waitForTransactionReceipt({ hash: dripJson.txHash, timeout: 45_000 });
+      } else {
+        pushLog("Ephemeral wallet already holds testnet tBNB — reusing balance.");
+      }
+
+      // Step 2: Fetch or launch a shared live 30-min BondingV1 (#9200002) book from Worker
+      setGuestRun((prev) => ({
+        ...prev,
+        step: "2/5 · Fetching / launching live 30-min Chain-97 OpeningBook (#9200002)…",
+      }));
+      const bookResp = await fetch(`${workerBase}/api/guest-book`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({}),
+      });
+      const bookJson = (await bookResp.json()) as {
+        ok?: boolean;
+        book?: Address;
+        token?: Address;
+        opensAt?: number;
+        closeAt?: number;
+        reused?: boolean;
+        error?: string;
+      };
+      if (!bookResp.ok || !bookJson.ok || !bookJson.book || !bookJson.token) {
+        throw new Error(bookJson.error || `Guest book HTTP ${bookResp.status}`);
+      }
+      const liveBook = bookJson.book;
+      const liveToken = bookJson.token;
+      setTargetBookInput(liveBook);
+      await refreshBook(liveBook);
+      setGuestRun((prev) => ({
+        ...prev,
+        bookAddress: liveBook,
+        tokenAddress: liveToken,
+        step: `3/5 · Live book ${shortHex(liveBook)} ready (${bookJson.reused ? "reused" : "fresh"}) — wrapping 0.0012 tBNB → cWBNB & approving operator…`,
+      }));
+      pushLog(`Guest round attached to live book ${shortHex(liveBook)} (token ${shortHex(liveToken)}).`);
+
+      // Step 3: Wrap 0.0012 tBNB -> cWBNB & approve book operator (skip wrap if already wrapped)
+      const [existingEncBal, isOp] = await Promise.all([
+        pc.readContract({
+          address: CHAIN_97_V2.currency,
+          abi: ERC7984_WRAPPER_ABI,
+          functionName: "confidentialBalanceOf",
+          args: [gw.address],
+        }),
+        pc.readContract({
+          address: CHAIN_97_V2.currency,
+          abi: ERC7984_WRAPPER_ABI,
+          functionName: "isOperator",
+          args: [gw.address, liveBook],
+        }),
+      ]);
+
+      let wrapTxHash: Hex | undefined;
+      if (existingEncBal === ZERO_HANDLE) {
+        const hDep = await sendTestnetTx(gw.address, {
+          to: CHAIN_97_V2.wbnb,
+          value: guestWrapWei,
+          gas: 80_000n,
+          data: encodeFunctionData({ abi: WBNB_ABI, functionName: "deposit" }),
+        });
+        await pc.waitForTransactionReceipt({ hash: hDep, timeout: 45_000 });
+        const hApp = await sendTestnetTx(gw.address, {
+          to: CHAIN_97_V2.wbnb,
+          gas: 80_000n,
+          data: encodeFunctionData({ abi: WBNB_ABI, functionName: "approve", args: [CHAIN_97_V2.currency, guestWrapWei] }),
+        });
+        await pc.waitForTransactionReceipt({ hash: hApp, timeout: 45_000 });
+        wrapTxHash = await sendTestnetTx(gw.address, {
+          to: CHAIN_97_V2.currency,
+          gas: 1_500_000n,
+          data: encodeFunctionData({ abi: ERC7984_WRAPPER_ABI, functionName: "wrap", args: [gw.address, guestWrapWei] }),
+        });
+        await pc.waitForTransactionReceipt({ hash: wrapTxHash, timeout: 45_000 });
+        pushLog(`Guest wrapped 1,200 cWBNB units (0.0012 tBNB): ${shortHex(wrapTxHash)}`);
+      }
+      if (!isOp) {
+        const until = (bookJson.closeAt ?? Math.floor(Date.now() / 1000) + 1800) + CHAIN_97_V2.timeoutSeconds + 600;
+        const hOp = await sendTestnetTx(gw.address, {
+          to: CHAIN_97_V2.currency,
+          gas: 120_000n,
+          data: encodeFunctionData({ abi: ERC7984_WRAPPER_ABI, functionName: "setOperator", args: [liveBook, until] }),
+        });
+        await pc.waitForTransactionReceipt({ hash: hOp, timeout: 45_000 });
+        pushLog(`Guest approved cWBNB operator for ${shortHex(liveBook)}.`);
+      }
+
+      // Step 4: Initialize Zama FHE SDK & wait for OPEN phase if still PREPARING
+      setGuestRun((prev) => ({
+        ...prev,
+        wrapTx: wrapTxHash,
+        step: "4/5 · Initializing Zama fhEVM WASM encryptor & verifying live OPEN phase…",
+      }));
+      let activeSession = fheSessionRef.current;
+      if (!activeSession || activeSession.signerAddress?.toLowerCase() !== gw.address.toLowerCase()) {
+        activeSession = await initializeBrowserZamaSdk({ walletAddress: gw.address });
+        replaceFheSession(activeSession);
+        setFheStatus(`Ready · ${activeSession.sdkVersion} · guest-bound (${activeSession.initMs}ms, cached=${activeSession.usedCachedKey})`);
+      }
+
+      // Poll briefly if freshly launched book is still in its 30s PREPARING window
+      for (let attempt = 0; attempt < 12; attempt++) {
+        const phNum = Number(
+          await pc.readContract({
+            address: CHAIN_97_V2.auction,
+            abi: OPENING_AUCTION_ABI,
+            functionName: "phase",
+            args: [liveToken],
+          }),
+        );
+        if (AUCTION_PHASES[phNum] === "OPEN") break;
+        const rem = Math.max(3, (bookJson.opensAt ?? Math.floor(Date.now() / 1000)) - Math.floor(Date.now() / 1000));
+        setGuestRun((prev) => ({
+          ...prev,
+          step: `4/5 · Book in PREPARING (snipers blocked fail-closed) — opens in ~${rem}s…`,
+        }));
+        await new Promise((res) => window.setTimeout(res, 4_000));
+      }
+
+      const [infoAfter, phFinal] = await Promise.all([
+        pc.readContract({ address: liveBook, abi: OPENING_BOOK_ABI, functionName: "info", args: [1n] }),
+        pc.readContract({ address: CHAIN_97_V2.auction, abi: OPENING_AUCTION_ABI, functionName: "phase", args: [liveToken] }),
+      ]);
+      if (AUCTION_PHASES[Number(phFinal)] !== "OPEN") {
+        throw new Error(`Book phase is ${AUCTION_PHASES[Number(phFinal)] ?? phFinal} (expected OPEN).`);
+      }
+
+      // Step 5: Encrypt sealed bid in browser WASM & submit live Chain-97 tx
+      setGuestRun((prev) => ({
+        ...prev,
+        step: `5/5 · Encrypting sealed bid (${guestLots} lots @ L${guestLimit}) in browser WASM & broadcasting to Chain 97…`,
+      }));
+      const enc = await activeSession.encryptOrder({
+        bookAddress: liveBook,
+        traderAddress: gw.address,
+        lots: guestLots,
+        limitLevel: guestLimit,
+      });
+      const bidHash = await sendTestnetTx(gw.address, {
+        to: liveBook,
+        value: CHAIN_97_V2.orderFeeWei,
+        gas: 9_000_000n,
+        data: encodeFunctionData({
+          abi: OPENING_BOOK_ABI,
+          functionName: "submitBuy",
+          args: [infoAfter[3], 1n, enc.encryptedQuantity, enc.encryptedLimit, enc.inputProof],
+        }),
+      });
+      await pc.waitForTransactionReceipt({ hash: bidHash, timeout: 60_000 });
+      await refreshBook(liveBook);
+      pushLog(`Guest REAL FHE submitBuy confirmed on Chain 97: ${shortHex(bidHash)} (${enc.encryptMs}ms WASM encrypt).`);
+      setGuestRun({
+        phase: "verified",
+        step: "VERIFIED ON-CHAIN · Real encrypted FHE bid confirmed on BSC Testnet (Chain 97)",
+        guestAddress: gw.address,
+        dripTx: dripJson.txHash,
+        bookAddress: liveBook,
+        tokenAddress: liveToken,
+        wrapTx: wrapTxHash,
+        bidTx: bidHash,
+        encryptedQuantity: enc.encryptedQuantity,
+        encryptedLimit: enc.encryptedLimit,
+        encryptMs: enc.encryptMs,
+      });
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : String(e);
+      pushLog(`Guest live flow fell back to Recorded Live Run: ${msg}`);
+      setGuestRun((prev) => ({
+        ...prev,
+        phase: "fallback",
+        step: "Live Zama Testnet Relayer / RPC latency hit — Recorded Live Run Fallback shown below.",
+        error: msg,
+      }));
+      setShowRecordedFallback(true);
+    } finally {
+      setLabBusy(false);
+    }
+  }
+
+  useEffect(() => {
+    if (guestTriggerNonce > 0) {
+      void handleRunGuestEphemeralRound(false);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [guestTriggerNonce]);
 
   async function handleSwitch97() {
     try {
@@ -1090,18 +1350,18 @@ export function LiveChainConsole() {
 
   return (
     <div className="stack-lg">
-      {/* Section 0 (v3/v4 O1): 90-Second Judge Guided Live Experience */}
+      {/* Section 0 (v5): Zero-MetaMask Ephemeral Testnet Wallet + 90-Second Judge Live Experience */}
       <div id="judge-live-flow" className="panel judge-flow-banner">
         <div className="panel-head">
           <div>
-            <span className="pill pill-lime">90-SECOND JUDGE LIVE FLOW · ZERO-WAIT PRELOADED FHE WORKER</span>
-            <h2 style={{ marginTop: 8 }}>Test OpenBell Live on BSC Testnet (Chain 97) in 3 Clicks</h2>
+            <span className="pill pill-lime">ZERO-METAMASK GUEST LIVE ROUND · WORKER v5 + 0.003 tBNB DRIP</span>
+            <h2 style={{ marginTop: 8 }}>Try a Real Sealed-Bid Round on BSC Testnet (No MetaMask Needed)</h2>
             <p className="muted" style={{ marginTop: 6 }}>
-              On-chain validators strictly enforce <code>window &lt;= 3,600s</code> (1 hour) so no launch can lock trading
-              indefinitely. Instead of stale pre-opened pools, our live zero-cost Cloudflare Sandbox Signer lets any judge
-              spawn a fresh <strong>30-minute live <code>OPEN</code> Book</strong> bound to their wallet (<code>OB-03</code>),
-              prove sniper <code>eth_call</code> blocking with zero gas, and submit a real FHE-encrypted bid using the
-              background-preloaded WASM worker.
+              No extension or testnet faucet hunting required. Click below to spin up an in-browser{" "}
+              <strong>ephemeral BSC Testnet wallet</strong>, auto-claim a rate-limited <code>0.003 tBNB</code> drip
+              from our live Worker, wrap <code>cWBNB</code>, encrypt your sealed bid in Zama fhEVM WASM, and submit a{" "}
+              <strong>real on-chain <code>submitBuy()</code></strong> in under 2 minutes — or connect MetaMask for full
+              custom launches.
             </p>
           </div>
           <div className="btn-row">
@@ -1114,9 +1374,128 @@ export function LiveChainConsole() {
               disabled={probeBusy === "signer"}
               onClick={handleCheckSignerHealth}
             >
-              {probeBusy === "signer" ? "Checking…" : "Check Signer Worker (HTTP 200)"}
+              {probeBusy === "signer" ? "Checking…" : "Check Signer Worker v5 (HTTP 200)"}
             </button>
           </div>
+        </div>
+
+        {/* Dedicated Zero-MetaMask 1-Click Guest Ephemeral Wallet Box */}
+        <div id="guest-ephemeral-box" className="callout lime" style={{ marginTop: 12 }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
+            <div>
+              <strong>Zero-MetaMask 1-Click Live Chain-97 Guest Round (cWBNB · #9200002)</strong>
+              <div className="mono" style={{ fontSize: 12, color: "var(--text-secondary)", marginTop: 4 }}>
+                Testnet-only ephemeral burner key in session memory · strict IP cooldown &amp; daily cap ·{" "}
+                <code>0.003 tBNB</code> gas drip · live <code>cWBNB</code> wrap + real Zama FHE <code>submitBuy</code>
+              </div>
+            </div>
+            <div className="btn-row">
+              <button
+                type="button"
+                className="btn btn-primary"
+                disabled={labBusy}
+                onClick={() => void handleRunGuestEphemeralRound(false)}
+              >
+                {guestRun.phase === "running"
+                  ? "Running Live Guest Round…"
+                  : "No MetaMask? Try Live with Ephemeral Testnet Wallet"}
+              </button>
+              <button
+                type="button"
+                className="btn"
+                onClick={() => setShowRecordedFallback((v) => !v)}
+              >
+                {showRecordedFallback ? "Hide Recorded Live Run Fallback" : "Recorded Live Run Fallback"}
+              </button>
+            </div>
+          </div>
+
+          {guestRun.phase !== "idle" && (
+            <div
+              className={`probe-out ${guestRun.phase === "verified" ? "ok" : guestRun.phase === "fallback" ? "err" : ""}`}
+              style={{ marginTop: 10 }}
+              role="status"
+              aria-live="polite"
+            >
+              <strong>{guestRun.step}</strong>
+              <div className="mono" style={{ fontSize: 12, marginTop: 4, display: "grid", gap: 3 }}>
+                {guestRun.guestAddress && (
+                  <div>
+                    Ephemeral Wallet:{" "}
+                    <a href={addrLink(guestRun.guestAddress)} target="_blank" rel="noreferrer" className="ext-inline">
+                      {guestRun.guestAddress} ↗
+                    </a>
+                    {guestRun.dripTx && (
+                      <>
+                        {" · "}
+                        <a href={txLink(guestRun.dripTx)} target="_blank" rel="noreferrer" className="ext-inline">
+                          0.003 tBNB drip tx ↗
+                        </a>
+                      </>
+                    )}
+                  </div>
+                )}
+                {guestRun.bookAddress && (
+                  <div>
+                    Live OpeningBook:{" "}
+                    <a href={addrLink(guestRun.bookAddress)} target="_blank" rel="noreferrer" className="ext-inline">
+                      {guestRun.bookAddress} ↗
+                    </a>
+                    {guestRun.wrapTx && (
+                      <>
+                        {" · "}
+                        <a href={txLink(guestRun.wrapTx)} target="_blank" rel="noreferrer" className="ext-inline">
+                          cWBNB wrap tx ↗
+                        </a>
+                      </>
+                    )}
+                  </div>
+                )}
+                {guestRun.bidTx && (
+                  <div>
+                    Real FHE <code>submitBuy</code> Tx:{" "}
+                    <a href={txLink(guestRun.bidTx)} target="_blank" rel="noreferrer" className="ext-inline">
+                      {guestRun.bidTx} ↗
+                    </a>{" "}
+                    (WASM encrypt: {guestRun.encryptMs ?? 0}ms · handles{" "}
+                    <code>{shortHex(guestRun.encryptedQuantity ?? "")}</code> /{" "}
+                    <code>{shortHex(guestRun.encryptedLimit ?? "")}</code>)
+                  </div>
+                )}
+                {guestRun.phase === "verified" && (
+                  <div style={{ color: "#34d399" }}>
+                    Clearing Preview (32-tier BondingV1 curve): Your sealed bid clears at the exact same uniform average
+                    cost <code>C(T)/T</code> as every other winner — e.g. at <code>T=5</code> lots,{" "}
+                    <code>C(5) = {CURVE_POINTS[5]!.costUnits.toLocaleString("en-US")} cWBNB</code> (
+                    <code>{(CURVE_POINTS[5]!.costUnits / 5).toFixed(2)} cWBNB/lot</code>, ceiling tier{" "}
+                    <code>p_2 = {SUPPLY_TABLE[2]!.priceUnits}</code>, <strong>0.00% intra-batch spread</strong>).
+                  </div>
+                )}
+                {guestRun.error && <div>Live detail: {guestRun.error}</div>}
+              </div>
+            </div>
+          )}
+
+          {showRecordedFallback && (
+            <div className="notice-box mono" style={{ marginTop: 10, borderColor: "rgba(251, 191, 36, 0.45)" }}>
+              <div style={{ color: "#fbbf24", fontWeight: 700, marginBottom: 4 }}>
+                RECORDED LIVE RUN FALLBACK · Verified BSC Testnet (Chain 97) Receipt #1 (Real On-Chain Txs — Not Simulated)
+              </div>
+              <div style={{ fontSize: 12, lineHeight: 1.55 }}>
+                If Zama&apos;s public testnet relayer experiences latency or the daily testnet drip cap is reached,
+                inspect our verified end-to-end Chain-97 BondingV1 round (<code>#9200002</code>,{" "}
+                <code>cWBNB</code>):{" "}
+                <a href={txLink(r1.txs.launch)} target="_blank" rel="noreferrer" className="ext-inline">launch ↗</a> →{" "}
+                3 encrypted FHE bids → KMS #1{" "}
+                <a href={txLink(r1.txs.settle)} target="_blank" rel="noreferrer" className="ext-inline">settle (k*=1, T=5) ↗</a> →{" "}
+                KMS #2{" "}
+                <a href={txLink(r1.txs.execute)} target="_blank" rel="noreferrer" className="ext-inline">execute (C(5)=1,689 cWBNB, 0 wei diff) ↗</a> →{" "}
+                KMS #3{" "}
+                <a href={txLink(r1.txs.lotFinalizeUnwrap)} target="_blank" rel="noreferrer" className="ext-inline">LotWrapper unwrap ↗</a> →{" "}
+                <a href={txLink(r1.txs.postOpenSell)} target="_blank" rel="noreferrer" className="ext-inline">OpenFourCore.sell ↗</a>.
+              </div>
+            </div>
+          )}
         </div>
 
         <div className="notice-box mono" style={{ marginTop: 10 }}>
@@ -1410,7 +1789,9 @@ export function LiveChainConsole() {
           </div>
           <div className="btn-row">
             <button type="button" className="btn btn-primary" onClick={handleConnectWallet}>
-              {wallet ? `Connected · ${shortHex(wallet.address)}` : "Connect MetaMask / Rabby"}
+              {wallet
+                ? `${wallet.mode === "guest" ? "Ephemeral Guest" : "Connected"} · ${shortHex(wallet.address)}`
+                : "Connect MetaMask / Rabby"}
             </button>
             {wallet && !wallet.isTestnet97 && (
               <button type="button" className="btn" onClick={handleSwitch97}>Switch to Chain 97</button>

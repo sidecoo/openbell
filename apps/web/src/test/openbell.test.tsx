@@ -186,7 +186,7 @@ describe('SealedOpenTradeModule 12-Phase Fail-Closed Gate Matrix', () => {
         }
       }
 
-      // Strict expiry > closeAt + 600s releases every active phase except UNREGISTERED
+      // Strict expiry > closeAt + 1800s releases every active phase except UNREGISTERED
       const expired = evaluateTradeGate({
         phase,
         callerRole: 'EXTERNAL_TRADER',
@@ -278,6 +278,8 @@ describe('Release Hygiene, Parity & Security Invariants', () => {
     expect(previewHtml).not.toContain('className=');
     expect(previewHtml).toContain('class="of-badge"');
     expect(previewHtml).toContain('eth_getCode');
+    expect(previewHtml).toContain('encodePresetTags');
+    expect(previewHtml).toContain('getPresetEncodeSchemas');
     expect(previewHtml).toContain('0x8CBA800d6b19C9e6165839b319d485d4662B9C58');
     expect(previewHtml).toContain('0xEd9f5D7570b8c6d5927AFdd38b57Fbc5d7e8e532');
 
@@ -286,32 +288,38 @@ describe('Release Hygiene, Parity & Security Invariants', () => {
     expect(readme).toContain(POLICY.liveUrl);
     expect(readme).toContain('callbook');
     expect(readme).toContain('MIT');
-    // O3: Judge Rubric Quick Map (30/25/20/15/10) + 2027-01-13 deadline
+    // Judge Rubric Quick Map (30/25/20/15/10) + 2027-01-13 deadline + BSC PBS + $4ZKORE + Side-Channel
     expect(readme).toContain('30%');
     expect(readme).toContain('25%');
     expect(readme).toContain('20%');
     expect(readme).toContain('15%');
     expect(readme).toContain('10%');
     expect(readme).toContain('2027-01-13');
+    expect(readme).toContain('2602.15395');
+    expect(readme).toContain('$4ZKORE');
+    expect(readme).toContain('SideChannelAndScale.t.sol');
     expect(readme).toContain('2609.10246');
     expect(readme).toContain('2610.39458');
     expect(readme).toContain('2606.14939v1');
     expect(readme).toContain('2136141727337722198');
     expect(readme).toContain('8c4Vwzf3Mo0');
 
-    // v4 submit pack sync & CI workflow checks
+    // v5 submit pack sync & CI workflow checks (deployed contractsGitRev unchanged)
     const submitPack = JSON.parse(readRepoFile('docs/openfour-submit-pack.json')) as {
       release?: string;
       contractsGitRev?: string;
       gitRev?: string;
       links?: { xAnnouncement?: string; demoVideo?: string; liveConsole?: string; previewUi?: string };
     };
-    expect(submitPack.release).toBe('v4');
+    expect(submitPack.release).toBe('v5');
     expect(submitPack.gitRev).toBeUndefined();
     expect(submitPack.contractsGitRev).toBe('63e81cefec2c7dc082642a3a2f1e9248736bbba0');
     expect(submitPack.links?.xAnnouncement).toBe('https://x.com/sidecoo_ai/status/2136141727337722198');
     expect(submitPack.links?.demoVideo).toBe('https://youtu.be/8c4Vwzf3Mo0');
     expect(fs.existsSync(path.join(REPO_ROOT, '.github/workflows/ci.yml'))).toBe(true);
+    expect(readRepoFile('docs/OPENFOUR-BOOST-INTEGRATION.md')).toContain('(OpenBell v5)');
+    expect(readRepoFile('workers/sandbox-signer/src/index.ts')).toContain('version: "5.0.0"');
+    expect(readRepoFile('workers/sandbox-signer/src/index.ts')).toContain('/api/guest-drip');
 
     // v4 Threat Model precision checks: Sybil/allowlist composition + commit-reveal comparison (arXiv:2606.14939v1)
     const tm = readRepoFile('THREAT-MODEL.md');
@@ -386,13 +394,18 @@ describe('OpenBell Console UI Rendering & Navigation', () => {
     expect(githubLinks.some((a) => a.getAttribute('href') === POLICY.githubUrl)).toBe(true);
     expect(screen.getByRole('link', { name: /OpenFour Review UI/i })).toHaveAttribute('href', '/preview');
 
-    // Above-the-Fold v4 3-Step Zero-Wallet Judge Experience
+    // Above-the-Fold v5 3-Step Zero-Wallet Judge Experience (ONLY live cWBNB / cBNC4 assets; NO $oOPENAI/$ZEC hero tags)
     const heroStrip = screen.getByRole('region', { name: /3-Step Zero-Wallet Judge Experience/i });
     expect(within(heroStrip).getByText(/ZERO-WALLET 3-STEP JUDGE TOUR/i)).toBeInTheDocument();
     expect(within(heroStrip).getByRole('button', { name: /Verify Sniper Revert/i })).toBeInTheDocument();
     expect(within(heroStrip).getByLabelText(/Select real sniped four\.meme token/i)).toBeInTheDocument();
-    expect(within(heroStrip).getByText(/\$oOPENAI · \$ZEC/i)).toBeInTheDocument();
-    expect(within(heroStrip).getByRole('button', { name: /Launch 90s Live Book/i })).toBeInTheDocument();
+    expect(within(heroStrip).getAllByText(/cWBNB/i).length).toBeGreaterThan(0);
+    expect(within(heroStrip).getAllByText(/cBNC4/i).length).toBeGreaterThan(0);
+    expect(within(heroStrip).queryByText(/\$oOPENAI/i)).toBeNull();
+    expect(within(heroStrip).queryByText(/\$ZEC/i)).toBeNull();
+    expect(
+      within(heroStrip).getByRole('button', { name: /No MetaMask\? Try Live with Ephemeral Testnet Wallet/i }),
+    ).toBeInTheDocument();
 
     // Interactive Step 2 window toggle (N=20 -> N=40) & Step 3 Receipt #1 zero-wallet clearing check
     await user.click(within(heroStrip).getByRole('button', { name: 'N=40' }));
@@ -405,35 +418,44 @@ describe('OpenBell Console UI Rendering & Navigation', () => {
     expect(screen.getByText('65.6%')).toBeInTheDocument();
     expect(screen.getByText('26.36 / 34.46 BNB')).toBeInTheDocument();
 
-    // Tab 1 (default): 90-Second Judge Live Flow & pre-wired Sandbox Signer
-    expect(screen.getByText(/90-SECOND JUDGE LIVE FLOW/i)).toBeInTheDocument();
+    // Tab 1 (default): Zero-MetaMask Guest Live Round + Recorded Live Run Fallback + Sandbox Signer v5
+    expect(screen.getByText(/ZERO-METAMASK GUEST LIVE ROUND/i)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Recorded Live Run Fallback/i })).toBeInTheDocument();
     expect(screen.getByText(/Run Zero-Gas Sniper Block eth_call/i)).toBeInTheDocument();
     expect(screen.getByText(/openbell-sandbox-signer\.sidecoo-b20-guard-worker\.workers\.dev/i)).toBeInTheDocument();
 
-    // Tab 2: 9,367-Token Mainnet Replay (Top-20 interactive + N=0/20/40 + academic citations)
+    // Toggle Recorded Live Run Fallback explicitly
+    await user.click(screen.getByRole('button', { name: /Recorded Live Run Fallback/i }));
+    expect(screen.getByText(/RECORDED LIVE RUN FALLBACK · Verified BSC Testnet/i)).toBeInTheDocument();
+
+    // Tab 2: 9,367-Token Mainnet Replay (Top-20 interactive + N=0/20/40 + Dec 25 $4ZKORE + BSC PBS arXiv:2602.15395)
     await user.click(screen.getByRole('tab', { name: /9,367-Token Mainnet Replay/i }));
     expect(screen.getByText(/Counterfactual Uniform-Price Opening Replay/i)).toBeInTheDocument();
     expect(screen.getByText(/20 Verified Mainnet Tokens/i)).toBeInTheDocument();
-    expect(screen.getByText(/arXiv:2609\.10246/i)).toBeInTheDocument();
-    expect(screen.getByText(/arXiv:2610\.39458/i)).toBeInTheDocument();
+    expect(screen.getAllByText(/arXiv:2602\.15395/i).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/\$4ZKORE/i).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/arXiv:2609\.10246/i).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/arXiv:2610\.39458/i).length).toBeGreaterThan(0);
     await user.click(screen.getByRole('button', { name: 'N = 40' }));
     expect(screen.getAllByText(/34\.46 BNB/i).length).toBeGreaterThanOrEqual(2);
     expect(screen.getByText(/ELIGIBLE COHORT \(N40\)/i)).toBeInTheDocument();
 
-    // Tab 3: Opening Simulator (T=1..79)
+    // Tab 3: Opening Simulator (T=1..79) — confirms 1800s expiry copy (zero stale 600s)
     await user.click(screen.getByRole('tab', { name: /Opening Simulator/i }));
+    expect(screen.getByText(/Simulate expiry > closeAt \+ 1800s/i)).toBeInTheDocument();
+    expect(screen.queryByText(/closeAt \+ 600s/i)).toBeNull();
     await user.click(screen.getByRole('button', { name: /Creator Self-Buy Equalized/i }));
     expect(screen.getByText(/OPEN-CURVE SPREAD ELIMINATED/i)).toBeInTheDocument();
     await user.click(screen.getByRole('tab', { name: /Self-Disclosed Audit Replay/i }));
     expect(screen.getByText(/Self-Disclosed Judge Audit Formula/i)).toBeInTheDocument();
 
-    // Tab 4: OpenFour Presets & Gate (+ Stock Meme $oOPENAI & $ZEC/$U)
+    // Tab 4: OpenFour Presets & Gate (live cWBNB & cBNC4)
     await user.click(screen.getByRole('tab', { name: /OpenFour Presets & Gate/i }));
     expect(screen.getByText(/Open Partner Form Question/i)).toBeInTheDocument();
     expect(screen.getByText(/Live Fail-Closed Phase Gate Tester/i)).toBeInTheDocument();
     expect(screen.getByText(/Why OpenBell disables built-in/i)).toBeInTheDocument();
-    expect(screen.getAllByText(/\$oOPENAI/i).length).toBeGreaterThan(0);
-    expect(screen.getAllByText(/\$ZEC/i).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/cWBNB/i).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/cBNC4/i).length).toBeGreaterThan(0);
 
     // Tab 5: Selective Visibility Matrix
     await user.click(screen.getByRole('tab', { name: /Selective Visibility Matrix/i }));
@@ -442,11 +464,14 @@ describe('OpenBell Console UI Rendering & Navigation', () => {
     expect(within(matrixPanel).getAllByText('NOT VISIBLE').length).toBeGreaterThan(0);
     expect(within(matrixPanel).getAllByText('GRANTED (ACL)').length).toBeGreaterThan(0);
 
-    // Tab 6: Evidence, Fork Proofs & HCU
-    await user.click(screen.getByRole('tab', { name: /Evidence, Fork Proofs & HCU/i }));
-    expect(screen.getByText('45 + 3 Fork')).toBeInTheDocument();
+    // Tab 6: Evidence, Side-Channel & 50-Order Scale
+    await user.click(screen.getByRole('tab', { name: /Evidence, Side-Channel & 50-Order/i }));
+    expect(screen.getByText('47 + 3 Fork')).toBeInTheDocument();
     expect(screen.getByText('10 / 10 KILLED')).toBeInTheDocument();
     expect(screen.getByText('10 / 10 Sourcify')).toBeInTheDocument();
+    expect(screen.getByText(/Gas & Log Side-Channel Indistinguishability/i)).toBeInTheDocument();
+    expect(screen.getByText('50 Orders')).toBeInTheDocument();
+    expect(screen.getByText('6,436,033')).toBeInTheDocument();
     expect(screen.getAllByText('0x8CBA800d6b19C9e6165839b319d485d4662B9C58').length).toBeGreaterThan(0);
     expect(screen.getAllByText('0x19Ed513028A97452dE06bc6B862A31EF59F8Cc1F').length).toBeGreaterThan(0);
     expect(screen.getAllByText('0x413a0C6b9Caa23aC0aF76597A3Fd6aEb438AdF1C').length).toBeGreaterThan(0);

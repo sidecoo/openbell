@@ -400,17 +400,17 @@ export function PresetExplorer() {
         </div>
       </section>
 
-      {/* Four.meme Stock Meme ($oOPENAI) & Multi-Quote ($ZEC / $U) Ecosystem Alignment */}
-      <section className="panel" aria-label="Four.meme Stock Meme and Multi-Quote Ecosystem Fit">
+      {/* Live Chain-97 Assets (cWBNB & cBNC4) & Pure-Immutable Multi-Quote Extensibility */}
+      <section className="panel" aria-label="Live Chain-97 Assets and Multi-Quote Architecture">
         <div className="panel-header">
           <div>
-            <span className="pill pill-emerald">ECOSYSTEM FIT (25%) · STOCK MEME ($oOPENAI) &amp; MULTI-QUOTE ($ZEC / $U)</span>
+            <span className="pill pill-emerald">LIVE ON CHAIN 97: cWBNB (#9200002) &amp; cBNC4 (#9200003)</span>
             <h3 className="panel-title" style={{ marginTop: 6 }}>
-              Preset #9200003 for Four.meme Stock Meme Launches &amp; Multi-Quote Architecture
+              Dual Live OpenFour Presets &amp; Pure-Immutable ERC-7984 Quote Architecture
             </h3>
             <p className="panel-subtitle">
-              Directly aligned with Four.meme&apos;s December Stock Meme push (such as Pre-IPO <code>$oOPENAI</code>{' '}
-              paired with <code>$U</code>) and multi-quote launch support (including Binance-Peg <code>$ZEC</code>).
+              Every asset shown on this console is live and verified on BSC Testnet (Chain 97): <code>cWBNB</code> for
+              standard BondingV1 launches and <code>cBNC4</code> for Stock4 Tax + PancakeSwap Infinity SIH launches.
             </p>
           </div>
         </div>
@@ -418,14 +418,12 @@ export function PresetExplorer() {
         <div className="compare-split">
           <div className="compare-box openbell">
             <div className="stat-label" style={{ color: '#34d399' }}>
-              STOCK MEME LAUNCHES (e.g. $oOPENAI / STOCK4 TAX)
+              LIVE PRESET #9200003 · STOCK4 TAX (cBNC4 + SIH)
             </div>
             <p style={{ fontSize: 13, margin: '8px 0 6px', color: 'var(--text-secondary)' }}>
-              High-attention Pre-IPO stock memes (e.g. <code>$oOPENAI</code>, paired with <code>$U</code>) attract the
-              sharpest fast-wallet sniper bursts at block 0. Preset <code>#9200003</code> (<code>SealedOpenStock4</code>,
-              live on Chain 97 with <code>cBNC4</code> today) is designed for Stock4 launches without breaking
-              Four.meme&apos;s tax or graduation flow (adding a <code>cU</code> wrapper enables <code>$U</code>-quoted
-              pairs):
+              High-attention taxed meme launches attract the sharpest fast-wallet sniper bursts at block 0. Preset{' '}
+              <code>#9200003</code> (<code>SealedOpenStock4</code>, live on Chain 97 with <code>cBNC4</code>) seals
+              the opening without breaking Four.meme&apos;s tax routing or graduation flow:
             </p>
             <ul style={{ margin: 0, paddingLeft: 18, fontSize: 13, color: 'var(--text-secondary)', lineHeight: 1.55 }}>
               <li>
@@ -445,12 +443,12 @@ export function PresetExplorer() {
 
           <div className="compare-box">
             <div className="stat-label" style={{ color: '#a3e635' }}>
-              MULTI-QUOTE EXTENSIBILITY (WBNB · BNC4 · $ZEC · $U)
+              LIVE PRESET #9200002 (cWBNB) &amp; PURE-IMMUTABLE EXTENSIBILITY
             </div>
             <p style={{ fontSize: 13, margin: '8px 0 6px', color: 'var(--text-secondary)' }}>
               Because <code>OpeningBook</code> parameterizes <code>quoteToken</code>, <code>currency</code> (ERC-7984
               wrapper), <code>lotSize</code>, <code>cap</code>, and <code>presetId</code> strictly via constructor{' '}
-              <code>immutable</code>s, extending OpenBell to Four.meme&apos;s new quote assets requires{' '}
+              <code>immutable</code>s, onboarding additional OpenFour quote tokens requires{' '}
               <strong>zero changes to FHE clearing or curve math</strong>:
             </p>
             <ul style={{ margin: 0, paddingLeft: 18, fontSize: 13, color: 'var(--text-secondary)', lineHeight: 1.55 }}>
@@ -459,9 +457,8 @@ export function PresetExplorer() {
                 <code>cBNC4</code> (<code>#9200003</code> Stock4 Tax), 10/10 Sourcify verified.
               </li>
               <li>
-                <strong>Drop-in next profiles (design-ready):</strong> wrap Binance-Peg <code>$ZEC</code> (
-                <code>cZEC</code>) or <code>$U</code> (<code>cU</code>, Stock Meme quote pair) via standard OZ{' '}
-                <code>ERC7984ERC20Wrapper</code> and deploy an additional pure-<code>immutable</code>{' '}
+                <strong>Zero-logic-change quote onboarding:</strong> wrap any ERC-20 quote asset via standard OZ{' '}
+                <code>ERC7984ERC20Wrapper</code> and deploy a matching pure-<code>immutable</code>{' '}
                 <code>OpeningBook</code> profile.
               </li>
             </ul>

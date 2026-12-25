@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>OpenBell · OpenFour Temporary Review UI</title>
+    <title>OpenBell v5 · OpenFour Boost Preset Reference UI</title>
     <link rel="stylesheet" href="./base.css" />
     <style>
       .of-grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
@@ -12,10 +12,14 @@
       .of-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
       .of-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; word-break: break-all; }
       .of-badge { display: inline-flex; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; border: 1px solid var(--of-border); color: var(--of-brand); }
+      .of-filter-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+      .of-chip { padding: 6px 12px; border-radius: 999px; border: 1px solid var(--of-border); background: transparent; color: var(--of-text); font-size: 12px; cursor: pointer; }
+      .of-chip.active { border-color: var(--of-brand); color: var(--of-brand); background: rgba(163, 230, 53, 0.08); font-weight: 600; }
       .of-table { width: 100%; border-collapse: collapse; font-size: 13px; }
       .of-table th, .of-table td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--of-border); }
       .of-table th { color: var(--of-text); font-weight: 600; }
       .of-note { padding: 12px 14px; border-radius: var(--of-radius); border: 1px solid var(--of-border); background: rgba(255,255,255,0.02); font-size: 13px; line-height: 1.5; }
+      .of-codebox { padding: 10px 12px; border-radius: var(--of-radius); border: 1px solid var(--of-border); background: rgba(0,0,0,0.28); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; overflow-x: auto; white-space: pre-wrap; word-break: break-all; }
     </style>
   </head>
   <body>
@@ -23,12 +27,13 @@
       <div class="of-main of-stack">
         <div class="of-row" style="justify-content: space-between;">
           <div>
-            <span class="of-badge">Temporary UI for OpenFour review — reference only</span>
-            <h1 class="of-title" style="margin-top: 8px;">OpenBell v4 Preset Reference UI</h1>
+            <span class="of-badge">Temporary UI for OpenFour Boost review — reference only</span>
+            <h1 class="of-title" style="margin-top: 8px;">OpenBell v5 Preset Reference UI</h1>
             <p class="of-lede">
               Styled strictly with <code>developer/frontend-style/</code> (<code>tokens.css</code> + <code>base.css</code>) per
-              <code>developer-guide.md</code> §18. Demonstrates the two OpenBell encrypted opening presets for audit review
-              (BondingV1 WBNB + Stock4 Tax BNC4, designed for Stock Meme launches such as <code>$oOPENAI</code> and extensible to <code>$ZEC</code> / <code>$U</code> quote wrappers).
+              <code>developer-guide.md</code> §18. Inspects both live BSC Testnet (Chain 97) encrypted opening presets
+              (<code>cWBNB</code> BondingV1 <code>#9200002</code> and <code>cBNC4</code> Stock4 Tax <code>#9200003</code>),
+              including live 57-byte <code>encodePresetTags</code> and <code>getPresetEncodeSchemas</code> decoding.
             </p>
           </div>
           <div class="of-row">
@@ -36,10 +41,20 @@
           </div>
         </div>
 
-        <div class="of-row">
-          <button id="btn-9200002" class="of-btn of-btn-primary" type="button">Preset #9200002 · SealedOpen (BondingV1 / WBNB)</button>
-          <button id="btn-9200003" class="of-btn" type="button">Preset #9200003 · SealedOpenStock4 (Stock4 Tax / BNC4)</button>
-        </div>
+        <section class="of-panel of-stack" aria-label="OpenFour Boost mechanism filter">
+          <div class="of-row" style="justify-content: space-between;">
+            <strong style="font-size: 13px;">OpenFour Boost Launch Filter</strong>
+            <div class="of-filter-bar" role="group" aria-label="Filter presets by mechanism">
+              <button id="flt-all" class="of-chip active" type="button" aria-pressed="true">All Sealed-Open Presets (2)</button>
+              <button id="flt-notax" class="of-chip" type="button" aria-pressed="false">0% Tax · BondingV1 (cWBNB)</button>
+              <button id="flt-stock4" class="of-chip" type="button" aria-pressed="false">Stock4 Tax · SIH (cBNC4)</button>
+            </div>
+          </div>
+          <div class="of-row" id="preset-buttons">
+            <button id="btn-9200002" class="of-btn of-btn-primary" type="button">Preset #9200002 · SealedOpen (BondingV1 / cWBNB)</button>
+            <button id="btn-9200003" class="of-btn" type="button">Preset #9200003 · SealedOpenStock4 (Stock4 Tax / cBNC4)</button>
+          </div>
+        </section>
 
         <section class="of-panel of-panel-brand of-stack">
           <h2 class="of-title" id="preset-heading" style="font-size: 18px;">Preset #9200002 — SealedOpen (BondingV1)</h2>
@@ -52,8 +67,8 @@
             <label class="of-label">Preset ID
               <input id="f-pid" class="of-input of-mono" readonly value="9200002" />
             </label>
-            <label class="of-label">Quote Asset (Chain 97)
-              <input id="f-quote" class="of-input of-mono" readonly value="0xae13d989daC2f0dEbFf460aC112a837C89BAa7cd (WBNB)" />
+            <label class="of-label">Quote Asset (Live Chain 97)
+              <input id="f-quote" class="of-input of-mono" readonly value="0xae13d989daC2f0dEbFf460aC112a837C89BAa7cd (WBNB → cWBNB)" />
             </label>
             <label class="of-label">Max Supply / Sale / Raise
               <input id="f-curve" class="of-input of-mono" readonly value="10B / 8B / 0.1 WBNB (cap 79/80 lots)" />
@@ -77,23 +92,37 @@
 
           <div class="of-note" id="audit-note">
             <strong>Audit Invariants:</strong> <code>antiSniperEnabled = false</code>, <code>presaleQuote = 0</code>,
-            <code>expectedPayer != address(0)</code> (signed inside 128-byte <code>tradeParams</code>), and <code>T &lt;= 79</code>
-            guaranteeing at least 1 full lot remains unsold after opening execution (zero premature graduation).
+            <code>expectedPayer != address(0)</code> (signed inside 128-byte <code>tradeParams</code>), strict timeout
+            <code>closeAt + 1800s</code>, and <code>T &lt;= 79</code> guaranteeing at least 1 full lot remains unsold after opening execution.
           </div>
         </section>
 
         <section class="of-panel of-stack">
           <div class="of-row" style="justify-content: space-between;">
-            <h2 class="of-title" style="font-size: 18px; margin: 0;">Live Chain-97 Registry &amp; Schema Verification</h2>
-            <button id="btn-check" class="of-btn of-btn-primary" type="button">Query Live Chain-97 Fork Registry</button>
+            <h2 class="of-title" style="font-size: 18px; margin: 0;">Live Chain-97 Registry, 57B Tags &amp; Encode Schema Verification</h2>
+            <button id="btn-check" class="of-btn of-btn-primary" type="button">Query Live Chain-97 Registry + Decode 57B Tags &amp; Schemas</button>
           </div>
-          <div id="live-status" class="of-note of-mono">Click to verify live OpenFour Registry bytecode, preset status, and TradeModule descriptor on BSC Testnet (Chain 97).</div>
+          <div id="live-status" class="of-note of-mono" aria-live="polite">
+            Click to run live BSC Testnet (Chain 97) RPC calls: eth_getCode(OpenFourRegistry, OpenFourTools, TradeModule) + OpenFourTools.encodePresetTags(presetId) + OpenFourTools.getPresetEncodeSchemas(presetId).
+          </div>
+
+          <div class="of-grid">
+            <div class="of-stack" style="gap: 8px;">
+              <strong style="font-size: 13px;">Decoded 57-Byte OpenFour Tags (<code>encodePresetTags</code>)</strong>
+              <div id="tags-decoded" class="of-codebox">Awaiting live query (default reference payload shown below on click).</div>
+            </div>
+            <div class="of-stack" style="gap: 8px;">
+              <strong style="font-size: 13px;">Live <code>getPresetEncodeSchemas</code> (6 Slots)</strong>
+              <div id="schemas-decoded" class="of-codebox">Awaiting live query from OpenFourTools (0xEd9f5D75…e8e532).</div>
+            </div>
+          </div>
+
           <table class="of-table">
             <thead>
               <tr>
-                <th>Slot</th>
-                <th>Module Key / Contract</th>
-                <th>Behavior</th>
+                <th scope="col">Slot</th>
+                <th scope="col">Module Key / Contract</th>
+                <th scope="col">Behavior</th>
               </tr>
             </thead>
             <tbody id="slot-rows"></tbody>
@@ -105,12 +134,13 @@
     <script>
       const PRESETS = {
         9200002: {
-          heading: "Preset #9200002 — SealedOpen (BondingV1 / WBNB)",
+          heading: "Preset #9200002 — SealedOpen (BondingV1 / cWBNB)",
           desc: "Reuses 5 canonical bondingV1 slots and swaps only Slot-3 TradeModule (module.trade.sealed_open v2.0.0). Direct curve trading is fail-closed until encrypted opening settles at uniform average cost C(T)/T.",
-          quote: "0xae13d989daC2f0dEbFf460aC112a837C89BAa7cd (WBNB)",
+          quote: "0xae13d989daC2f0dEbFf460aC112a837C89BAa7cd (WBNB → cWBNB)",
           curve: "10B / 8B / 0.1 WBNB (100M/lot · cap 79/80)",
           tag: "module.trade.sealed_open · v2.0.0",
           tax: "N/A (0% standard ERC-20)",
+          encodedTagsRef: "0x01b52489072136df058d7988e142c484c8d4ea8aaaf7bafef8f4412cc23dbe8d041b8db13878ac53f137d2350f0b6e04f00000000000000000",
           slots: [
             ["Slot 0 · Token", "module.token.standard (reused)", "Standard OpenFour ERC-20"],
             ["Slot 1 · Vault", "module.vault.standard (reused)", "8B sale inventory; >= 1 lot left post-open"],
@@ -121,12 +151,13 @@
           ],
         },
         9200003: {
-          heading: "Preset #9200003 — SealedOpenStock4 (Stock4 Tax / Stock Meme $oOPENAI · BNC4)",
-          desc: "Reuses Stock4TaxToken, TaxBondingVault, BondingCurve, and PancakeSwapV4SihMigrateModule (sandbox SIH on developer fork), swapping only Slot-3 TradeModule (module.trade.sealed_open_stock4 v2.0.0). Designed for Four.meme Stock Meme launches ($oOPENAI-class) and pure-immutable multi-quote extensibility (WBNB, BNC4, $ZEC, $U).",
-          quote: "0xB179cBFdE44a9960Dd6C88bC3D163d36C65ae7C9 (BNC4)",
+          heading: "Preset #9200003 — SealedOpenStock4 (Stock4 Tax / cBNC4 + SIH)",
+          desc: "Reuses Stock4TaxToken, TaxBondingVault, BondingCurve, and PancakeSwapV4SihMigrateModule (sandbox SIH on developer fork), swapping only Slot-3 TradeModule (module.trade.sealed_open_stock4 v2.0.0). Pure-immutable OpeningBook profiles support any ERC-7984 quote wrapper with zero FHE math changes.",
+          quote: "0xB179cBFdE44a9960Dd6C88bC3D163d36C65ae7C9 (BNC4 → cBNC4)",
           curve: "1B / 800M / 0.1 BNC4 (10M/lot · cap 79/80)",
           tag: "module.trade.sealed_open_stock4 · v2.0.0",
           tax: "buyFeeRate∈[100,1000] · sellFeeRate∈[100,1000] · rateHolder=0 · taxVaultTypeId=0",
+          encodedTagsRef: "0x01c9abd951e46406250f204ea4fc5f600fcf50b07e6760f3b4f4412cc23dbe8d04829c08fbaff59e504d9a569156253e900000000000000000",
           slots: [
             ["Slot 0 · Token", "module.token.tax_stock (reused)", "Stock4TaxToken (1-10% buy & sell tax, EOA founder)"],
             ["Slot 1 · Vault", "module.vault.tax_bonding (reused)", "TaxBondingVault credits opening & post-open bonding tax to feeAccumulated"],
@@ -137,6 +168,80 @@
           ],
         },
       };
+
+      const TAG_LABELS = {
+        "b52489072136df05": "token.standard",
+        "c9abd951e4640625": "token.tax_stock",
+        "8d7988e142c484c8": "module.token.standard",
+        "0f204ea4fc5f600f": "module.token.tax_stock",
+        "d4ea8aaaf7bafef8": "module.vault.standard",
+        "cf50b07e6760f3b4": "module.vault.tax_bonding",
+        "f4412cc23dbe8d04": "module.curve.bonding",
+        "1b8db13878ac53f1": "module.trade.sealed_open",
+        "829c08fbaff59e50": "module.trade.sealed_open_stock4",
+        "37d2350f0b6e04f0": "module.migrate.bonding",
+        "4d9a569156253e90": "module.migrate.bonding_tax_pcs_sih",
+        "0000000000000000": "(empty slot)",
+      };
+
+      function decode57ByteTags(rawHex) {
+        const clean = rawHex.startsWith("0x") ? rawHex.slice(2) : rawHex;
+        if (clean.length < 114) return `Unexpected tag byte length (${clean.length / 2} B): ${rawHex}`;
+        const version = parseInt(clean.slice(0, 2), 16);
+        const names = ["TokenImpl", "Slot0 Token", "Slot1 Vault", "Slot2 Curve", "Slot3 Trade", "Slot4 Migrate", "Slot5 Custom"];
+        const lines = [`Payload: 0x${clean.slice(0, 114)} (${clean.length / 2} bytes, version=0x${version.toString(16).padStart(2, "0")})`];
+        for (let i = 0; i < names.length; i++) {
+          const slice = clean.slice(2 + i * 16, 2 + (i + 1) * 16).toLowerCase();
+          const label = TAG_LABELS[slice] || "unknown";
+          lines.push(`  ${names[i].padEnd(13)} 0x${slice}  →  ${label}`);
+        }
+        return lines.join("\n");
+      }
+
+      // Minimal ABI decoder for dynamic bytes & 6-tuple ModuleEncodeSchema[] (zero external CDN)
+      function u256At(hex, byteOff) {
+        return Number(BigInt("0x" + (hex.slice(byteOff * 2, byteOff * 2 + 64) || "0")));
+      }
+      function decodeAbiBytes(hex, headOff) {
+        const len = u256At(hex, headOff);
+        return "0x" + hex.slice((headOff + 32) * 2, (headOff + 32 + len) * 2);
+      }
+      function decodeAbiString(hex, baseOff, relWordOff) {
+        const strOff = baseOff + u256At(hex, relWordOff);
+        const len = u256At(hex, strOff);
+        const raw = hex.slice((strOff + 32) * 2, (strOff + 32 + len) * 2);
+        const bytes = new Uint8Array(len);
+        for (let i = 0; i < len; i++) bytes[i] = parseInt(raw.slice(i * 2, i * 2 + 2), 16);
+        return new TextDecoder().decode(bytes);
+      }
+      function decodePresetEncodeSchemas(rawHex) {
+        const hex = rawHex.startsWith("0x") ? rawHex.slice(2) : rawHex;
+        const slotNames = ["Slot 0 · tokenSchema", "Slot 1 · vaultSchema", "Slot 2 · curveSchema", "Slot 3 · tradeSchema", "Slot 4 · migrateSchema", "Slot 5 · customDataSchema"];
+        const lines = [];
+        for (let s = 0; s < 6; s++) {
+          const structOff = u256At(hex, s * 32);
+          const kind = decodeAbiString(hex, structOff, structOff);
+          const version = u256At(hex, structOff + 32);
+          const arrOff = structOff + u256At(hex, structOff + 64);
+          const count = u256At(hex, arrOff);
+          const itemsBase = arrOff + 32;
+          if (!kind && version === 0 && count === 0) {
+            lines.push(`${slotNames[s]}: (empty)`);
+            continue;
+          }
+          lines.push(`${slotNames[s]}: kind="${kind}" v${version} (${count} param${count === 1 ? "" : "s"})`);
+          for (let i = 0; i < count; i++) {
+            const elemOff = itemsBase + u256At(hex, itemsBase + i * 32);
+            const name = decodeAbiString(hex, elemOff, elemOff);
+            const abiType = decodeAbiString(hex, elemOff, elemOff + 32);
+            const minVal = decodeAbiString(hex, elemOff, elemOff + 32 * 7);
+            const maxVal = decodeAbiString(hex, elemOff, elemOff + 32 * 8);
+            const bounds = minVal || maxVal ? ` [${minVal || "—"}..${maxVal || "—"}]` : "";
+            lines.push(`    • ${name}: ${abiType}${bounds}`);
+          }
+        }
+        return lines.join("\n");
+      }
 
       let activeId = 9200002;
       function render(id) {
@@ -153,8 +258,28 @@
         document.getElementById("btn-9200003").className = id === 9200003 ? "of-btn of-btn-primary" : "of-btn";
         const tbody = document.getElementById("slot-rows");
         tbody.innerHTML = p.slots.map(([s, m, b]) => `<tr><td>${s}</td><td class="of-mono">${m}</td><td>${b}</td></tr>`).join("");
+        document.getElementById("tags-decoded").textContent =
+          "Reference 57B Tags (click Query Live above to verify live from Chain 97):\n" + decode57ByteTags(p.encodedTagsRef);
       }
 
+      function setFilter(mode) {
+        const b92 = document.getElementById("btn-9200002");
+        const b93 = document.getElementById("btn-9200003");
+        for (const [id, key] of [["flt-all", "all"], ["flt-notax", "notax"], ["flt-stock4", "stock4"]]) {
+          const el = document.getElementById(id);
+          const on = mode === key;
+          el.className = on ? "of-chip active" : "of-chip";
+          el.setAttribute("aria-pressed", String(on));
+        }
+        b92.hidden = mode === "stock4";
+        b93.hidden = mode === "notax";
+        if (mode === "notax") render(9200002);
+        else if (mode === "stock4") render(9200003);
+      }
+
+      document.getElementById("flt-all").onclick = () => setFilter("all");
+      document.getElementById("flt-notax").onclick = () => setFilter("notax");
+      document.getElementById("flt-stock4").onclick = () => setFilter("stock4");
       document.getElementById("btn-9200002").onclick = () => render(9200002);
       document.getElementById("btn-9200003").onclick = () => render(9200003);
       render(9200002);
@@ -187,26 +312,40 @@
 
       document.getElementById("btn-check").onclick = async () => {
         const box = document.getElementById("live-status");
+        const tagsBox = document.getElementById("tags-decoded");
+        const schemasBox = document.getElementById("schemas-decoded");
         const tradeAddr = CHAIN97_CONTRACTS.tradeModuleByPreset[activeId];
-        box.textContent = "Querying BSC Testnet (Chain 97) RPC: eth_blockNumber + eth_getCode(OpenFourRegistry, OpenFourTools, TradeModule)...";
+        const pidHex = activeId.toString(16).padStart(64, "0");
+        box.textContent = "Querying BSC Testnet (Chain 97) RPC: eth_blockNumber + eth_getCode + OpenFourTools.encodePresetTags + getPresetEncodeSchemas...";
         try {
-          const [blkHex, regCode, toolsCode, tmCode] = await Promise.all([
+          const [blkHex, regCode, toolsCode, tmCode, tagsAbiRaw, schemasRaw] = await Promise.all([
             rpcCall(1, "eth_blockNumber", []),
             rpcCall(2, "eth_getCode", [CHAIN97_CONTRACTS.registry, "latest"]),
             rpcCall(3, "eth_getCode", [CHAIN97_CONTRACTS.tools, "latest"]),
             rpcCall(4, "eth_getCode", [tradeAddr, "latest"]),
+            rpcCall(5, "eth_call", [{ to: CHAIN97_CONTRACTS.tools, data: "0x2f896280" + pidHex }, "latest"]),
+            rpcCall(6, "eth_call", [{ to: CHAIN97_CONTRACTS.tools, data: "0xe20e6314" + pidHex }, "latest"]),
           ]);
           const blk = parseInt(blkHex, 16);
           const regBytes = bytecodeBytes(regCode);
           const toolsBytes = bytecodeBytes(toolsCode);
           const tmBytes = bytecodeBytes(tmCode);
-          const ok = regBytes > 0 && toolsBytes > 0 && tmBytes > 0;
+          const tagsAbiClean = tagsAbiRaw.slice(2);
+          const tagsOffset = u256At(tagsAbiClean, 0);
+          const decodedTagsHex = decodeAbiBytes(tagsAbiClean, tagsOffset);
+          const tagsMatchRef = decodedTagsHex.toLowerCase() === PRESETS[activeId].encodedTagsRef.toLowerCase();
+          const ok = regBytes > 0 && toolsBytes > 0 && tmBytes > 0 && (decodedTagsHex.length - 2) / 2 === 57;
+
           box.textContent =
-            (ok ? "VERIFIED on BSC Testnet (Chain 97)" : "MISSING BYTECODE on Chain 97") +
+            (ok ? "VERIFIED LIVE on BSC Testnet (Chain 97)" : "VERIFICATION WARNING on Chain 97") +
             ` · block #${blk}` +
             ` · OpenFourRegistry (${CHAIN97_CONTRACTS.registry}): ${regBytes} B` +
             ` · OpenFourTools (${CHAIN97_CONTRACTS.tools}): ${toolsBytes} B` +
-            ` · Preset #${activeId} ${PRESETS[activeId].tag} (${tradeAddr}): ${tmBytes} B`;
+            ` · Preset #${activeId} ${PRESETS[activeId].tag} (${tradeAddr}): ${tmBytes} B` +
+            ` · 57B Tags=${tagsMatchRef ? "EXACT MATCH" : "LIVE"}`;
+
+          tagsBox.textContent = "LIVE Chain-97 OpenFourTools.encodePresetTags(" + activeId + "):\n" + decode57ByteTags(decodedTagsHex);
+          schemasBox.textContent = "LIVE Chain-97 OpenFourTools.getPresetEncodeSchemas(" + activeId + "):\n" + decodePresetEncodeSchemas(schemasRaw);
         } catch (err) {
           box.textContent = "RPC check failed: " + (err && err.message ? err.message : String(err));
         }

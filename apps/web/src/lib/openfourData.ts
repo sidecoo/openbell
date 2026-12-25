@@ -193,6 +193,71 @@ export const SUPPLY_TABLE: readonly SupplyTier[] = (() => {
 
 export const FORK_SPOTLIGHT_T = [1, 5, 20, 40, 79] as const;
 
+export interface SideChannelRow {
+  readonly label: string;
+  readonly secretInput: string;
+  readonly evmGas: number;
+  readonly txHcu: number;
+  readonly maxDepth: number;
+  readonly bookLogs: string;
+  readonly currencyLogs: string;
+}
+
+export const SIDE_CHANNEL_BENCHMARK: readonly SideChannelRow[] = [
+  {
+    label: 'Min Low-Tier Bid',
+    secretInput: 'q = 1, L = 0',
+    evmGas: 6_436_033,
+    txHcu: 12_712_152,
+    maxDepth: 1_665_000,
+    bookLogs: '1 log (32 B)',
+    currencyLogs: '1 log (0 B data · 3 topics)',
+  },
+  {
+    label: 'Max Cap Top-Tier Bid',
+    secretInput: 'q = 79, L = 31',
+    evmGas: 6_436_398,
+    txHcu: 12_712_152,
+    maxDepth: 1_665_000,
+    bookLogs: '1 log (32 B)',
+    currencyLogs: '1 log (0 B data · 3 topics)',
+  },
+  {
+    label: 'Mid-Book Bid',
+    secretInput: 'q = 10, L = 15',
+    evmGas: 6_436_846,
+    txHcu: 12_712_152,
+    maxDepth: 1_665_000,
+    bookLogs: '1 log (32 B)',
+    currencyLogs: '1 log (0 B data · 3 topics)',
+  },
+  {
+    label: 'Dummy Zero-Qty Bid',
+    secretInput: 'q = 0, L = 0',
+    evmGas: 6_437_223,
+    txHcu: 12_712_152,
+    maxDepth: 1_665_000,
+    bookLogs: '1 log (32 B)',
+    currencyLogs: '1 log (0 B data · 3 topics)',
+  },
+] as const;
+
+export const SCALE_50_BENCHMARK = {
+  totalOrders: 50,
+  fundedOrders: 48,
+  unfundedGhostBids: 2,
+  clearingTierK: 16,
+  clearedLotsT: 68,
+  avgSubmitGas: 6_442_754,
+  minSubmitGas: 6_351_993,
+  maxSubmitGas: 6_455_299,
+  clear6StepTotalGas: 16_105_641,
+  clearPeakHcu: 14_713_032,
+  clearPeakDepth: 920_000,
+  gasSpreadAcrossExtremeInputs: 1_190,
+  gasSpreadPct: '0.0185%',
+} as const;
+
 export const HCU_PROFILE: readonly HcuRow[] = [
   { operation: 'submitBuy', txHcu: 12_712_152, maxDepth: 1_665_000, status: 'Pass' },
   { operation: 'clearStep · phase 0 (flags)', txHcu: 7_593_056, maxDepth: 592_032, status: 'Pass' },

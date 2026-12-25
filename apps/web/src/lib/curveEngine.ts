@@ -190,7 +190,7 @@ export function simulateOpening(
     fundedCount,
   };
 
-  // Timeout rewrap path: batch cleared & unwrapped ceiling, then expired strictly past closeAt + 600s
+  // Timeout rewrap path: batch cleared & unwrapped ceiling, then expired strictly past closeAt + 1800s
   if (options?.simulateTimeoutRewrap && ok) {
     const ceilingUnits = clearing.volume * SUPPLY_TABLE[clearing.kStar]!.priceUnits;
     const orders: OrderOutcome[] = admitted.map((o) => ({
@@ -500,9 +500,9 @@ export const SIMULATOR_PRESETS: readonly SimulatorPreset[] = [
   {
     id: 'timeout-rewrap',
     name: 'Timeout Rewrap Recovery',
-    badge: 'Expiry > closeAt + 600s',
+    badge: 'Expiry > closeAt + 1800s',
     description:
-      'Auction cleared and unwrapped T * p_{k*} cWBNB into WBNB, then stalled past strict expiry (block.timestamp > closeAt + 600s). Permissionless abort() rewraps 100% of WBNB into cWBNB and unlocks normal curve trading simultaneously.',
+      'Auction cleared and unwrapped T * p_{k*} cWBNB into WBNB, then stalled past strict expiry (block.timestamp > closeAt + 1800s). Permissionless abort() rewraps 100% of WBNB into cWBNB and unlocks normal curve trading simultaneously.',
     simulateTimeoutRewrap: true,
     bids: [
       { id: 1, label: 'Alpha Vault', address: '0x7a2F…91cE', role: 'Fund', quantity: 15, limitTier: 8, balanceUnits: 20_000 },

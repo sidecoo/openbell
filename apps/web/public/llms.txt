@@ -1,21 +1,27 @@
-# OpenBell v4 — Encrypted Opening Call Auction for OpenFour (Four.meme)
+# OpenBell v5 — Encrypted Opening Call Auction for OpenFour (Four.meme)
 
 > BNB Chain Privacy Hackathon — OpenFour Builder Challenge (Deadline: 2027-01-13 · Target Lock: 2027-01-12)
 > Repository: https://github.com/sidecoo/openbell
-> Live Console (Above-the-Fold 3-Step Zero-Wallet Tour + 90-Sec Live Flow): https://openbell.sidecoo.com
-> Official OpenFour Temporary Review UI: https://openbell.sidecoo.com/preview
-> Live Sandbox Signer Worker (30-min live OPEN books): https://openbell-sandbox-signer.sidecoo-b20-guard-worker.workers.dev/health
+> Live Console (Zero-MetaMask Ephemeral Wallet + 3-Step Judge Tour): https://openbell.sidecoo.com
+> Official OpenFour Boost Review UI (live 57B Tags + getPresetEncodeSchemas): https://openbell.sidecoo.com/preview
+> Live Sandbox Signer Worker v5 (30-min live OPEN books + 0.003 tBNB /api/guest-drip): https://openbell-sandbox-signer.sidecoo-b20-guard-worker.workers.dev/health
 > Demo Video: https://youtu.be/8c4Vwzf3Mo0
 > X Thread (@sidecoo_ai): https://x.com/sidecoo_ai/status/2136141727337722198
 
 ## Summary
-OpenBell replaces the block-0 race on Four.meme OpenFour bonding curves with an FHE-encrypted uniform-price opening call auction powered by Zama fhEVM and OpenZeppelin ERC-7984 confidential wrappers (`cWBNB` and `cBNC4`).
+Stop Block-0 snipers on Four.meme — sealed bids, one fair launch price.
+OpenBell replaces the first-come-first-served (FCFS) block-0 race on Four.meme OpenFour bonding curves with an FHE-encrypted uniform-price opening call auction powered by Zama fhEVM and OpenZeppelin ERC-7984 confidential wrappers (`cWBNB` for `#9200002`, `cBNC4` for `#9200003`).
 - Winning auction participants settle at a single uniform average cost `C(T)/T` (0% price spread among auction participants; structural elimination of block-0 ordering profit).
-- Supply is capped at `T <= 79` of 80 lots so opening settlement never triggers premature graduation.
+- Real Dec 25, 2026 OpenFour Mainnet `$4ZKORE` (`PrivacyNote`) case: hiding wallets without replacing the FCFS curve still let 20 bundled dev addresses dump 425.13M tokens (83.36%) for 73.28 ZEC (~128 BNB); on BSC, whitelisted PBS builders (`48Club`/`Blockrazor`) produce `>87%` of blocks (`arXiv:2602.15395`).
+- Supply is capped at `T <= 79` of 80 lots so opening settlement never triggers premature graduation; strict expiry is `closeAt + 1800s`.
 - `SealedOpenTradeModule` and `SealedOpenStock4TradeModule` block direct curve trades fail-closed until `EXECUTED` or `REFUNDING`.
 - `m = 3` funded orders is a minimum execution quorum, not a Sybil-resistant anonymity set.
 
-## Live BSC Testnet (Chain 97) v2 Deployment (10/10 Sourcify Verified)
+## Side-Channel Indistinguishability & 50-Order Scale (`test/SideChannelAndScale.t.sol`)
+- Side-channel (`submitBuy` across `q=1/L=0`, `q=79/L=31`, `q=10/L=15`, `q=0/L=0`): `0` HCU delta (`12,712,152` exact), `0` handle-depth delta (`1,665,000` exact), `0` event-log shape delta (`1` book log 32B + `1` `cWBNB` log), `1,190` gas (`0.0185%`) EVM spread (`6,436,033`–`6,437,223`).
+- 50-order batch (48 funded + 2 ghost bids): cleared `k*=16, T=68` lots in `16,105,641` total 6-step clear gas (peak `14,713,032` HCU / `920,000` depth), avg submit gas `6,442,754`, 50/50 individual claims with `0` book dust and both ghost bids receiving `0` fill/payment.
+
+## Live BSC Testnet (Chain 97) v2 Deployment (10/10 Sourcify Verified — Unchanged in v5)
 Scope: Deployed on our developer-fork OpenFour Core + Registry + sandbox SIH on Chain 97 (official Four.meme Registry listing requires Four.meme governance approval).
 
 - Fork OpenFourCore: `0x9b5f27951CE989deE426aC236f0d8880F7280f12`
@@ -34,13 +40,13 @@ Scope: Deployed on our developer-fork OpenFour Core + Registry + sandbox SIH on 
 - SealedOpenStock4Validator (#9200003): `0x82b618278e33A51a7AD48681f8Fe4Ea96AE45c4f`
 
 ## Presets, Ecosystem Fit & Key Evidence Artifacts
-- BondingV1 Preset: `#9200002` (`openfour/presets/sealedopen.json`)
-- Stock4 Tax Preset (aligned with Four.meme Stock Meme `$oOPENAI` launches; pure-immutable multi-quote extensible to `$ZEC` / `$U`): `#9200003` (`openfour/presets/sealedopen-stock4.json`)
-- Official OpenFour Submit Pack (`contractsGitRev: 63e81ce`): `docs/openfour-submit-pack.json`
-- Full-Repo CI (Foundry 45/45 + Web Typecheck/Vitest/Build): `.github/workflows/ci.yml`
+- BondingV1 Preset (live `cWBNB`): `#9200002` (`openfour/presets/sealedopen.json`)
+- Stock4 Tax Preset (live `cBNC4` + SIH): `#9200003` (`openfour/presets/sealedopen-stock4.json`)
+- Official OpenFour Submit Pack (`contractsGitRev: 63e81ce`, `release: v5`): `docs/openfour-submit-pack.json`
+- Full-Repo CI (Foundry 47/47 + Web Typecheck/Vitest/Build): `.github/workflows/ci.yml`
 - OpenFour Boost Integration Guide: `docs/OPENFOUR-BOOST-INTEGRATION.md`
 - 5 Live Chain-97 v2 Receipts: `docs/live-proofs-chain97.json`
 - 9,367-Token BSC Mainnet Counterfactual Replay (Top-20 multi-window `N=0/3/20/40`): `docs/COUNTERFACTUAL-REPLAY.md` & `docs/counterfactual-replay.json`
-- Cross-Chain & Auction Research: `arXiv:2606.14939v1` (sealed-bid auctions & commit-reveal free-option/last-revealer abort), `arXiv:2602.13480v2` (MELT bundler traces), `arXiv:2609.10246` (ACM CCS, 15M launches), `arXiv:2610.39458` (200k launches), BlockSec / SlowMist Four.meme migration post-mortem
-- Threat Model & Selective Visibility Matrix (incl. multi-wallet Sybil boundary & orthogonal ZK allowlist composition): `THREAT-MODEL.md` & `visibility.json`
+- Research & Incident Evidence: `arXiv:2602.15395` (BSC PBS >87% blocks 48Club/Blockrazor), Dec 25 `$4ZKORE` (`PrivacyNote`) bundling incident, `arXiv:2606.14939v1` (sealed-bid auctions & commit-reveal free-option/last-revealer abort), `arXiv:2602.13480v2` (MELT bundler traces), `arXiv:2609.10246` (ACM CCS, 15M launches), `arXiv:2610.39458` (200k launches), BlockSec / SlowMist Four.meme migration post-mortem
+- Threat Model & Selective Visibility Matrix: `THREAT-MODEL.md` & `visibility.json`
 - 1-Command Judge CLI: `node scripts/openbell-demo.mjs --key <chain97-pk> --signer-url https://openbell-sandbox-signer.sidecoo-b20-guard-worker.workers.dev`

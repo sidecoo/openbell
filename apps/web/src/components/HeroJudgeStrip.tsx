@@ -19,6 +19,7 @@ export type HeroNavTab = "live" | "counterfactual" | "simulator" | "preset" | "v
 interface HeroJudgeStripProps {
   onNavigateTab: (tab: HeroNavTab) => void;
   onJumpToSandbox: () => void;
+  onStartGuestFlow?: () => void;
 }
 
 interface QuickProbeState {
@@ -71,7 +72,7 @@ async function resolvePerLaunchClone(
   return getAddress(`0x${word.slice(24)}`);
 }
 
-export function HeroJudgeStrip({ onNavigateTab, onJumpToSandbox }: HeroJudgeStripProps) {
+export function HeroJudgeStrip({ onNavigateTab, onJumpToSandbox, onStartGuestFlow }: HeroJudgeStripProps) {
   // Step 1: Zero-wallet live Chain-97 sniper-revert eth_call
   const [step1Busy, setStep1Busy] = useState(false);
   const [step1Out, setStep1Out] = useState<QuickProbeState | null>(null);
@@ -174,7 +175,6 @@ export function HeroJudgeStrip({ onNavigateTab, onJumpToSandbox }: HeroJudgeStri
     const exactUnitsMatch = pt.costUnits === r1.chargedQuoteUnits;
     const avgUnits = (r1.chargedQuoteUnits / tLots).toFixed(2);
     const capSafe = tLots <= POLICY.capLots;
-    // Telescoping ceiling sum across Receipt #1's 3 orders (2 + 2 + 1 = 5 lots)
     const fills = [2, 2, 1];
     let pref = 0;
     let sumPay = 0;
@@ -239,9 +239,9 @@ export function HeroJudgeStrip({ onNavigateTab, onJumpToSandbox }: HeroJudgeStri
     setWorkerPing("Checking…");
     try {
       const resp = await fetch(`${CHAIN_97_V2.defaultSandboxSignerUrl}/health`);
-      const data = (await resp.json()) as { ok?: boolean; chainId?: number; defaults?: { window?: number } };
+      const data = (await resp.json()) as { ok?: boolean; version?: string; chainId?: number; defaults?: { window?: number } };
       if (resp.ok && data.ok) {
-        setWorkerPing(`Worker HTTP 200 · Chain ${data.chainId ?? 97} · ${data.defaults?.window ?? 1800}s window`);
+        setWorkerPing(`Worker v${data.version ?? "5.0.0"} · HTTP 200 · Chain ${data.chainId ?? 97}`);
       } else {
         setWorkerPing(`Worker HTTP ${resp.status}`);
       }
@@ -256,13 +256,13 @@ export function HeroJudgeStrip({ onNavigateTab, onJumpToSandbox }: HeroJudgeStri
         <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
           <span className="pill pill-lime">ZERO-WALLET 3-STEP JUDGE TOUR</span>
           <span className="mono" style={{ fontSize: "0.76rem", color: "var(--text-secondary)" }}>
-            No MetaMask required — verify live Chain-97 sniper block, real 9,367-token replay &amp; Receipt #1 math right here
+            No MetaMask or tBNB needed — verify sniper block, replay 9,367 real launches, or run a live FHE bid in browser
           </span>
         </div>
         <div className="btn-row">
-          <span className="pill pill-emerald">10/10 SOURCIFY · 5 LIVE RECEIPTS</span>
+          <span className="pill pill-emerald">LIVE ASSETS: cWBNB · cBNC4</span>
           <button type="button" className="btn btn-compact" onClick={() => void handlePingSandboxWorker()}>
-            {workerPing ?? "Sandbox Signer: Live"}
+            {workerPing ?? "Sandbox Signer v5: Live"}
           </button>
         </div>
       </div>
@@ -299,7 +299,7 @@ export function HeroJudgeStrip({ onNavigateTab, onJumpToSandbox }: HeroJudgeStri
             </a>
           </div>
           {step1Out && (
-            <div className={`probe-out ${step1Out.ok ? "ok" : "err"}`}>
+            <div className={`probe-out ${step1Out.ok ? "ok" : "err"}`} role="status" aria-live="polite">
               <strong>{step1Out.summary}</strong>
               <div className="mono">{step1Out.detail}</div>
             </div>
@@ -310,7 +310,7 @@ export function HeroJudgeStrip({ onNavigateTab, onJumpToSandbox }: HeroJudgeStri
         <article className="hero-step-card">
           <div className="hero-step-top">
             <span className="step-num">STEP 2 · 9,367-TOKEN REAL REPLAY</span>
-            <span className="pill pill-emerald">$oOPENAI · $ZEC</span>
+            <span className="pill pill-emerald">cWBNB · cBNC4</span>
           </div>
           <h2 className="hero-step-title">Four.meme Sniped-Launch Counterfactual</h2>
           <div className="hero-replay-controls">
@@ -365,7 +365,7 @@ export function HeroJudgeStrip({ onNavigateTab, onJumpToSandbox }: HeroJudgeStri
               Explore All Top-20 Launches →
             </button>
             <span className="mono" style={{ fontSize: "0.72rem", color: "var(--text-muted)" }}>
-              Stock4 #9200003 ($oOPENAI / $ZEC / $U)
+              Live on Chain 97: cWBNB (#9200002) &amp; cBNC4 (#9200003)
             </span>
           </div>
         </article>
@@ -373,29 +373,33 @@ export function HeroJudgeStrip({ onNavigateTab, onJumpToSandbox }: HeroJudgeStri
         {/* STEP 3 */}
         <article className={`hero-step-card ${step3Out?.ok ? "done" : ""}`}>
           <div className="hero-step-top">
-            <span className="step-num">STEP 3 · CLEARING &amp; 90S SANDBOX</span>
-            <span className="pill pill-lime">LIVE WORKER</span>
+            <span className="step-num">STEP 3 · ZERO-METAMASK LIVE ROUND</span>
+            <span className="pill pill-lime">0.003 tBNB DRIP</span>
           </div>
-          <h2 className="hero-step-title">Verify Receipt #1 &amp; Launch Live</h2>
+          <h2 className="hero-step-title">Verify Clearing or Try Live FHE Now</h2>
           <p className="hero-step-desc">
-            Recomputes Receipt #1 exact curve clearing (<code>T=5</code>, <code>C(5)=1,689 cWBNB</code>,{" "}
-            <code>0 dust</code>) against Chain 97, or launch a fresh 30-min live <code>OPEN</code> book via our Sandbox Worker.
+            Verify Receipt #1 math (<code>T=5</code>, <code>C(5)=1,689 cWBNB</code>, <code>0 dust</code>) or run a{" "}
+            <strong>real Chain-97 encrypted bid</strong> in browser with an ephemeral testnet wallet + automatic gas drip.
           </p>
           <div className="btn-row">
             <button
               type="button"
               className="btn btn-primary"
+              onClick={onStartGuestFlow ?? onJumpToSandbox}
+            >
+              No MetaMask? Try Live with Ephemeral Testnet Wallet
+            </button>
+            <button
+              type="button"
+              className="btn"
               disabled={step3Busy}
               onClick={() => void handleStep3VerifyReceipt1()}
             >
               {step3Busy ? "Verifying…" : "Verify Receipt #1 Clearing"}
             </button>
-            <button type="button" className="btn" onClick={onJumpToSandbox}>
-              Launch 90s Live Book ↓
-            </button>
           </div>
           {step3Out && (
-            <div className={`probe-out ${step3Out.ok ? "ok" : "err"}`}>
+            <div className={`probe-out ${step3Out.ok ? "ok" : "err"}`} role="status" aria-live="polite">
               <strong>{step3Out.summary}</strong>
               <div className="mono">{step3Out.detail}</div>
             </div>

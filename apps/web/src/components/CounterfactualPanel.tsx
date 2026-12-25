@@ -382,38 +382,41 @@ export function CounterfactualPanel() {
       <div className="panel" aria-label="Cross-Chain Academic and Security Evidence">
         <div className="panel-head">
           <div>
-            <span className="pill pill-emerald">CROSS-CHAIN ACADEMIC &amp; INCIDENT CORROBORATION</span>
+            <span className="pill pill-emerald">BSC PBS, DEC 25 $4ZKORE CASE &amp; ACADEMIC CORROBORATION</span>
             <h3 style={{ marginTop: 8 }}>Why Bonding-Curve Launchpads Structurally Require Sealed Uniform Opening</h3>
           </div>
         </div>
         <div className="step-grid-3" style={{ marginTop: 12 }}>
           <div className="step-card">
-            <div className="step-num">ACM CCS · arXiv:2609.10246</div>
-            <strong>15M-Token Launchpad Manipulation Taxonomy</strong>
+            <div className="step-num">OPENFOUR MAINNET · DEC 25, 2026</div>
+            <strong><code>$4ZKORE</code> (<code>PrivacyNote</code>): Wallet Privacy Alone Cannot Stop Block-0 Bundlers</strong>
             <p className="muted" style={{ fontSize: 13, margin: 0 }}>
-              Szwajcok et al. (2026) track 15,000,000 pump.fun launches and classify low-latency automation and
-              Manipulation-as-a-Service (MMaaS) across creator address obfuscation and coordinated early positioning —
-              corroborating our 72h BSC Mainnet finding of <strong>65.6%</strong> creator tx-0 self-buy on four.meme.
+              On Dec 25, 2026, <code>$4ZKORE</code> launched on OpenFour Mainnet with wallet-hiding{" "}
+              <code>PrivacyNote</code> — yet because the opening curve stayed FCFS, 20 bundled dev addresses still
+              swept the floor and dumped <strong>425.13M tokens (83.36%)</strong> for{" "}
+              <strong>73.28 ZEC (~128 BNB / $60.5k)</strong>. OpenBell removes the FCFS floor arbitrage itself via
+              uniform <code>C(T)/T</code> clearing.
             </p>
           </div>
           <div className="step-card">
-            <div className="step-num">MEASUREMENT · arXiv:2610.39458</div>
-            <strong>Fast-Wallet Teams &amp; Follower Trap (200k Launches)</strong>
+            <div className="step-num">BSC PBS MEV · arXiv:2602.15395</div>
+            <strong>Whitelisted BSC Builders Control &gt;87% of Blocks &amp; &gt;90% of MEV</strong>
             <p className="muted" style={{ fontSize: 13, margin: 0 }}>
-              Gafarov (2026) prospectively measures 200,443 Solana pump.fun mints, documenting how fast-wallet teams
-              monopolize bottom curve tiers and leave later retail with negative expected returns — a cross-chain
-              mechanism parallel to our own 72h BSC Mainnet four.meme measurement (<strong>34.46 BNB</strong> ordering
-              rent in N=40).
+              Wang et al. (2026) measure BSC Proposer–Builder Separation and document that <code>48Club</code> and{" "}
+              <code>Blockrazor</code> produce <strong>&gt;87%</strong> of BSC blocks and capture <strong>&gt;90%</strong>{" "}
+              of MEV. Under private builder orderflow and sub-second blocks, public surcharges cannot stop priority
+              bundling — only encrypted uniform-price batch clearing makes ordering profit zero.
             </p>
           </div>
           <div className="step-card">
-            <div className="step-num">BSC INCIDENT · BLOCKSEC / SLOWMIST (FEB 2025)</div>
-            <strong>Four.meme Migration Boundary &amp; <code>CAP = 79</code></strong>
+            <div className="step-num">CROSS-CHAIN · arXiv:2609.10246 &amp; 2610.39458</div>
+            <strong>15M-Token MMaaS, Fast-Wallet Teams &amp; <code>CAP = 79</code> Safety Bound</strong>
             <p className="muted" style={{ fontSize: 13, margin: 0 }}>
-              BlockSec &amp; SlowMist analyzed the Feb 2025 Four.meme liquidity-migration pool-initialization exploit.
-              Separately, our 24h BSC control check finds classic curve sandwiches are rare (0 strict), while OpenBell
-              enforces <code>Policy.CAP = 79</code> (leaving &gt;= 1 full lot unsold) so opening settlement cannot
-              trigger premature graduation.
+              Szwajcok et al. (ACM CCS, <code>arXiv:2609.10246</code>, 15M launches) and Gafarov (
+              <code>arXiv:2610.39458</code>, 200k launches) corroborate our 72h BSC Mainnet finding (
+              <strong>65.6%</strong> creator tx-0 self-buy; <strong>34.46 BNB</strong> ordering rent in N=40).
+              Separately, following BlockSec/SlowMist&apos;s Feb 2025 Four.meme migration analysis, OpenBell caps
+              opening settlement at <code>Policy.CAP = 79</code> so opening execution never triggers premature graduation.
             </p>
           </div>
         </div>
