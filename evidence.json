@@ -52,15 +52,22 @@
     "kind": "deploy",
     "chain": "bsc-testnet",
     "ref": "script/Deploy.s.sol",
-    "what": "Live BSC Testnet (chain 97) v2 broadcast complete (deployer 0x7C8a3Bdc22B57B1A595adFE49E2B2242584cC97a, 0.00379 tBNB) against developer-owned fork OpenFour Registry (0x8CBA800d6b19C9e6165839b319d485d4662B9C58), Core (0x9b5f27951CE989deE426aC236f0d8880F7280f12) & Sandbox SIH (0xd6A7De21afdB5ce8479329dAa50B45e1cFCF3e5a): 10/10 OpenBell v2 contracts verified on Sourcify (OpeningAuction 0x19Ed...8Cc1F match, OpeningLauncher 0x469e...76b74 match, bondingImpl 0x6657...0f6f4 match, stock4Impl 0x4DC3...2851 match, cWBNB 0x0410...0fCf exact_match, cBNC4 0xA668...3Ff1 exact_match, SealedOpenTradeModule 0x413a...dF1C exact_match, SealedOpenPresetValidator 0x5519...B992 exact_match, SealedOpenStock4TradeModule 0x2Dd7...C0e0 exact_match, SealedOpenStock4Validator 0x82b6...5c4f exact_match); Presets #9200002 & #9200003 active",
+    "what": "Live BSC Testnet (chain 97) v2 broadcast complete (deployer 0x7C8a3Bdc22B57B1A595adFE49E2B2242584cC97a, 0.00379 tBNB) against developer-owned fork OpenFour Registry (0x8CBA800d6b19C9e6165839b319d485d4662B9C58), Core (0x9b5f27951CE989deE426aC236f0d8880F7280f12) & Sandbox SIH (0xd6A7De21afdB5ce8479329dAa50B45e1cFCF3e5a): 10/10 OpenBell v2 contracts verified on Sourcify (6 exact_match + 4 match: OpeningAuction 0x19Ed...8Cc1F match, OpeningLauncher 0x469e...76b74 match, bondingImpl 0x6657...0f6f4 match, stock4Impl 0x4DC3...2851 match, cWBNB 0x0410...0fCf exact_match, cBNC4 0xA668...3Ff1 exact_match, SealedOpenTradeModule 0x413a...dF1C exact_match, SealedOpenPresetValidator 0x5519...B992 exact_match, SealedOpenStock4TradeModule 0x2Dd7...C0e0 exact_match, SealedOpenStock4Validator 0x82b6...5c4f exact_match); Presets #9200002 & #9200003 active",
     "at": "2026-12-19T13:15:00Z"
   },
   {
     "kind": "live-proof",
     "chain": "bsc-testnet",
     "ref": "docs/live-proofs-chain97.json",
-    "what": "5 live BSC Testnet (Chain 97) v2 receipts executed end-to-end with real Zama Testnet fhEVM coprocessor & Relayer v2 (~35-44s 6-handle settle, ~4-6s 1-handle unwrap): R1 BondingV1 full lifecycle (launch -> 3 encrypted bids -> settle -> execute -> single-order claims -> LotWrapper unwrap -> OpenFourCore.sell), R2 sub-quorum (<3 funded) KMS masked refund & curve unlock, R3 pre-open sniper live reverted tx (0x7792f339...), R4 selective disclosure ACL (owner=true, auditor=true, stranger=false) + real EIP-712 userDecrypt by owner & auditor, R5 Stock4 Tax (#9200003, BNC4) encrypted opening -> 3% buy tax -> LotWrapper(10M) unwrap -> 3% sell tax -> sellout graduation into sandbox SIH (MigrateExecuted 0x4d9a569156253e90, poolId 0xbe1a6502...f611)",
-    "at": "2026-12-19T13:41:24Z"
+    "what": "6 live BSC Testnet (Chain 97) v2 receipts executed end-to-end on unmodified contracts with real Zama Testnet fhEVM coprocessor & Relayer v2: R1 BondingV1 full lifecycle, R2 sub-quorum (<3 funded) KMS masked refund & curve unlock, R3 pre-open sniper live reverted tx (0x7792f339...), R4 selective disclosure ACL (owner=true, auditor=true, stranger=false) + real EIP-712 userDecrypt, R5 Stock4 Tax (#9200003, cBNC4) 3% tax + sellout graduation into sandbox SIH (MigrateExecuted 0x4d9a569156253e90), and R6 25-order live FHE scale & on-chain gas/log side-channel proof (book 0x2f02...EBfE: 23 funded + 2 unfunded ghost bids, live gas 5,836,376-5,919,779 / 1.429% spread, 100% identical log shapes, k*=3, T=24 lots, 414.79 cWBNB/lot, 25/25 claims, ghost bids 0/0 verified via EIP-712)",
+    "at": "2026-12-30T08:24:18Z"
+  },
+  {
+    "kind": "live-proof",
+    "chain": "bsc-testnet",
+    "ref": "docs/ab-duel-chain97.json",
+    "what": "Controlled Chain-97 Same-Sniper A/B Duel using identical 4 automated testnet demo wallets & 50-lot demand (20 sniper + 3x10 retail) on developer-fork OpenFourCore: Launch A Standard FCFS (#1778027615722) produced 2.426x max/min entry spread (sniper 395.77 vs retail avg 740.57, +87.1%, 4,137 cWBNB subsidy); Launch B OpenBell (#9200002) reverted direct pre-open sniper buy (0x44d31dfa, tx 0xb74680...) and cleared all 50 lots at k*=7 uniform 602.64 cWBNB/lot (EIP-712 fills 602.65/602.70/602.60/602.60 = 0.00% intra-batch spread; post-open spot Lot 51 = 1,147 cWBNB/lot candidly disclosed)",
+    "at": "2026-12-30T06:58:04Z"
   },
   {
     "kind": "telemetry",
@@ -73,8 +80,8 @@
     "kind": "spec",
     "chain": "bsc-testnet",
     "ref": "docs/openfour-submit-pack.json",
-    "what": "Machine-readable OpenFour submission pack (kind: openfour-submit-pack, release: v4, contractsGitRev: 63e81ce) generated from live Chain-97 OpenFourTools for Presets #9200002 & #9200003 (128-byte v2 schemas, 57-byte tag payloads), updated with v4 URLs (console, /preview, Sandbox Signer, YouTube demo, @sidecoo_ai X thread) and Stock4Validator NatSpec erratum",
-    "at": "2026-12-25T00:00:00Z"
+    "what": "Machine-readable OpenFour submission pack (kind: openfour-submit-pack, release: v6, contractsGitRev: 63e81ce) generated from live Chain-97 OpenFourTools for Presets #9200002 & #9200003 (128-byte v2 schemas, 57-byte tag payloads), updated with v6 URLs (console, /preview/, Sandbox Signer v5.1, YouTube demo, @sidecoo_ai X thread) and Stock4Validator NatSpec erratum",
+    "at": "2026-12-30T08:25:00Z"
   },
   {
     "kind": "benchmark",
@@ -93,8 +100,8 @@
   {
     "kind": "threat-model",
     "ref": "THREAT-MODEL.md",
-    "what": "Full v4 threat model with 9-fact x 8-actor selective visibility matrix aligned cell-for-cell with visibility.json (VISIBLE / GRANTED (ACL) / HIDDEN (FHE) / NOT VISIBLE), multi-wallet/Sybil boundary & orthogonal ZK allowlist composition, FHE vs commit-reveal free-option/last-revealer abort comparison (arXiv:2606.14939v1), OB-03 structural closure, Stock4 invariants, and Slot-5 fallback boundary",
-    "at": "2026-12-25T00:00:00Z"
+    "what": "Full v6 threat model with 9-fact x 8-actor selective visibility matrix aligned cell-for-cell with visibility.json (VISIBLE / GRANTED (ACL) / HIDDEN (FHE) / NOT VISIBLE), multi-wallet/Sybil boundary & orthogonal ZK allowlist composition, FHE vs commit-reveal free-option/last-revealer abort comparison (arXiv:2606.14939v1), explicit REFUNDING fallback & post-open exit-spread disclosures, OB-03 structural closure, Stock4 invariants, and Slot-5 fallback boundary",
+    "at": "2026-12-30T08:25:00Z"
   },
   {
     "kind": "redteam-review",
@@ -113,7 +120,7 @@
     "kind": "test",
     "chain": "browser-static",
     "ref": "apps/web/src/test/openbell.test.tsx",
-    "what": "OpenBell v5 Web Console Vitest suite + TypeScript strict typecheck + Vite production build (incl. /encrypt.worker.js & /preview) + GitHub Actions CI (.github/workflows/ci.yml): meme-readable Hero (cWBNB & cBNC4 live assets only), Zero-MetaMask Ephemeral Testnet Wallet + /api/guest-drip + Recorded Live Run Fallback, Side-Channel & 50-Order benchmark ledger, 1800s timeout alignment, Dec 25 $4ZKORE + arXiv:2602.15395 BSC PBS evidence, /preview 57B tags + getPresetEncodeSchemas live decoder, THREAT-MODEL.md <-> visibility.json parity, submit-pack contractsGitRev verification, evidence.json ref existence, and zero CDN/local path/AI hygiene checks",
-    "at": "2026-12-26T00:00:00Z"
+    "what": "OpenBell v6 Web Console Vitest suite + TypeScript strict typecheck + Vite production build (incl. /encrypt.worker.js & /preview/) + GitHub Actions CI (.github/workflows/ci.yml): 3-tab meme-readable Hero, 3-min Zero-MetaMask Ring-the-Bell loop + Worker v5.1 (/api/guest-cobid, /api/guest-settle, /api/reclaim-bond, /api/bsc-xray), Live Snipe X-Ray & Chain-97 A/B Duel, Receipt #6 25-order live gas/log table, /preview/ Creator Launch Policy Wizard, 10/10 Sourcify (6 exact_match + 4 match) parity, THREAT-MODEL.md <-> visibility.json parity, submit-pack contractsGitRev verification, evidence.json ref existence, and zero CDN/local path/release hygiene checks",
+    "at": "2026-12-30T08:25:00Z"
   }
 ]

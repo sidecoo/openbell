@@ -1,16 +1,16 @@
-# SealedOpen 2.0.0 (OpenBell v4 · Verified Contracts `63e81ce`)
+# SealedOpen 2.0.0 (OpenBell v6 · Frozen Verified Contracts `63e81ce`)
 
 OpenFour developer guide §24 · Four.meme OpenFour Builder Challenge (**deadline `2027-01-13`**, target lock `2027-01-12`) · BSC testnet, chain 97 (plus dual-chain official Core fork verification on Chain 97 & BSC Mainnet Chain 56)
 
 | Submission field | Value |
 | --- | --- |
-| Verified contract source commit | `63e81cefec2c7dc082642a3a2f1e9248736bbba0` (10/10 Sourcify matched; unchanged in v3/v4) |
+| Verified contract source commit | `63e81cefec2c7dc082642a3a2f1e9248736bbba0` (10/10 Sourcify verified: 6 `exact_match` + 4 `match`; unchanged in v3–v6) |
 | Developer-owned fork Registry (Chain 97) | `0x8CBA800d6b19C9e6165839b319d485d4662B9C58` (block `149391057`) |
 | Developer-owned fork Core (Chain 97) | `0x9b5f27951CE989deE426aC236f0d8880F7280f12` (with Sandbox SIH Manager `0xd6A7De21afdB5ce8479329dAa50B45e1cFCF3e5a` & Hook `0xcBcaa06d9C1AbE132cF2972e0B930C40b3B6c83B`) |
 | Preset IDs | `9200002` (`SealedOpen` BondingV1 WBNB) & `9200003` (`SealedOpenStock4` Stock4 Tax BNC4 + Sandbox SIH) on developer Registry |
 | Machine-readable submit pack | [docs/openfour-submit-pack.json](openfour-submit-pack.json) (`kind: "openfour-submit-pack"`, `version: "1"`, generated via live Chain-97 `OpenFourTools`) |
 | Preset definitions | [openfour/presets/sealedopen.json](../openfour/presets/sealedopen.json) & [openfour/presets/sealedopen-stock4.json](../openfour/presets/sealedopen-stock4.json) |
-| Official-style review preview | [apps/openfour-preview/index.html](../apps/openfour-preview/index.html) (served at `/preview`) |
+| Official-style review preview | [apps/openfour-preview/index.html](../apps/openfour-preview/index.html) (served at `/preview/`) |
 | BondingV1 Trade implementation | [SealedOpenTradeModule](../src/SealedOpenTradeModule.sol) · `0x413a0C6b9Caa23aC0aF76597A3Fd6aEb438AdF1C` (Sourcify `exact_match`) |
 | BondingV1 Validator | [SealedOpenPresetValidator](../src/SealedOpenPresetValidator.sol) · `0x5519D6B557FC6CeC588CAbC46B52df63ce17B992` (Sourcify `exact_match`) |
 | Stock4 Trade implementation | [SealedOpenStock4TradeModule](../src/SealedOpenStock4TradeModule.sol) · `0x2Dd7666fd2A1c85a8FAF2B6Cce9118EA9B93C0e0` (Sourcify `exact_match`) |
@@ -18,9 +18,9 @@ OpenFour developer guide §24 · Four.meme OpenFour Builder Challenge (**deadlin
 | OpeningAuction / Launcher | `0x19Ed513028A97452dE06bc6B862A31EF59F8Cc1F` / `0x469e7730A3Ea1d2b36d21dD97c0F8F7307E76b74` (Sourcify `match`) |
 | Dual Pure-Immutable Book Impls | BondingV1 `0x665729ed1b8B7DebEFB6337478ff429Df710f6f4` (`match`) · Stock4 `0x4DC319A3E18F47Bb23DFC589A4877267FB7e2851` (`match`) |
 | Confidential Quote Wrappers | `ConfidentialWBNB` (`cWBNB`) `0x041021fed78108e845321156f9108B1301040fCf` (`exact_match`) · `ConfidentialBNC4` (`cBNC4`) `0xA6687b026604bE5773B2E30568dd50AD87Dc3Ff1` (`exact_match`) |
-| Review status | Live on developer-owned BSC Testnet fork (10/10 Sourcify verified) + 5 live Chain-97 receipts + dual-chain official Core fork verification (Chain 97 `0xd6DA...85Db` & BSC Mainnet Chain 56 `0xebe7...7f3`) + 10/10 strict mutants killed. Independent audit, partner approval and official Registry listing remain outstanding. |
+| Review status | Live on developer-owned BSC Testnet fork (10/10 Sourcify verified: 6 `exact_match` + 4 `match`) + 6 live Chain-97 receipts (incl. 25-order FHE scale & side-channel proof) + Chain-97 A/B Sniper Duel + dual-chain official Core fork verification (Chain 97 `0xd6DA...85Db` & BSC Mainnet Chain 56 `0xebe7...7f3`) + 10/10 strict mutants killed. Independent audit, partner approval and official Registry listing remain outstanding. |
 
-The launch collects encrypted quantity and limit orders during a timed call auction. An isolated book buys the clearing volume from the curve in a single specified-amount purchase. Successful participants share its uniform average cost (0% intra-auction price spread; block-0 ordering profit structurally eliminated). Ordinary curve trading then resumes. A failed launch releases the gate and returns escrow through the book's refund path. Reviewers should confirm whether the official Registry permits a trade slot to read an external auction by `staticcall` (see §Slot-5 Pure-Core Fallback below).
+The launch collects encrypted quantity and limit orders during a timed call auction. An isolated book buys the clearing volume from the curve in a single specified-amount purchase. On a cleared auction (`EXECUTED`), successful participants share its uniform benchmark cost `C(T)/T` (0% intra-batch entry spread, `< 1` quote unit telescoping rounding), eliminating entry-ordering profit inside the batch. Ordinary curve trading then resumes from lot `T + 1`. A failed launch (`REFUNDING`) releases the gate back to normal FCFS trading and returns 100% of escrow through the book's refund path. Reviewers should confirm whether the official Registry permits a trade slot to read an external auction by `staticcall` (see §Slot-5 Pure-Core Fallback below).
 
 ## Composition
 
@@ -81,7 +81,7 @@ Sign the encoded Core request for `OpeningLauncher` as caller and submit one ato
 
 ## Why OpenBell Disables Built-In `antiSniper`
 
-OpenFour's standard `antiSniper` module imposes a decaying fee surcharge on visible sequential buys; a fast bot still sees mempool flow and secures earlier, cheaper points on the bonding curve. OpenBell replaces sequential block-0 competition with a single FHE-encrypted uniform-price batch where every cleared participant receives the exact same average clearing price `C(T)/T` (0% spread among auction participants, structurally eliminating block-0 ordering profit) without distorting post-open trading fees.
+OpenFour's standard `antiSniper` module imposes a decaying fee surcharge on visible sequential buys; a fast bot still sees mempool flow and secures earlier, cheaper points on the bonding curve. OpenBell replaces sequential block-0 competition with a single FHE-encrypted uniform-price batch where every cleared participant receives the exact same uniform benchmark `C(T)/T` (0% intra-batch entry spread on cleared auctions; `< 1` quote unit telescoping rounding) without distorting post-open trading fees.
 
 ## Trading, Fees, Timeout & Migration
 

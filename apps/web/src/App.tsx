@@ -3,6 +3,7 @@ import { CounterfactualPanel } from "./components/CounterfactualPanel";
 import { EvidenceLedger } from "./components/EvidenceLedger";
 import { HeroJudgeStrip, type HeroNavTab } from "./components/HeroJudgeStrip";
 import { LiveChainConsole } from "./components/LiveChainConsole";
+import { LiveSnipeXray } from "./components/LiveSnipeXray";
 import { OpeningSimulator } from "./components/OpeningSimulator";
 import { PresetExplorer } from "./components/PresetExplorer";
 import { VisibilityMatrix } from "./components/VisibilityMatrix";
@@ -10,18 +11,24 @@ import { startBackgroundFhePreload } from "./lib/fheSdk";
 import { BSC_TELEMETRY, formatNumber, POLICY } from "./lib/openfourData";
 
 type ConsoleTab = HeroNavTab;
+type ProofsSubTab = "evidence" | "simulator" | "preset" | "visibility";
 
 const TABS: readonly { id: ConsoleTab; index: string; label: string }[] = [
-  { id: "live", index: "01", label: "Live Chain-97 & Guest FHE" },
-  { id: "counterfactual", index: "02", label: "9,367-Token Mainnet Replay" },
-  { id: "simulator", index: "03", label: "Opening Simulator (T=1..79)" },
-  { id: "preset", index: "04", label: "OpenFour Presets & Gate" },
-  { id: "visibility", index: "05", label: "Selective Visibility Matrix" },
-  { id: "evidence", index: "06", label: "Evidence, Side-Channel & 50-Order" },
+  { id: "live", index: "01", label: "Try Live" },
+  { id: "xray", index: "02", label: "Snipe X-Ray & Duel" },
+  { id: "proofs", index: "03", label: "Proofs & /preview" },
+];
+
+const PROOFS_SUBTABS: readonly { id: ProofsSubTab; label: string }[] = [
+  { id: "evidence", label: "Evidence, 25-Order Receipt #6 & Sourcify" },
+  { id: "simulator", label: "Opening Simulator (T=1..79)" },
+  { id: "preset", label: "OpenFour Presets & Gate" },
+  { id: "visibility", label: "9×8 Selective Visibility Matrix" },
 ];
 
 export function App() {
   const [activeTab, setActiveTab] = useState<ConsoleTab>("live");
+  const [proofsSubTab, setProofsSubTab] = useState<ProofsSubTab>("evidence");
   const [guestTriggerNonce, setGuestTriggerNonce] = useState<number>(0);
 
   const handleJumpToSandbox = () => {
@@ -45,7 +52,8 @@ export function App() {
 
   useEffect(() => {
     if (typeof window === "undefined") return;
-    const ric = (window as unknown as { requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number }).requestIdleCallback;
+    const ric = (window as unknown as { requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number })
+      .requestIdleCallback;
     const cic = (window as unknown as { cancelIdleCallback?: (id: number) => void }).cancelIdleCallback;
     if (typeof ric === "function") {
       const id = ric(() => void startBackgroundFhePreload(), { timeout: 1500 });
@@ -80,25 +88,25 @@ export function App() {
             </div>
             <div>
               <div className="brand-title">
-                <span>OpenBell v5</span>
-                <span className="pill pill-lime">LIVE: cWBNB (#9200002) &amp; cBNC4 (#9200003)</span>
+                <span>OpenBell v6</span>
+                <span className="pill pill-lime">cWBNB (#9200002) · cBNC4 (#9200003)</span>
                 <span className="pill pill-emerald">OPENFOUR · ZAMA FHEVM</span>
               </div>
               <div className="brand-sub">
-                Fair Meme Launch Opening Call Auction · OpenFour Challenge (Deadline 2027-01-13)
+                Encrypted Uniform-Price Opening Auction for Four.meme · Chain-97 Developer Fork
               </div>
             </div>
           </div>
 
           <nav className="header-actions" aria-label="External project links">
             <a className="ext-link" href={POLICY.previewUrl}>
-              OpenFour Review UI (/preview) ↗
+              Creator Policy Wizard (/preview/) ↗
             </a>
             <a className="ext-link" href={POLICY.githubUrl} target="_blank" rel="noreferrer">
               GitHub · sidecoo/openbell ↗
             </a>
             <a className="ext-link" href="/llms.txt" target="_blank" rel="noreferrer">
-              llms.txt ↗
+              Spec (llms.txt) ↗
             </a>
           </nav>
         </div>
@@ -108,39 +116,35 @@ export function App() {
         <div className="container">
           <div className="hero-top">
             <div className="hero-copy">
-              <div className="hero-kicker">BNB Chain Privacy Hackathon · Four.meme Track (Private Moves, Public Memes)</div>
-              <h1>Stop Block-0 Snipers on Four.meme — Sealed Bids, One Fair Launch Price</h1>
+              <div className="hero-kicker">Four.meme · OpenFour Builder Challenge (Private Moves, Public Memes)</div>
+              <h1>Snipers buy first. On OpenBell, first doesn&apos;t matter.</h1>
               <p>
-                Block-0 snipers and dev bundlers scoop the bonding curve floor before humans can click buy — even on
-                wallet-hidden launches like OpenFour&apos;s Dec 25 <code>$4ZKORE</code> (<code>PrivacyNote</code>),
-                where 20 bundled wallets still swept the FCFS curve and dumped 425M tokens. On BSC, whitelisted PBS
-                builders (<code>48Club</code>/<code>Blockrazor</code>) control <strong>&gt;87%</strong> of blocks (
-                <code>arXiv:2602.15395</code>). OpenBell locks direct buys at launch, collects{" "}
-                <strong>Zama FHE sealed bids</strong> in live <code>cWBNB</code> / <code>cBNC4</code>, and fills every
-                winner at <strong>one fair clearing price <code>C(T)/T</code></strong> — zero block-0 edge, 0% sniper spread.
+                Everyone bids sealed. The bell rings. Everyone pays the same opening price <code>C(T)/T</code> on
+                Four.meme. Even when wallets are hidden (like Dec 25 <code>$4ZKORE</code>, where 20 bundled addresses
+                dumped <code>83.36%</code> of bundled supply), a first-come-first-served curve still hands block-0 floor
+                prices to bots. OpenBell locks direct buys until Zama FHE uniform clearing finishes — then resumes
+                normal Four.meme trading &amp; graduation.
               </p>
             </div>
             <div className="hero-status-box">
-              <strong>Live BSC Testnet (97) · 10/10 Sourcify Verified</strong>
-              Live assets: <code>cWBNB</code> (BondingV1 <code>#9200002</code>) &amp; <code>cBNC4</code> (Stock4 Tax{" "}
-              <code>#9200003</code>) on developer-fork OpenFour Core/Registry (<code>0x8CBA…9C58</code>) + zero-MetaMask
-              ephemeral testnet wallet drip + dual-chain official Chain-97/56 fork proofs. Unaudited prototype.
+              <strong>Chain-97 Developer Fork · 10/10 Sourcify Verified</strong>
+              <code>6 exact_match + 4 match</code> (frozen <code>63e81ce</code>) · Live <code>cWBNB</code> (BondingV1{" "}
+              <code>#9200002</code>) &amp; <code>cBNC4</code> (Stock4 Tax <code>#9200003</code> + SIH) · 6 live Chain-97
+              receipts incl. 25-order FHE scale · Dual-chain official Core fork proofs. Unaudited prototype.
             </div>
           </div>
 
-          {/* Above-the-Fold 3-Step Zero-Wallet Judge Experience */}
           <HeroJudgeStrip
             onNavigateTab={setActiveTab}
             onJumpToSandbox={handleJumpToSandbox}
             onStartGuestFlow={handleStartGuestFlow}
           />
 
-          {/* Secondary Explanatory Details (Collapsed by Default so Interactive Console Leads) */}
           <div className="hero-disclosures" aria-label="Privacy boundary and mainnet telemetry details">
             <details className="hero-disclosure">
               <summary className="hero-disclosure-summary">
-                <span className="summary-label">Transparent Privacy Boundary (At a Glance)</span>
-                <span className="pill">Note: m = 3 is a clearing quorum threshold, NOT a Sybil-resistant anonymity set</span>
+                <span className="summary-label">Candid Pricing &amp; Privacy Boundaries</span>
+                <span className="pill">Cleared batch entry spread = 0% · m = 3 quorum (not Sybil-proof) · REFUNDING &amp; exit-spread disclosed</span>
               </summary>
               <div className="hero-disclosure-body">
                 <div className="privacy-boundary-grid">
@@ -154,20 +158,19 @@ export function App() {
                     </ul>
                   </div>
                   <div className="boundary-col public">
-                    <div className="stat-label">INTENTIONALLY PUBLIC ON-CHAIN</div>
+                    <div className="stat-label">ENTRY FAIRNESS &amp; HONEST LIMITS</div>
                     <ul>
-                      <li>Participant wallet addresses, timestamps &amp; total order count</li>
-                      <li>Verified 32-tier supply table <code>N_0..N_31</code> &amp; price grid</li>
-                      <li>Aggregate clearing tuple <code>(ok, k*, T, buyersRationed, A_p, A_lvl)</code></li>
-                      <li>Single aggregate <code>OpenFourCore.buy(T lots)</code> &amp; trade gate phase</li>
+                      <li><strong>Cleared auctions (<code>EXECUTED</code>):</strong> zero intra-batch entry-ordering profit (<code>C(T)/T</code>, &lt; 1 unit ceiling rounding)</li>
+                      <li><strong>Failed auctions (<code>REFUNDING</code>):</strong> 100% escrow returns and standard FCFS curve unlocks (including timeout / <code>OB-02</code>)</li>
+                      <li><strong>Post-open spot spread:</strong> post-open trades resume at marginal spot price (shared equally by all winners at entry)</li>
                     </ul>
                   </div>
                   <div className="boundary-col unwrap">
-                    <div className="stat-label">PLAINTEXT UPON UNWRAP / SELL</div>
+                    <div className="stat-label">PUBLIC METADATA &amp; UNWRAP</div>
                     <ul>
-                      <li>Winning allocations arrive as confidential ERC-7984 <code>LotWrapper</code></li>
-                      <li>Calling <code>LotWrapper.unwrap() → finalizeUnwrap()</code> reveals unwrapped lots via Zama KMS</li>
-                      <li>Post-open <code>OpenFourCore.sell()</code> &amp; <code>cWBNB</code>/<code>cBNC4</code> wraps are public ERC-20 flows</li>
+                      <li>Wallet addresses, timestamps, total order count &amp; aggregate tuple <code>(ok, k*, T, …)</code></li>
+                      <li><code>LotWrapper.unwrap() → finalizeUnwrap()</code> reveals unwrapped lots via Zama KMS</li>
+                      <li>Guest mode wraps a fixed public test amount (<code>0.0012 tBNB</code>) labeled in UI</li>
                     </ul>
                   </div>
                 </div>
@@ -176,20 +179,20 @@ export function App() {
 
             <details className="hero-disclosure">
               <summary className="hero-disclosure-summary">
-                <span className="summary-label">Empirical Grounding · {BSC_TELEMETRY.windowLabel} + Dec 25 $4ZKORE &amp; BSC PBS</span>
-                <span className="pill pill-amber">65.6% creator tx-0 self-buy · &gt;87% BSC PBS builders · 26.36 / 34.46 BNB rent · {formatNumber(BSC_TELEMETRY.tokensObserved)} tokens</span>
+                <span className="summary-label">Mainnet Grounding · 234 / {formatNumber(BSC_TELEMETRY.tokensObserved)} Replay + BSC PBS &amp; $4ZKORE</span>
+                <span className="pill pill-amber">65.6% creator tx-0 self-buy · &gt;87% BSC PBS builders · 26.36 / 34.46 BNB ordering rent</span>
               </summary>
               <div className="hero-disclosure-body">
                 <div className="telemetry-grid" style={{ marginBottom: 0 }}>
                   <div className="stat-card">
                     <div className="stat-label">CREATOR SELF-BUY (TX 0)</div>
                     <div className="stat-value amber">{BSC_TELEMETRY.creatorSelfBuyPct}</div>
-                    <div className="stat-sub">Bought inside creation tx at curve floor</div>
+                    <div className="stat-sub">Across 9,367 BSC Mainnet Four.meme launches</div>
                   </div>
                   <div className="stat-card">
-                    <div className="stat-label">ORDERING RENT (N=20 / N=40)</div>
+                    <div className="stat-label">REPLAY RENT (N=20 / N=40)</div>
                     <div className="stat-value lime">26.36 / 34.46 BNB</div>
-                    <div className="stat-sub">8.04% / 8.73% of opening volume paid above C(T)/T</div>
+                    <div className="stat-sub">234 (N=20) / 303 (N=40) multi-buy eligible tokens</div>
                   </div>
                   <div className="stat-card">
                     <div className="stat-label">BSC PBS BUILDER SHARE</div>
@@ -198,15 +201,13 @@ export function App() {
                   </div>
                   <div className="stat-card">
                     <div className="stat-label">DEC 25 $4ZKORE CASE</div>
-                    <div className="stat-value">20 Bundlers</div>
-                    <div className="stat-sub">425.13M dumped (83.36%) despite wallet privacy</div>
+                    <div className="stat-value">83.36% Bundled</div>
+                    <div className="stat-sub">425.13M dumped (42.51% of 1B total) despite PrivacyNote</div>
                   </div>
                   <div className="stat-card">
-                    <div className="stat-label">P99 WALLETS (FIRST 3 BLOCKS)</div>
-                    <div className="stat-value emerald">
-                      {BSC_TELEMETRY.first3BlocksP99Wallets} vs {formatNumber(BSC_TELEMETRY.batchCapacity)}
-                    </div>
-                    <div className="stat-sub">50-order FHE batch benchmarked · 1,024-order cap</div>
+                    <div className="stat-label">LIVE CHAIN-97 SCALE</div>
+                    <div className="stat-value emerald">25 Live / 50 Local</div>
+                    <div className="stat-sub">Receipt #6 live 25-order + 50-order Foundry (cap 1,024)</div>
                   </div>
                 </div>
               </div>
@@ -221,6 +222,7 @@ export function App() {
             {TABS.map((tab) => (
               <button
                 key={tab.id}
+                id={`tab-${tab.id}`}
                 type="button"
                 role="tab"
                 aria-selected={activeTab === tab.id}
@@ -237,29 +239,79 @@ export function App() {
 
       <main className="main-content">
         <div className="container">
-          {activeTab === "live" && <LiveChainConsole guestTriggerNonce={guestTriggerNonce} />}
-          {activeTab === "counterfactual" && <CounterfactualPanel />}
-          {activeTab === "simulator" && <OpeningSimulator />}
-          {activeTab === "preset" && <PresetExplorer />}
-          {activeTab === "visibility" && <VisibilityMatrix />}
-          {activeTab === "evidence" && <EvidenceLedger />}
+          <div role="tabpanel" aria-labelledby="tab-live" hidden={activeTab !== "live"}>
+            {activeTab === "live" && <LiveChainConsole guestTriggerNonce={guestTriggerNonce} />}
+          </div>
+
+          <div role="tabpanel" aria-labelledby="tab-xray" hidden={activeTab !== "xray"}>
+            {activeTab === "xray" && (
+              <div className="stack-lg">
+                <LiveSnipeXray />
+                <CounterfactualPanel />
+              </div>
+            )}
+          </div>
+
+          <div role="tabpanel" aria-labelledby="tab-proofs" hidden={activeTab !== "proofs"}>
+            {activeTab === "proofs" && (
+              <div className="stack-lg">
+                <section className="panel judge-flow-banner" aria-label="OpenFour Creator Policy Wizard">
+                  <div className="panel-head">
+                    <div>
+                      <span className="pill pill-lime">OPENFOUR CREATOR LAUNCH POLICY WIZARD (/preview/)</span>
+                      <h2 style={{ marginTop: 8 }}>Compare Standard FCFS vs. OpenBell as a Four.meme Creator</h2>
+                      <p className="muted" style={{ marginTop: 6 }}>
+                        Toggle Standard FCFS (<code>#1778027615722</code>) vs. OpenBell BondingV1 (<code>#9200002</code>)
+                        and Stock4 Tax (<code>#9200003</code>), customize window/tax parameters, inspect 128-byte ABI
+                        calldata &amp; R5 SIH graduation, and verify live Chain-97 57B Tags &amp; 6-slot schemas.
+                      </p>
+                    </div>
+                    <a className="btn btn-primary" href={POLICY.previewUrl}>
+                      Launch /preview/ Creator Wizard ↗
+                    </a>
+                  </div>
+                </section>
+
+                <div className="segmented" role="tablist" aria-label="Proofs and Technical Verification Modules">
+                  {PROOFS_SUBTABS.map((sub) => (
+                    <button
+                      key={sub.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={proofsSubTab === sub.id}
+                      className={proofsSubTab === sub.id ? "active" : ""}
+                      onClick={() => setProofsSubTab(sub.id)}
+                    >
+                      {sub.label}
+                    </button>
+                  ))}
+                </div>
+
+                {proofsSubTab === "evidence" && <EvidenceLedger />}
+                {proofsSubTab === "simulator" && <OpeningSimulator />}
+                {proofsSubTab === "preset" && <PresetExplorer />}
+                {proofsSubTab === "visibility" && <VisibilityMatrix />}
+              </div>
+            )}
+          </div>
         </div>
       </main>
 
       <footer className="site-footer">
         <div className="container footer-inner">
           <div>
-            <strong style={{ color: "var(--text-primary)" }}>OpenBell v5</strong> · Encrypted OpenFour Bonding &amp;
-            Stock4 Opening Call Auction · OpenFour Challenge Deadline 2027-01-13 · MIT License (Copyright © 2026 sidecoo)
+            <strong style={{ color: "var(--text-primary)" }}>OpenBell v6</strong> · Snipers buy first. On OpenBell,
+            first doesn&apos;t matter. · MIT License (Copyright © 2026 sidecoo)
             <div style={{ marginTop: 4 }}>
               Built on sibling <code>callbook</code> FHE clearing engine (zero edits) and Zama fhEVM. Live on
-              developer-fork BSC Testnet (Chain 97) Core/Registry/Sandbox SIH (10/10 Sourcify verified;{" "}
-              <code>cWBNB</code> &amp; <code>cBNC4</code>); official Four.meme Registry listing requires independent
-              audit &amp; governance approval.
+              developer-fork BSC Testnet (Chain 97) Core/Registry/Sandbox SIH — 10/10 Sourcify verified (
+              <code>6 exact_match + 4 match</code>, frozen <code>63e81ce</code>; <code>cWBNB</code> &amp;{" "}
+              <code>cBNC4</code>); official Four.meme Registry listing requires independent audit &amp; governance
+              approval.
             </div>
           </div>
           <div className="footer-links">
-            <a href={POLICY.previewUrl}>/preview</a>
+            <a href={POLICY.previewUrl}>/preview/</a>
             <a href={POLICY.githubUrl} target="_blank" rel="noreferrer">
               {POLICY.githubUrl}
             </a>

@@ -70,7 +70,7 @@ export const POLICY = {
   initialCurvePriceWeiPerToken: 3_188_775n,
   githubUrl: 'https://github.com/sidecoo/openbell',
   liveUrl: 'https://openbell.sidecoo.com',
-  previewUrl: '/preview',
+  previewUrl: '/preview/',
   demoVideoUrl: 'https://youtu.be/N7BSEq4qxJk',
 } as const;
 

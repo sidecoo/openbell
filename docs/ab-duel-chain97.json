@@ -1,0 +1,181 @@
+{
+  "schemaVersion": "1.0.0",
+  "generatedAt": "2026-12-30T06:58:04.658Z",
+  "chainId": 97,
+  "network": "BSC Testnet (Chain 97)",
+  "scopeDisclosure": "Controlled BSC Testnet (Chain 97) A/B experiment using automated demo wallets on our developer-fork OpenFourCore (0x9b5f...0f12) and unmodified 10/10 Sourcify-verified OpenBell v2 contracts. Both launches share identical bonding-curve parameters (10B/8B/0.1 WBNB), identical participant addresses, and identical 50-lot demand (20 + 10 + 10 + 10).",
+  "experimentSetup": {
+    "totalDemandLots": 50,
+    "sniperLots": 20,
+    "retailLotsEach": [
+      10,
+      10,
+      10
+    ],
+    "curveParams": {
+      "maxSupply": "10000000000",
+      "saleAmount": "8000000000",
+      "raiseWbnb": "0.1"
+    }
+  },
+  "launchA_standardFcfs": {
+    "presetId": 1778027615722,
+    "token": "0x874b601b94b2b522bdf26bde442c26c069a95555",
+    "createTx": "0xff15cf0bfbd49e211611f8bc40e8095f4db7357932f3f26c713a4cbab87b6a96",
+    "sniperEntryAvgUnitsPerLot": 395.77,
+    "retailAvgUnitsPerLot": 740.57,
+    "lastRetailAvgUnitsPerLot": 960.28,
+    "maxToMinRatio": 2.426,
+    "retailOverSniperPct": 87.1,
+    "sniperOrderingSubsidyUnits": 4137,
+    "totalPaidUnits": 30133,
+    "fills": [
+      {
+        "role": "sniper",
+        "label": "Block-0 Sniper Bot",
+        "address": "0x8be47e77951C8D4970f081b0e01c71Fb4bfD8059",
+        "lots": 20,
+        "paidWei": "7915360501567397",
+        "paidUnits": 7916,
+        "avgUnitsPerLot": 395.77,
+        "txHash": "0x88f88ae490d3ec6b9d9ed570c855325ce7ffae397831d63d1ed93faf6b3d2eba",
+        "blockNumber": 151448127
+      },
+      {
+        "role": "retail1",
+        "label": "Retail Buyer #1",
+        "address": "0xDe8F9B0E42F615d306622C2d6dcEf6A3378B6AB0",
+        "lots": 10,
+        "paidWei": "5491719144450299",
+        "paidUnits": 5492,
+        "avgUnitsPerLot": 549.17,
+        "txHash": "0x45f13eaffc17086b14edbcee94880e9bfd8431fc5fc1256a93cde6ad8c4a0db9",
+        "blockNumber": 151448159
+      },
+      {
+        "role": "retail2",
+        "label": "Retail Buyer #2",
+        "address": "0x29389C508fF5FE18FEBC80C23474353F73671670",
+        "lots": 10,
+        "paidWei": "7121375638535146",
+        "paidUnits": 7122,
+        "avgUnitsPerLot": 712.14,
+        "txHash": "0xa5a5989a7aee9c280772cad82faf29815b672ff77361fcd62017ff86f0bccc8c",
+        "blockNumber": 151448190
+      },
+      {
+        "role": "retail3",
+        "label": "Retail Buyer #3",
+        "address": "0xa1DD4f4DDa84c4CdaAce7c81E4f9B9b0d8287721",
+        "lots": 10,
+        "paidWei": "9602809631914934",
+        "paidUnits": 9603,
+        "avgUnitsPerLot": 960.28,
+        "txHash": "0xf4cdfc5f06aede42ac8768e9b2d161c2e684e3ea0ba486508b6196af9235b97e",
+        "blockNumber": 151448221
+      }
+    ]
+  },
+  "launchB_openBellSealed": {
+    "presetId": 9200002,
+    "token": "0xced2198D5033EE28bC131C9F326B03c3d135f339",
+    "book": "0x7Ed97Bc4387F256dB7Bd1515F58b8a9E36FE41a3",
+    "wrapper": "0x4a37FEF7bB389C2cda3298F4a8968C297043F181",
+    "tradeModuleInstance": "0xe5c42FA3774Ea7798734741323970BbADdEdEB15",
+    "launchTx": "0x69e1a3527748fafc661f93fed9d7aafd2e876de4627ce7ef407bdffbc861ad6c",
+    "sniperBlockedPreOpen": {
+      "evaluateAllowedWithMaxTimestamp": false,
+      "revertSelector": "0x44d31dfa",
+      "revertedCoreBuyTx": "0xb74680a22a155128f122b76ca2b3629ffdbb2ac6ed59cb12f71a3ee1677abf94",
+      "blockNumber": 151448328
+    },
+    "clearedTuple": {
+      "ok": true,
+      "k": 7,
+      "volume": 50,
+      "buyersRationed": false,
+      "priority": 46,
+      "level": 51
+    },
+    "spentWei": "30131264916467778",
+    "chargedUnits": 30132,
+    "uniformBenchmarkUnitsPerLot": 602.64,
+    "postOpenMarginalSpotLot51Units": 1147,
+    "postOpenSpotToUniformRatio": 1.9,
+    "intraBatchSpreadPct": 0,
+    "txs": {
+      "submitBuy": [
+        "0x9f9cfc5be047ae4e207732aecd7958514829727007b7b782e24dd4f260653b11",
+        "0xfe643da7e4751740145f5ffb62503cf3a91721ab77ba2a3073df43a55a459d6b",
+        "0xb17504bb7cad642f6eefb39c5009684a937aa4c893bf22e5953845f37fe76857",
+        "0x30b7abdea0e6be6c01c48a2fb7d8f2aafbf193e21f7464d893e5bcd259832c56"
+      ],
+      "clearSteps": [
+        "0xd10affaf253cf09bb14b60d5a172cacee15e09ae17b5ec15f2a1a757be654d74",
+        "0xa2529e8385de21b4055e0f714e7d20706f83e0bb600c87582dd79685a209f494",
+        "0x88409afbb6252ef8a348df659d02caff21967aefecf8cb8a584106416f5d3f98",
+        "0x081a54188e17c41d96a1d69a72008faf4a59c6e2a1febdcbd4ea533dec4122a9",
+        "0x7e6cfd01d06cba1ff0428419b5f703c85a9c332ecd5bfbeaeed4241573d97444",
+        "0x4246dd9fa38ac218b861698a6136765415065bc49d2d30a35b97ed268873f630"
+      ],
+      "settle": "0xd70fa8ec8f0b190c6c613ec26fd7850acadafb061ea311dd9f077195660ab3a7",
+      "requestUnwrap": "0x08969666a065dfd33e38a2a618857fd5cbca5db75dfe84cf3cd496d9ec5b54f4",
+      "finalizeUnwrap": "0xdab8bb4b5ead907b9595574872f0e249ece3892255b01d449a4522b9e0e45ddc",
+      "execute": "0x00daad1d0dcd6650dd96482bf5cf9264f4a93f6525f95876f6f092713dfd707d",
+      "prepareClaim": [
+        "0x6814c5c655c51534f51449e543814e93b478a34cfae97698303e4b98bab0ffd4",
+        "0xb95bc060630055746f75e8182cf1dd1244efa7c1d08742fc52eab0d22a653de8",
+        "0xe5512ebd82e43af2c2e91d5003585cd392a96a05690e771428297c40467c9ea5",
+        "0xaf0b7b4ac00027b2a0c1805eb0aeb6327ada0584a4b6c3760c553b3e74595516"
+      ],
+      "claim": [
+        "0xa1a1b2e6f5ee942a3f8bebf4615422db69eb8c96cf731406a53c04f536ff04c0",
+        "0xe6be3332450e9269c2fdba8951cf8b6c1d88b1d4d64d29c5bf4ac941f04281cc",
+        "0xef8846e85064c0bfa3902fbe4dc7fa7ec15e65da6c841e14c6a74dd406d46cb0",
+        "0x09533764695ca957284ebf1310e99cc496653a8949d5126c9e35eca5c9becf0c"
+      ]
+    },
+    "fills": [
+      {
+        "role": "sniper",
+        "label": "Block-0 Sniper Bot",
+        "address": "0x8be47e77951C8D4970f081b0e01c71Fb4bfD8059",
+        "lots": 20,
+        "paidUnits": 12053,
+        "avgUnitsPerLot": 602.65,
+        "submitTx": "0x9f9cfc5be047ae4e207732aecd7958514829727007b7b782e24dd4f260653b11",
+        "claimTx": "0xa1a1b2e6f5ee942a3f8bebf4615422db69eb8c96cf731406a53c04f536ff04c0"
+      },
+      {
+        "role": "retail1",
+        "label": "Retail Buyer #1",
+        "address": "0xDe8F9B0E42F615d306622C2d6dcEf6A3378B6AB0",
+        "lots": 10,
+        "paidUnits": 6027,
+        "avgUnitsPerLot": 602.7,
+        "submitTx": "0xfe643da7e4751740145f5ffb62503cf3a91721ab77ba2a3073df43a55a459d6b",
+        "claimTx": "0xe6be3332450e9269c2fdba8951cf8b6c1d88b1d4d64d29c5bf4ac941f04281cc"
+      },
+      {
+        "role": "retail2",
+        "label": "Retail Buyer #2",
+        "address": "0x29389C508fF5FE18FEBC80C23474353F73671670",
+        "lots": 10,
+        "paidUnits": 6026,
+        "avgUnitsPerLot": 602.6,
+        "submitTx": "0xb17504bb7cad642f6eefb39c5009684a937aa4c893bf22e5953845f37fe76857",
+        "claimTx": "0xef8846e85064c0bfa3902fbe4dc7fa7ec15e65da6c841e14c6a74dd406d46cb0"
+      },
+      {
+        "role": "retail3",
+        "label": "Retail Buyer #3",
+        "address": "0xa1DD4f4DDa84c4CdaAce7c81E4f9B9b0d8287721",
+        "lots": 10,
+        "paidUnits": 6026,
+        "avgUnitsPerLot": 602.6,
+        "submitTx": "0x30b7abdea0e6be6c01c48a2fb7d8f2aafbf193e21f7464d893e5bcd259832c56",
+        "claimTx": "0x09533764695ca957284ebf1310e99cc496653a8949d5126c9e35eca5c9becf0c"
+      }
+    ]
+  }
+}

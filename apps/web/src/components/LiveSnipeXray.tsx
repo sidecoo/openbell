@@ -1,0 +1,490 @@
+import { useState } from "react";
+import abDuel from "@repo/docs/ab-duel-chain97.json";
+import { CHAIN_97_V2 } from "../lib/v2Contracts";
+
+interface XrayPricePoint {
+  idx: number;
+  blockOffset: number;
+  fcfsPriceNorm: number;
+  uniformPriceNorm: number;
+  costQuote: number;
+  isCreatorOrBlock0: boolean;
+  buyer: string;
+  txHash: string;
+}
+
+interface XrayResponse {
+  ok: boolean;
+  chainId: number;
+  source: string;
+  queryMs: number;
+  token: {
+    address: string;
+    name: string;
+    symbol: string;
+    quoteSymbol: string;
+    creator: string;
+    venue: string;
+    createBlock: number | null;
+    launchTimestamp: number;
+  };
+  windowBlocks: number;
+  eligibleForCounterfactual: boolean;
+  metrics: {
+    buysInFirst20Blocks: number;
+    devOrBlock0Buys: number;
+    externalLaterBuys: number;
+    totalVolumeQuote: number;
+    orderingRentQuote: number;
+    rentPctOfVolume: number;
+    fcfsMaxToMinRatio: number;
+    extToDevRatio: number;
+    retailOverpaySavedPct: number;
+    openBellIntraBatchSpreadPct: number;
+  };
+  priceSeries: XrayPricePoint[];
+}
+
+const PRESET_XRAY_TOKENS = [
+  {
+    label: "Dec 25 $4ZKORE (OpenFour V12 · ZEC)",
+    address: "0x8f62231967e84fffb7025fda779c4f85b202ffff",
+    note: "Wallet-hidden PrivacyNote launch — FCFS still caused 3.875x spread & 83.36% of bundled supply dumped",
+  },
+  {
+    label: "4.775x Flagship Snipe (Four.meme · BNB)",
+    address: "0xdb08af50f5616c22d7e79a70fe24320b91684444",
+    note: "Creator bought 5 BNB at floor; 20 retail buys paid 3.033x dev avg (3.528 BNB rent)",
+  },
+  {
+    label: "Dec 29 Live Launch 造浪 (Four.meme · BNB)",
+    address: "0xcd28bd4c00de7c60258f62f5f820287f9e42ffff",
+    note: "Recent BSC Mainnet launch — 22 buys in first 20 blocks, 2.71x FCFS price jump",
+  },
+] as const;
+
+function shortHex(h: string) {
+  if (!h || h.length < 14) return h;
+  return `${h.slice(0, 8)}…${h.slice(-6)}`;
+}
+
+function XrayComparisonChart({ series, quoteSymbol }: { series: readonly XrayPricePoint[]; quoteSymbol: string }) {
+  if (series.length < 2) return null;
+  const W = 680;
+  const H = 220;
+  const padL = 48;
+  const padR = 18;
+  const padT = 18;
+  const padB = 34;
+  const plotW = W - padL - padR;
+  const plotH = H - padT - padB;
+
+  const maxY = Math.max(...series.map((p) => p.fcfsPriceNorm), series[0]!.uniformPriceNorm, 1.4) * 1.08;
+  const minY = Math.min(0.92, ...series.map((p) => p.fcfsPriceNorm));
+  const xOf = (i: number) => padL + (i / Math.max(1, series.length - 1)) * plotW;
+  const yOf = (v: number) => padT + plotH - ((v - minY) / Math.max(0.1, maxY - minY)) * plotH;
+
+  const fcfsPath = series.map((p, i) => `${i === 0 ? "M" : "L"}${xOf(i).toFixed(1)},${yOf(p.fcfsPriceNorm).toFixed(1)}`).join(" ");
+  const uniformY = yOf(series[0]!.uniformPriceNorm);
+
+  const ticks = [1, Number(((1 + maxY) / 2).toFixed(2)), Number(maxY.toFixed(2))];
+
+  return (
+    <div className="chart-box" style={{ marginTop: 12 }}>
+      <svg viewBox={`0 0 ${W} ${H}`} className="chart-svg" role="img" aria-label="FCFS entry price climb vs OpenBell uniform clearing price">
+        {ticks.map((t) => {
+          const y = yOf(t);
+          return (
+            <g key={t}>
+              <line x1={padL} y1={y} x2={W - padR} y2={y} stroke="#242e2b" strokeDasharray="3 3" />
+              <text x={padL - 8} y={y + 4} textAnchor="end" fill="#788680" fontSize="10" fontFamily="monospace">
+                {t.toFixed(2)}x
+              </text>
+            </g>
+          );
+        })}
+
+        {/* Red FCFS climbing price curve */}
+        <path d={fcfsPath} fill="none" stroke="#f87171" strokeWidth="2.4" strokeLinejoin="round" />
+
+        {/* Green OpenBell flat uniform clearing benchmark */}
+        <line
+          x1={padL}
+          y1={uniformY}
+          x2={W - padR}
+          y2={uniformY}
+          stroke="#a3e635"
+          strokeWidth="2.4"
+          strokeDasharray="6 4"
+        />
+
+        {/* Points on FCFS curve */}
+        {series.map((p, i) => (
+          <circle
+            key={p.idx}
+            cx={xOf(i)}
+            cy={yOf(p.fcfsPriceNorm)}
+            r={p.isCreatorOrBlock0 ? 4.2 : 3.2}
+            fill={p.isCreatorOrBlock0 ? "#fbbf24" : "#f87171"}
+            stroke="#0e1111"
+            strokeWidth="1"
+          >
+            <title>{`Buy #${p.idx} (+${p.blockOffset} blk): ${p.fcfsPriceNorm.toFixed(3)}x floor (${p.costQuote} ${quoteSymbol})`}</title>
+          </circle>
+        ))}
+
+        {/* X axis label */}
+        <text x={padL + plotW / 2} y={H - 8} textAnchor="middle" fill="#adb8b2" fontSize="10" fontFamily="monospace">
+          Chronological Buy Order inside First 20 BSC Mainnet Blocks (Normalized to First Buy = 1.00x)
+        </text>
+      </svg>
+      <div className="chart-legend">
+        <span>
+          <span className="legend-dot" style={{ background: "#f87171" }} />
+          Actual FCFS Entry Price (Red climbs with tx order)
+        </span>
+        <span>
+          <span className="legend-dot" style={{ background: "#fbbf24" }} />
+          Creator / Block-0 Floor Buy
+        </span>
+        <span>
+          <span className="legend-dot" style={{ background: "#a3e635" }} />
+          OpenBell Uniform Benchmark C(T)/T ({series[0]!.uniformPriceNorm.toFixed(2)}x flat · 0.00% intra-batch spread)
+        </span>
+      </div>
+    </div>
+  );
+}
+
+export function LiveSnipeXray() {
+  const [tokenInput, setTokenInput] = useState<string>(PRESET_XRAY_TOKENS[0].address);
+  const [busy, setBusy] = useState<boolean>(false);
+  const [error, setError] = useState<string>("");
+  const [xray, setXray] = useState<XrayResponse | null>(null);
+  const [copied, setCopied] = useState<boolean>(false);
+
+  async function runXray(addrOverride?: string) {
+    const addr = (addrOverride ?? tokenInput).trim();
+    if (!/^0x[0-9a-fA-F]{40}$/.test(addr)) {
+      setError("Enter a valid 42-character BSC Mainnet 0x token address.");
+      return;
+    }
+    setTokenInput(addr);
+    setBusy(true);
+    setError("");
+    setCopied(false);
+    try {
+      const url = `${CHAIN_97_V2.defaultSandboxSignerUrl}/api/bsc-xray?token=${encodeURIComponent(addr)}`;
+      const resp = await fetch(url);
+      const data = (await resp.json()) as XrayResponse & { error?: string };
+      if (!resp.ok || !data.ok) {
+        throw new Error(data.error || `Live BSC X-Ray returned HTTP ${resp.status}`);
+      }
+      setXray(data);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function handleCopyShareCard() {
+    if (!xray) return;
+    const text = [
+      `OpenBell Live Snipe X-Ray · $${xray.token.symbol} (BSC Mainnet blk ${xray.token.createBlock ?? "?"})`,
+      `• First 20 blocks: ${xray.metrics.buysInFirst20Blocks} FCFS buys (${xray.metrics.totalVolumeQuote} ${xray.token.quoteSymbol})`,
+      `• FCFS entry price jump: ${xray.metrics.fcfsMaxToMinRatio.toFixed(3)}x (ordering rent: ${xray.metrics.orderingRentQuote} ${xray.token.quoteSymbol} = ${xray.metrics.rentPctOfVolume}% of vol)`,
+      `• With OpenBell sealed uniform clearing C(T)/T: 0.00% intra-batch entry spread`,
+      `Verify any Four.meme token live: https://openbell.sidecoo.com`,
+    ].join("\n");
+    void navigator.clipboard?.writeText(text).then(() => {
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 2500);
+    });
+  }
+
+  const la = abDuel.launchA_standardFcfs;
+  const lb = abDuel.launchB_openBellSealed;
+
+  return (
+    <div className="stack-lg">
+      {/* 1. LIVE SNIPE X-RAY: Paste ANY BSC Mainnet Four.meme Token */}
+      <section className="panel judge-flow-banner" aria-label="Live BSC Mainnet Four.meme Snipe X-Ray">
+        <div className="panel-head">
+          <div>
+            <span className="pill pill-lime">LIVE BSC MAINNET (CHAIN 56) · ARBITRARY FOUR.MEME TOKEN X-RAY</span>
+            <h2 style={{ marginTop: 8 }}>Live Snipe X-Ray: Paste Any Four.meme Mainnet Token</h2>
+            <p className="muted" style={{ marginTop: 6 }}>
+              Queries real BSC Mainnet logs across the token&apos;s first 20 blocks and replays the exact historical buys
+              under OpenBell&apos;s uniform clearing benchmark <code>C(T)/T</code>. Historical counterfactual replay on
+              mainnet data (OpenBell contracts themselves run on BSC Testnet Chain 97).
+            </p>
+          </div>
+          <span className="pill pill-emerald">MAINNET DATA · LIVE RPC REPLAY</span>
+        </div>
+
+        <div className="btn-row" style={{ marginTop: 12 }}>
+          {PRESET_XRAY_TOKENS.map((p) => (
+            <button
+              key={p.address}
+              type="button"
+              className={tokenInput.toLowerCase() === p.address.toLowerCase() ? "btn btn-primary" : "btn"}
+              disabled={busy}
+              onClick={() => void runXray(p.address)}
+              title={p.note}
+            >
+              {p.label}
+            </button>
+          ))}
+        </div>
+
+        <form
+          style={{ marginTop: 12, display: "flex", gap: 8, flexWrap: "wrap", alignItems: "flex-start" }}
+          onSubmit={(e) => {
+            e.preventDefault();
+            void runXray();
+          }}
+        >
+          <div style={{ flex: "1 1 320px", minWidth: 0 }}>
+            <label htmlFor="xray-token-input" className="sr-only">
+              BSC Mainnet Four.meme Token Contract Address
+            </label>
+            <input
+              id="xray-token-input"
+              className="text-input mono xray-input"
+              type="text"
+              required
+              pattern="^0x[0-9a-fA-F]{40}$"
+              value={tokenInput}
+              onChange={(e) => setTokenInput(e.target.value)}
+              placeholder="Paste any BSC Mainnet Four.meme token address (0x...)"
+              aria-describedby="xray-input-hint"
+            />
+            <div id="xray-input-hint" className="mono" style={{ fontSize: 11, color: "var(--text-muted)", marginTop: 4 }}>
+              Supports both Four.meme TokenManager2 (V2/V3/V9) and OpenFourCore (V12) launches · 42-char 0x hex address.
+            </div>
+          </div>
+          <button type="submit" className="btn btn-primary" disabled={busy} style={{ padding: "8px 16px" }}>
+            {busy ? "Scanning BSC Mainnet…" : "Run Live Snipe X-Ray"}
+          </button>
+        </form>
+
+        {error && (
+          <div className="probe-out err" role="alert" style={{ marginTop: 10 }}>
+            <strong>X-Ray Lookup Note:</strong> {error}
+          </div>
+        )}
+
+        {xray && (
+          <div style={{ marginTop: 14 }}>
+            <div className="notice-box" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+              <div className="mono" style={{ fontSize: 12 }}>
+                <strong>
+                  {xray.token.name} (${xray.token.symbol})
+                </strong>{" "}
+                ·{" "}
+                <a href={`https://bscscan.com/token/${xray.token.address}`} target="_blank" rel="noreferrer" className="ext-inline">
+                  {shortHex(xray.token.address)} ↗
+                </a>{" "}
+                · {xray.token.venue} · Block{" "}
+                <code>{xray.token.createBlock ? xray.token.createBlock.toLocaleString("en-US") : "—"}</code> · Fetched live in{" "}
+                <strong>{xray.queryMs} ms</strong>
+              </div>
+              <button type="button" className="btn btn-compact" onClick={handleCopyShareCard}>
+                {copied ? "Copied Share Card ✓" : "Copy Shareable X-Ray Card"}
+              </button>
+            </div>
+
+            {!xray.eligibleForCounterfactual ? (
+              <div className="callout amber" style={{ marginTop: 10 }}>
+                Only {xray.metrics.buysInFirst20Blocks} buy occurred in the first 20 blocks — at least 2 buys are needed
+                to measure intra-window ordering spread.
+              </div>
+            ) : (
+              <>
+                <div className="grid-4" style={{ marginTop: 12 }}>
+                  <div className="stat-card">
+                    <div className="stat-label">FCFS MAX / MIN PRICE</div>
+                    <div className="stat-value amber">{xray.metrics.fcfsMaxToMinRatio.toFixed(3)}x</div>
+                    <div className="stat-sub">
+                      {xray.metrics.buysInFirst20Blocks} buys ({xray.metrics.devOrBlock0Buys} dev/blk-0 · {xray.metrics.externalLaterBuys} later)
+                    </div>
+                  </div>
+                  <div className="stat-card">
+                    <div className="stat-label">ORDERING RENT (FIRST 20 BLK)</div>
+                    <div className="stat-value" style={{ color: "#f87171" }}>
+                      {xray.metrics.orderingRentQuote.toFixed(4)} {xray.token.quoteSymbol}
+                    </div>
+                    <div className="stat-sub">
+                      {xray.metrics.rentPctOfVolume.toFixed(2)}% of {xray.metrics.totalVolumeQuote.toFixed(3)} {xray.token.quoteSymbol} vol
+                    </div>
+                  </div>
+                  <div className="stat-card">
+                    <div className="stat-label">LATE BUYER SAVINGS</div>
+                    <div className="stat-value lime">-{xray.metrics.retailOverpaySavedPct.toFixed(1)}%</div>
+                    <div className="stat-sub">Avg entry cost drop under uniform C(T)/T</div>
+                  </div>
+                  <div className="stat-card">
+                    <div className="stat-label">OPENBELL INTRA-BATCH SPREAD</div>
+                    <div className="stat-value emerald">0.00%</div>
+                    <div className="stat-sub">1.000x uniform entry benchmark on cleared batch</div>
+                  </div>
+                </div>
+
+                <XrayComparisonChart series={xray.priceSeries} quoteSymbol={xray.token.quoteSymbol} />
+              </>
+            )}
+          </div>
+        )}
+      </section>
+
+      {/* 2. CONTROLLED CHAIN-97 SAME-SNIPER A/B DUEL */}
+      <section className="panel" aria-label="Chain-97 Same-Sniper A/B Duel">
+        <div className="panel-head">
+          <div>
+            <span className="pill pill-emerald">LIVE · BSC TESTNET (CHAIN 97) CONTROLLED A/B EXPERIMENT</span>
+            <h2 style={{ marginTop: 8 }}>Same Sniper, Same 50-Lot Demand: Standard FCFS vs. OpenBell</h2>
+            <p className="muted" style={{ marginTop: 6 }}>
+              Controlled side-by-side experiment using automated demo wallets on our Chain-97 developer-fork{" "}
+              <code>OpenFourCore</code> (identical 10B / 8B / 0.1 WBNB curve, 20-lot sniper + three 10-lot retail buyers).
+              Reproducible via <code>scripts/live-chain97/run-ab-duel.mjs</code> (archived in{" "}
+              <code>docs/ab-duel-chain97.json</code>).
+            </p>
+          </div>
+          <span className="pill pill-lime">
+            {la.maxToMinRatio.toFixed(2)}x FCFS SPREAD → 1.00x OPENBELL
+          </span>
+        </div>
+
+        <div className="compare-split" style={{ marginTop: 14 }}>
+          <div className="compare-box fcfs">
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+              <span className="stat-label" style={{ color: "#fbbf24", marginBottom: 0 }}>
+                LAUNCH A · STANDARD FCFS (#{la.presetId})
+              </span>
+              <a
+                href={`${CHAIN_97_V2.explorerUrl}/tx/${la.createTx}`}
+                target="_blank"
+                rel="noreferrer"
+                className="ext-inline mono"
+                style={{ fontSize: 12 }}
+              >
+                createTx ↗
+              </a>
+            </div>
+            <div className="mono" style={{ display: "grid", gap: 6, marginTop: 10, fontSize: 13 }}>
+              <div>
+                Sniper Entry (20 lots): <strong style={{ color: "#fbbf24" }}>{la.sniperEntryAvgUnitsPerLot} cWBNB/lot</strong>
+              </div>
+              <div>
+                Retail Avg (30 lots): <strong style={{ color: "#f87171" }}>{la.retailAvgUnitsPerLot} cWBNB/lot</strong> (+
+                {la.retailOverSniperPct}% vs sniper)
+              </div>
+              <div>
+                Last Retail Entry (lots 41–50):{" "}
+                <strong style={{ color: "#f87171" }}>{la.lastRetailAvgUnitsPerLot} cWBNB/lot</strong> ({la.maxToMinRatio}x sniper floor)
+              </div>
+              <div>
+                Sniper Ordering Subsidy Taken:{" "}
+                <strong style={{ color: "#f87171" }}>{la.sniperOrderingSubsidyUnits.toLocaleString("en-US")} cWBNB</strong>
+              </div>
+            </div>
+          </div>
+
+          <div className="compare-box openbell">
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+              <span className="stat-label" style={{ color: "#34d399", marginBottom: 0 }}>
+                LAUNCH B · OPENBELL SEALED (#{lb.presetId})
+              </span>
+              <a
+                href={`${CHAIN_97_V2.explorerUrl}/tx/${lb.launchTx}`}
+                target="_blank"
+                rel="noreferrer"
+                className="ext-inline mono"
+                style={{ fontSize: 12 }}
+              >
+                launchTx ↗
+              </a>
+            </div>
+            <div className="mono" style={{ display: "grid", gap: 6, marginTop: 10, fontSize: 13 }}>
+              <div>
+                Sniper Direct Pre-Open Buy:{" "}
+                <strong style={{ color: "#34d399" }}>REVERTED ({lb.sniperBlockedPreOpen.revertSelector})</strong>{" "}
+                <a
+                  href={`${CHAIN_97_V2.explorerUrl}/tx/${lb.sniperBlockedPreOpen.revertedCoreBuyTx}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="ext-inline"
+                >
+                  revert tx ↗
+                </a>
+              </div>
+              <div>
+                Uniform Clearing Benchmark (T={lb.clearedTuple.volume} lots):{" "}
+                <strong style={{ color: "#a3e635" }}>{lb.uniformBenchmarkUnitsPerLot} cWBNB/lot</strong> (k*={lb.clearedTuple.k})
+              </div>
+              <div>
+                Sniper vs. Retail Entry Price: <strong style={{ color: "#34d399" }}>IDENTICAL (0.00% spread)</strong>
+              </div>
+              <div>
+                Post-Open Spot (Lot 51, candid boundary):{" "}
+                <strong>{lb.postOpenMarginalSpotLot51Units} cWBNB/lot</strong> ({lb.postOpenSpotToUniformRatio}x benchmark — shared equally by all winners)
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div className="table-wrap" style={{ marginTop: 14 }} tabIndex={0} role="region" aria-label="Chain-97 A/B Duel per-wallet fills">
+          <table>
+            <thead>
+              <tr>
+                <th>Participant (Same Demo Wallets)</th>
+                <th className="num">Lots</th>
+                <th className="num">Launch A · FCFS Price</th>
+                <th>Launch A Tx</th>
+                <th className="num">Launch B · OpenBell (EIP-712)</th>
+                <th>Launch B Tx</th>
+              </tr>
+            </thead>
+            <tbody>
+              {la.fills.map((fa, idx) => {
+                const fb = lb.fills[idx];
+                return (
+                  <tr key={fa.role}>
+                    <td>
+                      <strong>{fa.label}</strong>{" "}
+                      <span className="mono" style={{ fontSize: 11, color: "var(--text-muted)" }}>
+                        {shortHex(fa.address)}
+                      </span>
+                    </td>
+                    <td className="num">{fa.lots}</td>
+                    <td className="num" style={{ color: idx === 0 ? "#fbbf24" : "#f87171" }}>
+                      {fa.avgUnitsPerLot.toFixed(2)} cWBNB/lot
+                    </td>
+                    <td className="mono" style={{ fontSize: 12 }}>
+                      <a href={`${CHAIN_97_V2.explorerUrl}/tx/${fa.txHash}`} target="_blank" rel="noreferrer" className="ext-inline">
+                        {shortHex(fa.txHash)} ↗
+                      </a>
+                    </td>
+                    <td className="num" style={{ color: "#a3e635", fontWeight: 700 }}>
+                      {fb ? `${fb.avgUnitsPerLot.toFixed(2)} cWBNB/lot` : "—"}
+                    </td>
+                    <td className="mono" style={{ fontSize: 12 }}>
+                      {fb ? (
+                        <a href={`${CHAIN_97_V2.explorerUrl}/tx/${fb.claimTx}`} target="_blank" rel="noreferrer" className="ext-inline">
+                          {shortHex(fb.claimTx)} ↗
+                        </a>
+                      ) : (
+                        "—"
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  );
+}

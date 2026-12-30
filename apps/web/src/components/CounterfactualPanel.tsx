@@ -101,17 +101,16 @@ export function CounterfactualPanel() {
       <div className="panel">
         <div className="panel-head">
           <div>
-            <span className="pill pill-lime">72H BSC MAINNET EMPIRICAL REPLAY · 9,367 TOKENS · TOP-20 INTERACTIVE</span>
+            <span className="pill pill-lime">72H BSC MAINNET SCAN (9,367 TOKENS) · 234 ELIGIBLE IN N=20 REPLAY · TOP-20</span>
             <h2 style={{ marginTop: 8 }}>Counterfactual Uniform-Price Opening Replay</h2>
             <p className="muted" style={{ marginTop: 6 }}>
-              Observed <strong>{replayData.datasetWindow.totalFourMemeTokens.toLocaleString()}</strong> real four.meme
-              launches and replayed all{" "}
-              <strong>{replayData.datasetWindow.bnbQuotedTokens.toLocaleString()}</strong> BNB-quoted launches (blocks{" "}
+              Scanned <strong>{replayData.datasetWindow.totalFourMemeTokens.toLocaleString()}</strong> real four.meme
+              launches (<strong>{replayData.datasetWindow.bnbQuotedTokens.toLocaleString()}</strong> BNB-quoted, blocks{" "}
               <code>
                 {replayData.datasetWindow.startBlock.toLocaleString()}–{replayData.datasetWindow.endBlock.toLocaleString()}
               </code>
-              ). Switch <code>N = 0 / 3 / 20 / 40</code> or click any of the Top-20 real sniped launches below to inspect
-              exact historical ordering rent above uniform <code>C(T)/T</code>.
+              ); <strong>101</strong> (N=0) / <strong>234</strong> (N=20) / <strong>303</strong> (N=40) multi-buy
+              launches met counterfactual eligibility. Switch windows or click any Top-20 launch below.
             </p>
           </div>
           <div className="btn-row" role="group" aria-label="Opening window selector">
@@ -159,10 +158,10 @@ export function CounterfactualPanel() {
         </div>
 
         <div className="notice-box" style={{ marginTop: 14 }}>
-          <strong>Exact Framing:</strong> Under OpenBell, the price spread among winning auction participants is{" "}
-          <strong>0%</strong> (everyone settles at uniform <code>C(T)/T</code>) and{" "}
-          <strong>block-0 ordering profit structurally disappears</strong>. Post-open public buyers continue along the
-          standard OpenFour bonding curve from lot <code>T + 1</code>.
+          <strong>Exact Framing:</strong> On cleared auctions (<code>EXECUTED</code>), the entry price spread among
+          winning auction participants is <strong>0%</strong> (everyone settles at uniform benchmark{" "}
+          <code>C(T)/T</code>, within &lt; 1 quote unit ceiling rounding), eliminating intra-batch entry-ordering
+          profit. Post-open public buyers continue along the standard OpenFour bonding curve from lot <code>T + 1</code>.
         </div>
       </div>
 
@@ -393,9 +392,9 @@ export function CounterfactualPanel() {
             <p className="muted" style={{ fontSize: 13, margin: 0 }}>
               On Dec 25, 2026, <code>$4ZKORE</code> launched on OpenFour Mainnet with wallet-hiding{" "}
               <code>PrivacyNote</code> — yet because the opening curve stayed FCFS, 20 bundled dev addresses still
-              swept the floor and dumped <strong>425.13M tokens (83.36%)</strong> for{" "}
-              <strong>73.28 ZEC (~128 BNB / $60.5k)</strong>. OpenBell removes the FCFS floor arbitrage itself via
-              uniform <code>C(T)/T</code> clearing.
+              swept the floor and dumped <strong>425.13M tokens (83.36% of bundled supply / 42.51% of 1B total)</strong>{" "}
+              for <strong>73.28 ZEC (~128 BNB / $60.5k)</strong>. OpenBell removes FCFS entry-price arbitrage via uniform{" "}
+              <code>C(T)/T</code> clearing.
             </p>
           </div>
           <div className="step-card">

@@ -282,15 +282,27 @@ describe('Release Hygiene, Parity & Security Invariants', () => {
     expect(previewHtml).toContain('eth_getCode');
     expect(previewHtml).toContain('encodePresetTags');
     expect(previewHtml).toContain('getPresetEncodeSchemas');
+    expect(previewHtml).toContain('1778027615722');
     expect(previewHtml).toContain('0x8CBA800d6b19C9e6165839b319d485d4662B9C58');
     expect(previewHtml).toContain('0xEd9f5D7570b8c6d5927AFdd38b57Fbc5d7e8e532');
+
+    // OG social card meta tags & image asset
+    const indexHtml = readRepoFile('apps/web/index.html');
+    expect(indexHtml).toContain('og:image');
+    expect(indexHtml).toContain('twitter:card');
+    expect(fs.existsSync(path.join(REPO_ROOT, 'apps/web/public/og-card.png'))).toBe(true);
 
     const readme = readRepoFile('README.md');
     expect(readme).toContain(POLICY.githubUrl);
     expect(readme).toContain(POLICY.liveUrl);
+    expect(readme).toContain("Snipers buy first. On OpenBell, first doesn't matter.");
+    expect(readme).toContain('6 exact_match + 4 match');
+    expect(readme).toContain('83.36% of bundled supply');
+    expect(readme).toContain('Chain-97 developer fork');
+    expect(readme).toContain('ab-duel-chain97.json');
     expect(readme).toContain('callbook');
     expect(readme).toContain('MIT');
-    // Judge Rubric Quick Map (30/25/20/15/10) + 2027-01-13 deadline + BSC PBS + $4ZKORE + Side-Channel
+    // Judge Rubric Quick Map (30/25/20/15/10) + 2027-01-13 deadline + BSC PBS + $4ZKORE + Side-Channel + 2026-12-30 competitors
     expect(readme).toContain('30%');
     expect(readme).toContain('25%');
     expect(readme).toContain('20%');
@@ -305,29 +317,102 @@ describe('Release Hygiene, Parity & Security Invariants', () => {
     expect(readme).toContain('2606.14939v1');
     expect(readme).toContain('2136141727337722198');
     expect(readme).toContain('N7BSEq4qxJk');
+    expect(readme).toContain('Encore');
+    expect(readme).toContain('Receipts');
+    expect(readme).toContain('Clean Lane');
+    expect(readme).toContain('HushBook');
+    expect(readme).toContain('Sealed Calls');
+    expect(readme).toContain('CipherRaise');
 
-    // v5 submit pack sync & CI workflow checks (deployed contractsGitRev unchanged)
+    // v6 submit pack sync & CI workflow checks (deployed contractsGitRev unchanged)
     const submitPack = JSON.parse(readRepoFile('docs/openfour-submit-pack.json')) as {
       release?: string;
       contractsGitRev?: string;
       gitRev?: string;
       links?: { xAnnouncement?: string; demoVideo?: string; liveConsole?: string; previewUi?: string };
     };
-    expect(submitPack.release).toBe('v5');
+    expect(submitPack.release).toBe('v6');
     expect(submitPack.gitRev).toBeUndefined();
     expect(submitPack.contractsGitRev).toBe('63e81cefec2c7dc082642a3a2f1e9248736bbba0');
+    expect(submitPack.links?.previewUi).toBe('https://openbell.sidecoo.com/preview/');
     expect(submitPack.links?.xAnnouncement).toBe('https://x.com/sidecoo_ai/status/2136141727337722198');
     expect(submitPack.links?.demoVideo).toBe('https://youtu.be/N7BSEq4qxJk');
     expect(fs.existsSync(path.join(REPO_ROOT, '.github/workflows/ci.yml'))).toBe(true);
-    expect(readRepoFile('docs/OPENFOUR-BOOST-INTEGRATION.md')).toContain('(OpenBell v5)');
-    expect(readRepoFile('workers/sandbox-signer/src/index.ts')).toContain('version: "5.0.0"');
-    expect(readRepoFile('workers/sandbox-signer/src/index.ts')).toContain('/api/guest-drip');
 
-    // v4 Threat Model precision checks: Sybil/allowlist composition + commit-reveal comparison (arXiv:2606.14939v1)
+    // Boost integration doc: zero 0x... placeholders & real 8B tags
+    const boostDoc = readRepoFile('docs/OPENFOUR-BOOST-INTEGRATION.md');
+    expect(boostDoc).toContain('(OpenBell v6)');
+    expect(boostDoc).toContain('0x1b8db13878ac53f1');
+    expect(boostDoc).toContain('0x829c08fbaff59e50');
+    expect(boostDoc).not.toContain('0x...');
+
+    // VisibilityMatrix OB-01 alignment check
+    const visComp = readRepoFile('apps/web/src/components/VisibilityMatrix.tsx');
+    expect(visComp).not.toContain('may call requestDiscloseEncryptedAmount()');
+
+    // Worker v5.1 endpoints & bond auto-reclaim
+    const workerSrc = readRepoFile('workers/sandbox-signer/src/index.ts');
+    expect(workerSrc).toContain('WORKER_VERSION = "5.1.0"');
+    expect(workerSrc).toContain('/api/guest-drip');
+    expect(workerSrc).toContain('/api/guest-cobid');
+    expect(workerSrc).toContain('/api/guest-settle');
+    expect(workerSrc).toContain('/api/reclaim-bond');
+    expect(workerSrc).toContain('/api/bsc-xray');
+
+    // Live Chain-97 A/B Duel proof artifact integrity
+    const abDuel = JSON.parse(readRepoFile('docs/ab-duel-chain97.json')) as {
+      launchA_standardFcfs: { maxToMinRatio: number; fills: unknown[] };
+      launchB_openBellSealed: {
+        intraBatchSpreadPct: number;
+        sniperBlockedPreOpen: { revertSelector: string; evaluateAllowedWithMaxTimestamp: boolean };
+        clearedTuple: { ok: boolean; volume: number };
+        fills: Array<{ avgUnitsPerLot: number }>;
+      };
+    };
+    expect(abDuel.launchA_standardFcfs.maxToMinRatio).toBeGreaterThan(2.0);
+    expect(abDuel.launchA_standardFcfs.fills).toHaveLength(4);
+    expect(abDuel.launchB_openBellSealed.intraBatchSpreadPct).toBe(0);
+    expect(abDuel.launchB_openBellSealed.sniperBlockedPreOpen.evaluateAllowedWithMaxTimestamp).toBe(false);
+    expect(abDuel.launchB_openBellSealed.sniperBlockedPreOpen.revertSelector).toBe('0x44d31dfa');
+    expect(abDuel.launchB_openBellSealed.clearedTuple.ok).toBe(true);
+    expect(abDuel.launchB_openBellSealed.clearedTuple.volume).toBe(50);
+    expect(abDuel.launchB_openBellSealed.fills).toHaveLength(4);
+
+    // Live Chain-97 Receipt #6 (25-order FHE scale & on-chain gas/log side-channel proof)
+    const proofsJson = JSON.parse(readRepoFile('docs/live-proofs-chain97.json')) as {
+      receipts: {
+        receipt6_live25OrderScaleAndSideChannel?: {
+          totalOrders: number;
+          fundedOrders: number;
+          unfundedGhostOrders: number;
+          claimsCompleted: number;
+          liveSideChannelStats: { identicalBookAndCurrencyLogShape: boolean; gasSpreadPct: string };
+          eip712SpotChecks: Array<{ funded: boolean; fillLots: number; paymentUnits: number }>;
+          orderGasTable: unknown[];
+        };
+      };
+    };
+    const r6 = proofsJson.receipts.receipt6_live25OrderScaleAndSideChannel;
+    expect(r6).toBeDefined();
+    expect(r6!.totalOrders).toBe(25);
+    expect(r6!.fundedOrders).toBe(23);
+    expect(r6!.unfundedGhostOrders).toBe(2);
+    expect(r6!.claimsCompleted).toBe(25);
+    expect(r6!.liveSideChannelStats.identicalBookAndCurrencyLogShape).toBe(true);
+    expect(r6!.orderGasTable).toHaveLength(25);
+    const ghostChecks = r6!.eip712SpotChecks.filter((s) => !s.funded);
+    expect(ghostChecks.length).toBeGreaterThanOrEqual(2);
+    for (const g of ghostChecks) {
+      expect(g.fillLots).toBe(0);
+      expect(g.paymentUnits).toBe(0);
+    }
+
+    // Threat Model precision checks: Sybil/allowlist composition + commit-reveal comparison + REFUNDING & exit-spread disclosure
     const tm = readRepoFile('THREAT-MODEL.md');
     expect(tm).toContain('arXiv:2606.14939v1');
     expect(tm).toContain('last-revealer abort');
     expect(tm).toContain('allowlist');
+    expect(tm).toContain('REFUNDING');
   });
 
   it('enforces zero external CDNs, zero local paths, zero AI strings, zero retracted citations, and zero forbidden claims', () => {
@@ -341,6 +426,7 @@ describe('Release Hygiene, Parity & Security Invariants', () => {
       path.join(REPO_ROOT, 'docs/OPENFOUR-BOOST-INTEGRATION.md'),
       path.join(REPO_ROOT, 'docs/SUBMIT-PACK.md'),
       path.join(REPO_ROOT, 'docs/DECISIONS.md'),
+      path.join(REPO_ROOT, 'docs/ab-duel-chain97.json'),
       path.join(REPO_ROOT, 'apps/web/public/llms.txt'),
       path.join(REPO_ROOT, 'apps/openfour-preview/index.html'),
       path.join(REPO_ROOT, 'apps/web/index.html'),
@@ -357,6 +443,7 @@ describe('Release Hygiene, Parity & Security Invariants', () => {
       { label: 'retracted paper arXiv:2607.02795', regex: /2607\.02795/ },
       { label: 'forbidden claim: mainnet ready', regex: /\bmainnet[\s-]ready\b/i },
       { label: 'forbidden claim: zero leaks', regex: /\bzero[\s-]leaks\b/i },
+      { label: 'inaccurate claim: 10/10 Sourcify exact_match', regex: /10\/10\s+Sourcify\s+exact_match/i },
     ];
 
     for (const file of filesToScan) {
@@ -386,96 +473,98 @@ describe('Release Hygiene, Parity & Security Invariants', () => {
   });
 });
 
-describe('OpenBell Console UI Rendering & Navigation', () => {
-  it('renders header/footer links, Privacy Boundary Card, BSC telemetry, all 6 tabs, and v2 verification data', async () => {
+describe('OpenBell v6 Console UI Rendering & 3-Tab Navigation', () => {
+  it('renders v6 meme-readable hero, 3 clean tabs, Live Snipe X-Ray, Chain-97 A/B Duel, Receipt #6, and subtabs', async () => {
     const user = userEvent.setup();
     render(<App />);
 
     // Header & Footer links
     const githubLinks = screen.getAllByRole('link', { name: /openbell/i });
     expect(githubLinks.some((a) => a.getAttribute('href') === POLICY.githubUrl)).toBe(true);
-    expect(screen.getByRole('link', { name: /OpenFour Review UI/i })).toHaveAttribute('href', '/preview');
+    expect(screen.getByRole('link', { name: /Creator Policy Wizard/i })).toHaveAttribute('href', '/preview/');
 
-    // Above-the-Fold v5 3-Step Zero-Wallet Judge Experience (ONLY live cWBNB / cBNC4 assets; NO $oOPENAI/$ZEC hero tags)
+    // v6 Hero headline & 10/10 Sourcify (6 exact_match + 4 match) accuracy
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(
+      "Snipers buy first. On OpenBell, first doesn't matter.",
+    );
+    expect(screen.getAllByText(/6 exact_match \+ 4 match/i).length).toBeGreaterThan(0);
+
+    // Above-the-Fold v6 3-Step Zero-Wallet Judge Tour
     const heroStrip = screen.getByRole('region', { name: /3-Step Zero-Wallet Judge Experience/i });
     expect(within(heroStrip).getByText(/ZERO-WALLET 3-STEP JUDGE TOUR/i)).toBeInTheDocument();
-    expect(within(heroStrip).getByRole('button', { name: /Verify Sniper Revert/i })).toBeInTheDocument();
-    expect(within(heroStrip).getByLabelText(/Select real sniped four\.meme token/i)).toBeInTheDocument();
+    expect(within(heroStrip).getByRole('button', { name: /Prove Sniper Blocked Live/i })).toBeInTheDocument();
+    expect(within(heroStrip).getByRole('button', { name: /Open Live Snipe X-Ray & Duel/i })).toBeInTheDocument();
+    expect(within(heroStrip).getByRole('button', { name: /Ring the Bell Live \(No MetaMask\)/i })).toBeInTheDocument();
     expect(within(heroStrip).getAllByText(/cWBNB/i).length).toBeGreaterThan(0);
     expect(within(heroStrip).getAllByText(/cBNC4/i).length).toBeGreaterThan(0);
     expect(within(heroStrip).queryByText(/\$oOPENAI/i)).toBeNull();
     expect(within(heroStrip).queryByText(/\$ZEC/i)).toBeNull();
-    expect(
-      within(heroStrip).getByRole('button', { name: /No MetaMask\? Try Live with Ephemeral Testnet Wallet/i }),
-    ).toBeInTheDocument();
 
-    // Interactive Step 2 window toggle (N=20 -> N=40) & Step 3 Receipt #1 zero-wallet clearing check
-    await user.click(within(heroStrip).getByRole('button', { name: 'N=40' }));
-    await user.click(within(heroStrip).getByRole('button', { name: /Verify Receipt #1 Clearing/i }));
-    expect(await within(heroStrip).findByText(/PASS · Receipt #1: k\*=1, T=5 lots, C\(5\)=1,689 cWBNB/i)).toBeInTheDocument();
-
-    // Collapsed Secondary Privacy Boundary & Telemetry Disclosures
-    expect(screen.getByText(/Transparent Privacy Boundary/i)).toBeInTheDocument();
-    expect(screen.getByText(/m = 3 is a clearing quorum threshold/i)).toBeInTheDocument();
+    // Collapsed Candid Disclosures
+    expect(screen.getByText(/Candid Pricing & Privacy Boundaries/i)).toBeInTheDocument();
+    expect(screen.getByText(/234 \/ 9,367 Replay/i)).toBeInTheDocument();
     expect(screen.getByText('65.6%')).toBeInTheDocument();
     expect(screen.getByText('26.36 / 34.46 BNB')).toBeInTheDocument();
 
-    // Tab 1 (default): Zero-MetaMask Guest Live Round + Recorded Live Run Fallback + Sandbox Signer v5
-    expect(screen.getByText(/ZERO-METAMASK GUEST LIVE ROUND/i)).toBeInTheDocument();
+    // Tab 1 (default: Try Live): 3-Minute Full Guest Loop + Recorded Live Run Fallback + Worker v5.1
+    expect(screen.getByText(/ZERO-METAMASK 3-MINUTE FULL LOOP/i)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Recorded Live Run Fallback/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Check Signer Worker v5\.1/i })).toBeInTheDocument();
     expect(screen.getByText(/Run Zero-Gas Sniper Block eth_call/i)).toBeInTheDocument();
     expect(screen.getByText(/openbell-sandbox-signer\.sidecoo-b20-guard-worker\.workers\.dev/i)).toBeInTheDocument();
+    expect(screen.getByText(/#6 · 25-Order Live FHE Scale/i)).toBeInTheDocument();
 
     // Toggle Recorded Live Run Fallback explicitly
     await user.click(screen.getByRole('button', { name: /Recorded Live Run Fallback/i }));
     expect(screen.getByText(/RECORDED LIVE RUN FALLBACK · Verified BSC Testnet/i)).toBeInTheDocument();
 
-    // Tab 2: 9,367-Token Mainnet Replay (Top-20 interactive + N=0/20/40 + Dec 25 $4ZKORE + BSC PBS arXiv:2602.15395)
-    await user.click(screen.getByRole('tab', { name: /9,367-Token Mainnet Replay/i }));
+    // Tab 2: Snipe X-Ray & Duel (Live BSC Mainnet Arbitrary Token X-Ray + Chain-97 A/B Duel + 234/9,367 Replay)
+    await user.click(screen.getByRole('tab', { name: /Snipe X-Ray & Duel/i }));
+    expect(screen.getByText(/Live Snipe X-Ray: Paste Any Four\.meme Mainnet Token/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/BSC Mainnet Four\.meme Token Contract Address/i)).toBeInTheDocument();
+    expect(screen.getByText(/Same Sniper, Same 50-Lot Demand: Standard FCFS vs\. OpenBell/i)).toBeInTheDocument();
+    expect(screen.getByText(/REVERTED \(0x44d31dfa\)/i)).toBeInTheDocument();
     expect(screen.getByText(/Counterfactual Uniform-Price Opening Replay/i)).toBeInTheDocument();
     expect(screen.getByText(/20 Verified Mainnet Tokens/i)).toBeInTheDocument();
     expect(screen.getAllByText(/arXiv:2602\.15395/i).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/\$4ZKORE/i).length).toBeGreaterThan(0);
-    expect(screen.getAllByText(/arXiv:2609\.10246/i).length).toBeGreaterThan(0);
-    expect(screen.getAllByText(/arXiv:2610\.39458/i).length).toBeGreaterThan(0);
     await user.click(screen.getByRole('button', { name: 'N = 40' }));
     expect(screen.getAllByText(/34\.46 BNB/i).length).toBeGreaterThanOrEqual(2);
-    expect(screen.getByText(/ELIGIBLE COHORT \(N40\)/i)).toBeInTheDocument();
 
-    // Tab 3: Opening Simulator (T=1..79) — confirms 1800s expiry copy (zero stale 600s)
+    // Tab 3: Proofs & /preview (Creator Wizard banner + 4 subtabs)
+    await user.click(screen.getByRole('tab', { name: /Proofs & \/preview/i }));
+    expect(screen.getByText(/Compare Standard FCFS vs\. OpenBell as a Four\.meme Creator/i)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Launch \/preview\/ Creator Wizard/i })).toHaveAttribute('href', '/preview/');
+
+    // Subtab 1 (default): Evidence, 25-Order Receipt #6 & Sourcify
+    expect(screen.getByText('47 + 3 Fork')).toBeInTheDocument();
+    expect(screen.getByText('10 / 10 KILLED')).toBeInTheDocument();
+    expect(screen.getByText('10 / 10 Sourcify')).toBeInTheDocument();
+    expect(screen.getByText(/Live BSC Testnet Receipt #6 — 25 Real FHE Orders/i)).toBeInTheDocument();
+    expect(screen.getByText('25 Real FHE Txs')).toBeInTheDocument();
+    expect(screen.getByText(/Gas & Log Side-Channel Indistinguishability/i)).toBeInTheDocument();
+    expect(screen.getByText('50 Orders')).toBeInTheDocument();
+    expect(screen.getByText('6,436,033')).toBeInTheDocument();
+    expect(screen.getAllByText('0x8CBA800d6b19C9e6165839b319d485d4662B9C58').length).toBeGreaterThan(0);
+
+    // Subtab 2: Opening Simulator (T=1..79)
     await user.click(screen.getByRole('tab', { name: /Opening Simulator/i }));
     expect(screen.getByText(/Simulate expiry > closeAt \+ 1800s/i)).toBeInTheDocument();
     expect(screen.queryByText(/closeAt \+ 600s/i)).toBeNull();
     await user.click(screen.getByRole('button', { name: /Creator Self-Buy Equalized/i }));
     expect(screen.getByText(/OPEN-CURVE SPREAD ELIMINATED/i)).toBeInTheDocument();
-    await user.click(screen.getByRole('tab', { name: /Self-Disclosed Audit Replay/i }));
-    expect(screen.getByText(/Self-Disclosed Judge Audit Formula/i)).toBeInTheDocument();
 
-    // Tab 4: OpenFour Presets & Gate (live cWBNB & cBNC4)
+    // Subtab 3: OpenFour Presets & Gate
     await user.click(screen.getByRole('tab', { name: /OpenFour Presets & Gate/i }));
     expect(screen.getByText(/Open Partner Form Question/i)).toBeInTheDocument();
     expect(screen.getByText(/Live Fail-Closed Phase Gate Tester/i)).toBeInTheDocument();
     expect(screen.getByText(/Why OpenBell disables built-in/i)).toBeInTheDocument();
-    expect(screen.getAllByText(/cWBNB/i).length).toBeGreaterThan(0);
-    expect(screen.getAllByText(/cBNC4/i).length).toBeGreaterThan(0);
 
-    // Tab 5: Selective Visibility Matrix
-    await user.click(screen.getByRole('tab', { name: /Selective Visibility Matrix/i }));
+    // Subtab 4: 9x8 Selective Visibility Matrix
+    await user.click(screen.getByRole('tab', { name: /9×8 Selective Visibility Matrix/i }));
     const matrixPanel = screen.getByRole('region', { name: /Selective Visibility Matrix/i });
     expect(within(matrixPanel).getAllByText('HIDDEN (FHE)').length).toBeGreaterThan(0);
     expect(within(matrixPanel).getAllByText('NOT VISIBLE').length).toBeGreaterThan(0);
     expect(within(matrixPanel).getAllByText('GRANTED (ACL)').length).toBeGreaterThan(0);
-
-    // Tab 6: Evidence, Side-Channel & 50-Order Scale
-    await user.click(screen.getByRole('tab', { name: /Evidence, Side-Channel & 50-Order/i }));
-    expect(screen.getByText('47 + 3 Fork')).toBeInTheDocument();
-    expect(screen.getByText('10 / 10 KILLED')).toBeInTheDocument();
-    expect(screen.getByText('10 / 10 Sourcify')).toBeInTheDocument();
-    expect(screen.getByText(/Gas & Log Side-Channel Indistinguishability/i)).toBeInTheDocument();
-    expect(screen.getByText('50 Orders')).toBeInTheDocument();
-    expect(screen.getByText('6,436,033')).toBeInTheDocument();
-    expect(screen.getAllByText('0x8CBA800d6b19C9e6165839b319d485d4662B9C58').length).toBeGreaterThan(0);
-    expect(screen.getAllByText('0x19Ed513028A97452dE06bc6B862A31EF59F8Cc1F').length).toBeGreaterThan(0);
-    expect(screen.getAllByText('0x413a0C6b9Caa23aC0aF76597A3Fd6aEb438AdF1C').length).toBeGreaterThan(0);
   });
 });

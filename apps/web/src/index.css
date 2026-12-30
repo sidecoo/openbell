@@ -407,21 +407,26 @@ code {
 
 .tab-bar {
   display: flex;
-  gap: 6px;
+  gap: 8px;
   padding: 10px 0;
-  flex-wrap: wrap;
+  overflow-x: auto;
+  flex-wrap: nowrap;
+  scroll-snap-type: inline proximity;
 }
 
 .tab-btn {
+  position: relative;
+  flex: none;
+  scroll-snap-align: start;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 7px 11px;
+  gap: 7px;
+  padding: 8px 14px;
   border-radius: 6px;
   border: 1px solid var(--border-subtle);
   background: var(--bg-surface);
   color: var(--text-secondary);
-  font-size: 0.81rem;
+  font-size: 0.85rem;
   font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
@@ -437,6 +442,13 @@ code {
   background: var(--accent-lime-dim);
   border-color: var(--accent-lime);
   color: var(--accent-lime);
+}
+
+.tab-btn[aria-selected='true']::after {
+  content: "";
+  position: absolute;
+  inset: auto 10px 0;
+  border-block-end: 3px solid var(--accent-lime);
 }
 
 .tab-index {
@@ -1246,5 +1258,67 @@ tr:last-child td {
 @media (max-width: 900px) {
   .hero-disclosures {
     grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* OpenBell v6 additions: X-Ray validation & 3-Bidders-1-Price Bell Finale Card */
+.xray-input:user-invalid {
+  border-color: var(--accent-red);
+  background: rgba(239, 68, 68, 0.08);
+}
+
+.xray-input:user-valid {
+  border-color: var(--accent-emerald);
+}
+
+.bell-finale-card {
+  margin-top: 12px;
+  padding: 16px 18px;
+  border-radius: 10px;
+  border: 2px solid var(--accent-lime);
+  background: linear-gradient(135deg, rgba(163, 230, 53, 0.16), rgba(16, 185, 129, 0.1) 60%, rgba(11, 14, 14, 0.92));
+}
+
+.bell-finale-headline {
+  font-size: clamp(1.2rem, 2.2vw, 1.55rem);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--accent-lime);
+  margin: 4px 0 6px;
+}
+
+.guest-progress-bar {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.guest-step-pill {
+  padding: 6px 8px;
+  border-radius: 6px;
+  border: 1px solid var(--border-subtle);
+  background: rgba(11, 14, 14, 0.72);
+  font-family: var(--font-mono);
+  font-size: 0.71rem;
+  color: var(--text-muted);
+  text-align: center;
+}
+
+.guest-step-pill.active {
+  border-color: var(--accent-amber);
+  color: #fbbf24;
+  background: rgba(245, 158, 11, 0.1);
+}
+
+.guest-step-pill.done {
+  border-color: var(--accent-emerald);
+  color: #34d399;
+  background: rgba(16, 185, 129, 0.12);
+}
+
+@media (max-width: 720px) {
+  .guest-progress-bar {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }

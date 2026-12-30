@@ -172,10 +172,12 @@ export function VisibilityMatrix() {
             (masked to <code>0</code> on failure), and the single OpenFour Core buy <code>(T, gross, charged)</code>.
           </div>
           <div className="callout amber">
-            <strong>Authorized Viewer Trust Boundary:</strong> Calling <code>disclose(orderId, viewer)</code> grants
-            permanent <code>FHE.allow</code> on that order&apos;s handles. Under OpenZeppelin <code>ERC7984</code>{' '}
-            v0.5.3, an account holding ACL on a shared token handle may call{' '}
-            <code>requestDiscloseEncryptedAmount()</code> on-chain. Only disclose to trusted auditors or counterparties.
+            <strong>Authorized Viewer Trust Boundary (OB-01):</strong> Calling <code>disclose(orderId, viewer)</code> grants
+            permanent <code>FHE.allow</code> on that order&apos;s handles. Both <code>ConfidentialWBNB</code> and{' '}
+            <code>LotWrapper</code> override <code>requestDiscloseEncryptedAmount()</code> to revert (
+            <code>PublicDisclosureDisabled</code>), closing that ERC-7984 wrapper entrypoint. However, any authorized
+            viewer holding persistent ACL can still invoke public decryption via <code>cWBNB.unwrap</code> or{' '}
+            <code>ACL.allowForDecryption</code>, or publish decrypted values off-chain. Only disclose to trusted auditors.
           </div>
         </div>
       </section>

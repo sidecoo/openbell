@@ -11,7 +11,7 @@ For each token's actual first-come-first-served (FCFS) opening window:
 - Under **OpenBell's uniform-price opening call auction**, the exact same aggregate opening purchase $(T = \sum q_i, C(T) = \sum c_i)$ clears in one curve call so every participating buyer in that window pays the same uniform average price $\bar{p} = C(T) / T$.
 - **Intra-window ordering rent** is defined as $\sum_{i: p_i > \bar{p}} (p_i - \bar{p}) q_i$, which identically equals the cost subsidy $\sum_{i: p_i < \bar{p}} (\bar{p} - p_i) q_i$ captured by earlier-ordered wallets purely from transaction ordering.
 
-> **Candid Boundary**: OpenBell sets the intra-batch price spread among auction participants to **1.000x (0 bps)** and structurally removes block-0 ordering rent. Post-auction public buyers entering *after* the opening batch still traverse the bonding curve above $\bar{p}$.
+> **Candid Boundary**: When an opening auction clears (`EXECUTED`), OpenBell sets the intra-batch entry price spread among winning participants to **1.000x (0 bps)** and eliminates intra-window entry ordering rent. Two candid boundaries remain: (1) if an auction falls back to `REFUNDING` (sub-quorum `<3` funded bids or expiry), direct FCFS curve trading re-opens at the floor; (2) winners buy at uniform average cost `C(T)/T` while post-open marginal spot price begins above `C(T)/T`, so early exiters selling into later post-open public buyers can realize that shared average-to-marginal exit spread.
 
 ## 2. Aggregate Counterfactual Results (72h BSC Mainnet)
 

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import evidenceData from '../../../../evidence.json';
+import liveProofs from '@repo/docs/live-proofs-chain97.json';
 import {
   CURVE_POINTS,
   FORK_SPOTLIGHT_T,
@@ -13,6 +14,53 @@ import {
   SUPPLY_TABLE,
 } from '../lib/openfourData';
 
+interface LiveReceipt6Order {
+  orderId: number;
+  label: string;
+  q: number;
+  L: number;
+  funded: boolean;
+  gasUsed: number;
+  bookLogCount: number;
+  bookLogDataBytes: number;
+  cwbnbLogCount: number;
+  cwbnbLogDataBytes: number;
+  txHash: string;
+  blockNumber: number;
+}
+
+interface LiveReceipt6 {
+  token: string;
+  book: string;
+  totalOrders: number;
+  fundedOrders: number;
+  unfundedGhostOrders: number;
+  clearedTuple: { k: number; volume: number };
+  chargedQuoteUnits: number;
+  uniformAvgUnitsPerLot: number;
+  claimsCompleted: number;
+  liveSideChannelStats: {
+    minSubmitGas: number;
+    maxSubmitGas: number;
+    avgSubmitGas: number;
+    gasSpread: number;
+    gasSpreadPct: string;
+    identicalBookAndCurrencyLogShape: boolean;
+    clear6StepTotalGas: number;
+  };
+  eip712SpotChecks?: Array<{
+    orderId: number;
+    label: string;
+    q: number;
+    L: number;
+    funded: boolean;
+    fillLots: number;
+    paymentUnits: number;
+  }>;
+  txs: { launch: string; settle: string; execute: string };
+  orderGasTable: LiveReceipt6Order[];
+}
+
 interface EvidenceRecord {
   readonly kind: string;
   readonly chain?: string;
@@ -24,10 +72,14 @@ interface EvidenceRecord {
 export function EvidenceLedger() {
   const [kindFilter, setKindFilter] = useState<string>('all');
   const [showFullCurve, setShowFullCurve] = useState<boolean>(false);
+  const [showAll25Orders, setShowAll25Orders] = useState<boolean>(false);
 
   const records = evidenceData as readonly EvidenceRecord[];
   const kinds = ['all', ...Array.from(new Set(records.map((r) => r.kind)))];
   const filtered = kindFilter === 'all' ? records : records.filter((r) => r.kind === kindFilter);
+  const liveReceipt6 = (
+    liveProofs.receipts as unknown as Record<string, LiveReceipt6 | undefined>
+  ).receipt6_live25OrderScaleAndSideChannel;
 
   return (
     <div className="section-stack">
@@ -41,7 +93,9 @@ export function EvidenceLedger() {
               measurements in <code>docs/OPENFOUR-FACTS.md</code>.
             </p>
           </div>
-          <span className="pill pill-emerald">47 OFFLINE · DUAL-CHAIN OFFICIAL FORK · 10/10 MUTANTS · 10/10 SOURCIFY</span>
+          <span className="pill pill-emerald">
+            47 OFFLINE · DUAL-CHAIN OFFICIAL FORK · 10/10 MUTANTS · 10/10 SOURCIFY (6 exact_match + 4 match)
+          </span>
         </div>
 
         <div className="grid-4">
@@ -58,7 +112,9 @@ export function EvidenceLedger() {
           <div className="stat-card">
             <div className="stat-label">LIVE BSC TESTNET (97)</div>
             <div className="stat-value">10 / 10 Sourcify</div>
-            <div className="stat-sub">Presets #9200002 (WBNB) &amp; #9200003 (Stock4 BNC4) · 5 live receipts</div>
+            <div className="stat-sub">
+              6 exact_match + 4 match · Presets #9200002 &amp; #9200003 · {liveReceipt6 ? '6' : '5'} live receipts
+            </div>
           </div>
           <div className="stat-card">
             <div className="stat-label">PEAK K=32 HCU / DEPTH</div>
@@ -72,7 +128,9 @@ export function EvidenceLedger() {
       <section className="panel" aria-label="Live BSC Testnet Contracts">
         <div className="panel-header">
           <div>
-            <h3 className="panel-title">Live BSC Testnet (Chain 97) v2 Contracts &amp; 10/10 Sourcify Verification</h3>
+            <h3 className="panel-title">
+              Live BSC Testnet (Chain 97) v2 Contracts &amp; 10/10 Sourcify Verified (6 exact_match + 4 match)
+            </h3>
             <p className="panel-subtitle">
               Deployer: <code>{LIVE_TESTNET_DEPLOY.deployer}</code> · Fork Registry:{' '}
               <code>{LIVE_TESTNET_DEPLOY.registry}</code> · Fork Core:{' '}
@@ -208,6 +266,140 @@ export function EvidenceLedger() {
           </table>
         </div>
       </section>
+
+      {/* Live Chain-97 Receipt #6: 25 Real FHE Orders + On-Chain Gas/Log Side-Channel Proof */}
+      {liveReceipt6 && (
+        <section className="panel" aria-label="Live Chain-97 Receipt 6 25-Order Scale and Side-Channel Proof">
+          <div className="panel-header">
+            <div>
+              <h3 className="panel-title">
+                Live BSC Testnet Receipt #6 — 25 Real FHE Orders + On-Chain Gas &amp; Log Side-Channel Table
+              </h3>
+              <p className="panel-subtitle">
+                Executed live on Chain 97 against unmodified v2 contracts (Book{' '}
+                <a
+                  href={`${LIVE_TESTNET_DEPLOY.explorerBase}/address/${liveReceipt6.book}`}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  <code>{liveReceipt6.book.slice(0, 10)}…{liveReceipt6.book.slice(-6)}</code> ↗
+                </a>
+                ): <strong>{liveReceipt6.fundedOrders} funded + {liveReceipt6.unfundedGhostOrders} unfunded ghost bids</strong>{' '}
+                (automated testnet demo wallets), cleared <code>k*={liveReceipt6.clearedTuple.k}</code>,{' '}
+                <code>T={liveReceipt6.clearedTuple.volume}</code> lots at uniform{' '}
+                <strong>{liveReceipt6.uniformAvgUnitsPerLot} cWBNB/lot</strong>,{' '}
+                <strong>{liveReceipt6.claimsCompleted}/{liveReceipt6.totalOrders}</strong> claimed, and live on-chain{' '}
+                <code>gasUsed</code> spread of only <strong>{liveReceipt6.liveSideChannelStats.gasSpreadPct}</strong> with
+                100% identical log shapes.
+              </p>
+            </div>
+            <button type="button" className="btn" onClick={() => setShowAll25Orders((v) => !v)}>
+              {showAll25Orders ? 'Show Representative 8 Orders' : `Show All ${liveReceipt6.orderGasTable.length} Live Txs`}
+            </button>
+          </div>
+
+          <div className="grid-4" style={{ marginBottom: 14 }}>
+            <div className="stat-card">
+              <div className="stat-label">LIVE CHAIN-97 ORDERS</div>
+              <div className="stat-value lime">{liveReceipt6.totalOrders} Real FHE Txs</div>
+              <div className="stat-sub">
+                {liveReceipt6.fundedOrders} funded + {liveReceipt6.unfundedGhostOrders} ghost bids (0 fill / 0 pay verified)
+              </div>
+            </div>
+            <div className="stat-card">
+              <div className="stat-label">LIVE GAS SPREAD (25 TXS)</div>
+              <div className="stat-value emerald">{liveReceipt6.liveSideChannelStats.gasSpreadPct}</div>
+              <div className="stat-sub">
+                {formatNumber(liveReceipt6.liveSideChannelStats.minSubmitGas)}–
+                {formatNumber(liveReceipt6.liveSideChannelStats.maxSubmitGas)} gas (avg{' '}
+                {formatNumber(liveReceipt6.liveSideChannelStats.avgSubmitGas)})
+              </div>
+            </div>
+            <div className="stat-card">
+              <div className="stat-label">CLEARED UNIFORM RESULT</div>
+              <div className="stat-value">
+                k*={liveReceipt6.clearedTuple.k} · T={liveReceipt6.clearedTuple.volume}
+              </div>
+              <div className="stat-sub">
+                C(T)={formatNumber(liveReceipt6.chargedQuoteUnits)} cWBNB ({liveReceipt6.uniformAvgUnitsPerLot}/lot)
+              </div>
+            </div>
+            <div className="stat-card">
+              <div className="stat-label">ON-CHAIN LOG SHAPE</div>
+              <div className="stat-value emerald">
+                {liveReceipt6.liveSideChannelStats.identicalBookAndCurrencyLogShape ? '100% Identical' : 'Checked'}
+              </div>
+              <div className="stat-sub">
+                1 Book log (32 B) + 1 cWBNB log (0 B) across all 25 orders ·{' '}
+                <a
+                  href={`${LIVE_TESTNET_DEPLOY.explorerBase}/tx/${liveReceipt6.txs.execute}`}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  execute ↗
+                </a>
+              </div>
+            </div>
+          </div>
+
+          <div
+            className="table-wrap"
+            tabIndex={0}
+            role="region"
+            aria-label="Live Chain-97 25-Order Gas and Log Side-Channel Table"
+          >
+            <table>
+              <thead>
+                <tr>
+                  <th className="num">Order</th>
+                  <th>Profile</th>
+                  <th>Plaintext (q, L)</th>
+                  <th>Funded</th>
+                  <th className="num">Live Gas Used</th>
+                  <th>Book / cWBNB Logs</th>
+                  <th>Chain-97 Tx</th>
+                </tr>
+              </thead>
+              <tbody>
+                {(showAll25Orders
+                  ? liveReceipt6.orderGasTable
+                  : liveReceipt6.orderGasTable.filter(
+                      (r) =>
+                        !r.funded ||
+                        r.orderId < 4 ||
+                        r.orderId === liveReceipt6.orderGasTable.length - 3 ||
+                        r.orderId === liveReceipt6.orderGasTable.length - 4,
+                    )
+                ).map((row) => (
+                  <tr key={row.txHash}>
+                    <td className="num mono">#{row.orderId}</td>
+                    <td style={{ fontWeight: 600 }}>{row.label}</td>
+                    <td className="mono">q={row.q}, L={row.L}</td>
+                    <td>
+                      <span className={`pill ${row.funded ? 'pill-emerald' : 'pill-amber'}`}>
+                        {row.funded ? 'Funded' : 'Ghost (0/0)'}
+                      </span>
+                    </td>
+                    <td className="num mono">{formatNumber(row.gasUsed)}</td>
+                    <td className="mono">
+                      {row.bookLogCount} ({row.bookLogDataBytes}B) / {row.cwbnbLogCount} ({row.cwbnbLogDataBytes}B)
+                    </td>
+                    <td className="mono" style={{ fontSize: '0.75rem' }}>
+                      <a
+                        href={`${LIVE_TESTNET_DEPLOY.explorerBase}/tx/${row.txHash}`}
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        {row.txHash.slice(0, 10)}…{row.txHash.slice(-6)} ↗
+                      </a>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      )}
 
       {/* Side-Channel Indistinguishability & 50-Order Scale Benchmark (v5) */}
       <section className="panel" aria-label="Side-Channel Indistinguishability and 50-Order Scale Benchmark">

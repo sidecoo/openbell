@@ -1,4 +1,4 @@
-# OpenFour Boost Launchpad Integration Guide (OpenBell v5)
+# OpenFour Boost Launchpad Integration Guide (OpenBell v6)
 
 OpenBell exposes two schema-driven OpenFour Presets designed for drop-in registration in Four.meme's **OpenFour Boost Launchpad** (`four-meme-community/openfour-boost-launchpad`) and **OpenFour Workbench** (**OpenFour Builder Challenge deadline: `2027-01-13`**, target release lock `2027-01-12`):
 
@@ -79,8 +79,8 @@ OpenBell v2 binds `expectedPayer` inside `initParams.tradeParams` (128 bytes) wh
 
 Indexers distinguish OpenBell launches via the 57-byte `TokenCreated.encodedTags` slot 4 (`tradeTagId`):
 
-- `0x...` (`bytes8(keccak256("module.trade.sealed_open"))`) → BondingV1 sealed opening (`OpeningAuction.book(token)`).
-- `0x...` (`bytes8(keccak256("module.trade.sealed_open_stock4"))`) → Stock4 Tax sealed opening (`OpeningAuction.book(token)`).
+- `0x1b8db13878ac53f1` (`bytes8(keccak256("module.trade.sealed_open"))`) → BondingV1 sealed opening (`OpeningAuction.book(token)`).
+- `0x829c08fbaff59e50` (`bytes8(keccak256("module.trade.sealed_open_stock4"))`) → Stock4 Tax sealed opening (`OpeningAuction.book(token)`).
 
 UI state machine mapped directly from `OpeningAuction.phase(token)`:
 
@@ -96,4 +96,4 @@ UI state machine mapped directly from `OpeningAuction.phase(token)`:
 
 ## 4. Reference Audit Preview UI
 
-Per `developer-guide.md` §18, a standalone temporary review UI built strictly with Four.meme's official `developer/frontend-style/` (`tokens.css` + `base.css`) is included in `apps/openfour-preview/` and linked at `/preview` on the OpenBell web app.
+Per `developer-guide.md` §18, a standalone temporary review UI built strictly with Four.meme's official `developer/frontend-style/` (`tokens.css` + `base.css`) is included in `apps/openfour-preview/` and linked at `/preview/` on the OpenBell web app.
