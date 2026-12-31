@@ -322,7 +322,7 @@ describe('Release Hygiene, Parity & Security Invariants', () => {
     expect(readme).toContain('2610.39458');
     expect(readme).toContain('2606.14939v1');
     expect(readme).toContain('2136141727337722198');
-    expect(readme).toContain('uQeLmdj8NQ0');
+    expect(readme).toContain('hE65LFvisU4');
     expect(readme).toContain('Encore');
     expect(readme).toContain('Receipts');
     expect(readme).toContain('Clean Lane');
@@ -342,7 +342,7 @@ describe('Release Hygiene, Parity & Security Invariants', () => {
     expect(submitPack.contractsGitRev).toBe('63e81cefec2c7dc082642a3a2f1e9248736bbba0');
     expect(submitPack.links?.previewUi).toBe('https://openbell.sidecoo.com/preview/');
     expect(submitPack.links?.xAnnouncement).toBe('https://x.com/sidecoo_ai/status/2136141727337722198');
-    expect(submitPack.links?.demoVideo).toBe('https://youtu.be/uQeLmdj8NQ0');
+    expect(submitPack.links?.demoVideo).toBe('https://youtu.be/hE65LFvisU4');
     expect(fs.existsSync(path.join(REPO_ROOT, '.github/workflows/ci.yml'))).toBe(true);
 
     // Boost integration doc: zero 0x... placeholders & real 8B tags

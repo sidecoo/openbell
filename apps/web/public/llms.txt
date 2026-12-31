@@ -5,7 +5,7 @@
 > Live Console (90s Zero-MetaMask Guest Full Round + Live Snipe X-Ray + A/B Duel): https://openbell.sidecoo.com
 > OpenFour-Compatible Creator Launch Policy Wizard (/preview/): https://openbell.sidecoo.com/preview/
 > Live Sandbox Signer Worker v5.2.0 (90s guest book + per-round funded Demo Counterparties + Auto KMS Settle + Verified Bond Reclaim + Live BSC X-Ray): https://openbell-sandbox-signer.sidecoo-b20-guard-worker.workers.dev/health
-> Demo Video: https://youtu.be/uQeLmdj8NQ0
+> Demo Video: https://youtu.be/hE65LFvisU4
 > Launch Thread: https://x.com/sidecoo_ai/status/2136141727337722198
 
 ## Summary
