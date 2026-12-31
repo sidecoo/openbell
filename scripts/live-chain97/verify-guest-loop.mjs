@@ -1,7 +1,7 @@
 /**
  * OpenBell v6 — Live End-to-End 3-Minute Zero-MetaMask Guest Loop Verifier
  *
- * Exercises the exact live Cloudflare Sandbox Signer Worker v5.1 flow a judge runs in the browser:
+ * Exercises the exact live Cloudflare Sandbox Signer Worker v5.2 flow a judge runs in the browser:
  *   1. Ephemeral wallet -> POST /api/guest-drip (0.003 tBNB)
  *   2. POST /api/guest-book (90s fast window + Demo Counterparty addresses)
  *   3. Fixed 0.0012 tBNB wrap -> cWBNB + setOperator
@@ -82,7 +82,7 @@ async function main() {
   const bookResp = await fetch(`${WORKER_URL}/api/guest-book`, {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ window: 90, forceFresh: true }),
+    body: JSON.stringify({ window: 90 }),
   });
   const bk = await bookResp.json();
   if (!bookResp.ok || !bk.ok) throw new Error(`guest-book failed: ${JSON.stringify(bk)}`);
@@ -182,6 +182,9 @@ async function main() {
       break;
     }
     await sleep(sj.waiting ? Math.min(8000, Math.max(3000, (sj.secondsLeft || 5) * 1000)) : 2500);
+  }
+  if (finalData?.refunded) {
+    throw new Error(`guest-settle entered REFUNDING (${finalData.refundReason || "sub-quorum"}): ${JSON.stringify(finalData)}`);
   }
   if (!finalData?.summary) throw new Error("guest-settle did not reach EXECUTED summary");
 

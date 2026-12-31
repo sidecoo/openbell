@@ -297,7 +297,13 @@ describe('Release Hygiene, Parity & Security Invariants', () => {
     expect(readme).toContain(POLICY.liveUrl);
     expect(readme).toContain("Snipers buy first. On OpenBell, first doesn't matter.");
     expect(readme).toContain('6 exact_match + 4 match');
-    expect(readme).toContain('83.36% of bundled supply');
+    expect(readme).toContain('51.0%');
+    expect(readme).toContain('509.99M');
+    expect(readme).toContain('83.36%');
+    expect(readme).toContain('43.8%');
+    expect(readme).toContain('12,861');
+    expect(readme).toContain('0.217%');
+    expect(readme).not.toMatch(/swept\s+83\.36%/i);
     expect(readme).toContain('Chain-97 developer fork');
     expect(readme).toContain('ab-duel-chain97.json');
     expect(readme).toContain('callbook');
@@ -350,14 +356,27 @@ describe('Release Hygiene, Parity & Security Invariants', () => {
     const visComp = readRepoFile('apps/web/src/components/VisibilityMatrix.tsx');
     expect(visComp).not.toContain('may call requestDiscloseEncryptedAmount()');
 
-    // Worker v5.1 endpoints & bond auto-reclaim
+    // Worker v5.2 endpoints, per-round Counterparty cWBNB top-up, engine-state bond reclaim & OpeningAuction registration check
     const workerSrc = readRepoFile('workers/sandbox-signer/src/index.ts');
-    expect(workerSrc).toContain('WORKER_VERSION = "5.1.0"');
+    expect(workerSrc).toContain('WORKER_VERSION = "5.2.0"');
+    expect(workerSrc).toContain('DEMO_CP_WRAP_PER_ROUND_WEI');
+    expect(workerSrc).toContain('ENGINE_STATE');
+    expect(workerSrc).toContain('verifyRegisteredOpeningBook');
+    expect(workerSrc).toContain('assertReceiptSuccess');
+    expect(workerSrc).not.toContain('Boolean(body.forceFresh)');
+    expect(workerSrc).not.toContain('.catch(() => [])');
     expect(workerSrc).toContain('/api/guest-drip');
     expect(workerSrc).toContain('/api/guest-cobid');
     expect(workerSrc).toContain('/api/guest-settle');
     expect(workerSrc).toContain('/api/reclaim-bond');
     expect(workerSrc).toContain('/api/bsc-xray');
+
+    // Frontend REFUNDING honesty check (never misreport REFUNDING as Zama KMS timeout)
+    const liveConsoleSrc = readRepoFile('apps/web/src/components/LiveChainConsole.tsx');
+    expect(liveConsoleSrc).toContain('Auction entered REFUNDING');
+    const heroStripSrc = readRepoFile('apps/web/src/components/HeroJudgeStrip.tsx');
+    expect(heroStripSrc).toContain('0 User Gas (Worker-Sponsored Testnet)');
+    expect(heroStripSrc).toContain('readOnly: true');
 
     // Live Chain-97 A/B Duel proof artifact integrity
     const abDuel = JSON.parse(readRepoFile('docs/ab-duel-chain97.json')) as {
@@ -386,7 +405,13 @@ describe('Release Hygiene, Parity & Security Invariants', () => {
           fundedOrders: number;
           unfundedGhostOrders: number;
           claimsCompleted: number;
-          liveSideChannelStats: { identicalBookAndCurrencyLogShape: boolean; gasSpreadPct: string };
+          liveSideChannelStats: {
+            identicalBookAndCurrencyLogShape: boolean;
+            gasSpreadPct: string;
+            warmFundedOrders1To22Spread?: number;
+            warmAllOrders1To24Spread?: number;
+            warmAllOrders1To24SpreadPct?: string;
+          };
           eip712SpotChecks: Array<{ funded: boolean; fillLots: number; paymentUnits: number }>;
           orderGasTable: unknown[];
         };
@@ -399,6 +424,9 @@ describe('Release Hygiene, Parity & Security Invariants', () => {
     expect(r6!.unfundedGhostOrders).toBe(2);
     expect(r6!.claimsCompleted).toBe(25);
     expect(r6!.liveSideChannelStats.identicalBookAndCurrencyLogShape).toBe(true);
+    expect(r6!.liveSideChannelStats.warmFundedOrders1To22Spread).toBe(72);
+    expect(r6!.liveSideChannelStats.warmAllOrders1To24Spread).toBe(12861);
+    expect(r6!.liveSideChannelStats.warmAllOrders1To24SpreadPct).toBe('0.217%');
     expect(r6!.orderGasTable).toHaveLength(25);
     const ghostChecks = r6!.eip712SpotChecks.filter((s) => !s.funded);
     expect(ghostChecks.length).toBeGreaterThanOrEqual(2);
@@ -492,6 +520,7 @@ describe('OpenBell v6 Console UI Rendering & 3-Tab Navigation', () => {
     // Above-the-Fold v6 3-Step Zero-Wallet Judge Tour
     const heroStrip = screen.getByRole('region', { name: /3-Step Zero-Wallet Judge Experience/i });
     expect(within(heroStrip).getByText(/ZERO-WALLET 3-STEP JUDGE TOUR/i)).toBeInTheDocument();
+    expect(within(heroStrip).getByText(/0 User Gas \(Worker-Sponsored Testnet\)/i)).toBeInTheDocument();
     expect(within(heroStrip).getByRole('button', { name: /Prove Sniper Blocked Live/i })).toBeInTheDocument();
     expect(within(heroStrip).getByRole('button', { name: /Open Live Snipe X-Ray & Duel/i })).toBeInTheDocument();
     expect(within(heroStrip).getByRole('button', { name: /Ring the Bell Live \(No MetaMask\)/i })).toBeInTheDocument();
@@ -506,10 +535,10 @@ describe('OpenBell v6 Console UI Rendering & 3-Tab Navigation', () => {
     expect(screen.getByText('65.6%')).toBeInTheDocument();
     expect(screen.getByText('26.36 / 34.46 BNB')).toBeInTheDocument();
 
-    // Tab 1 (default: Try Live): 3-Minute Full Guest Loop + Recorded Live Run Fallback + Worker v5.1
+    // Tab 1 (default: Try Live): 3-Minute Full Guest Loop + Recorded Live Run Fallback + Worker v5.2
     expect(screen.getByText(/ZERO-METAMASK 3-MINUTE FULL LOOP/i)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Recorded Live Run Fallback/i })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Check Signer Worker v5\.1/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Check Signer Worker v5\.2/i })).toBeInTheDocument();
     expect(screen.getByText(/Run Zero-Gas Sniper Block eth_call/i)).toBeInTheDocument();
     expect(screen.getByText(/openbell-sandbox-signer\.sidecoo-b20-guard-worker\.workers\.dev/i)).toBeInTheDocument();
     expect(screen.getByText(/#6 · 25-Order Live FHE Scale/i)).toBeInTheDocument();

@@ -59,7 +59,7 @@
     "kind": "live-proof",
     "chain": "bsc-testnet",
     "ref": "docs/live-proofs-chain97.json",
-    "what": "6 live BSC Testnet (Chain 97) v2 receipts executed end-to-end on unmodified contracts with real Zama Testnet fhEVM coprocessor & Relayer v2: R1 BondingV1 full lifecycle, R2 sub-quorum (<3 funded) KMS masked refund & curve unlock, R3 pre-open sniper live reverted tx (0x7792f339...), R4 selective disclosure ACL (owner=true, auditor=true, stranger=false) + real EIP-712 userDecrypt, R5 Stock4 Tax (#9200003, cBNC4) 3% tax + sellout graduation into sandbox SIH (MigrateExecuted 0x4d9a569156253e90), and R6 25-order live FHE scale & on-chain gas/log side-channel proof (book 0x2f02...EBfE: 23 funded + 2 unfunded ghost bids, live gas 5,836,376-5,919,779 / 1.429% spread, 100% identical log shapes, k*=3, T=24 lots, 414.79 cWBNB/lot, 25/25 claims, ghost bids 0/0 verified via EIP-712)",
+    "what": "6 live BSC Testnet (Chain 97) v2 receipts executed end-to-end on unmodified contracts with real Zama Testnet fhEVM coprocessor & Relayer v2: R1 BondingV1 full lifecycle, R2 sub-quorum (<3 funded) KMS masked refund & curve unlock, R3 pre-open sniper live reverted tx (0x7792f339...), R4 selective disclosure ACL (owner=true, auditor=true, stranger=false) + real EIP-712 userDecrypt, R5 Stock4 Tax (#9200003, cBNC4) 3% tax + sellout graduation into sandbox SIH (MigrateExecuted 0x4d9a569156253e90), and R6 25-order live FHE scale & on-chain gas/log side-channel proof (book 0x2f02...EBfE: 23 funded + 2 unfunded ghost bids, funded warm #1..#22 72 gas / 0.0012%, all warm #1..#24 incl. 2 ghost 12,861 gas / 0.217% due to ~12.8k lower zero-balance cWBNB path, total 25-tx 5,836,376-5,919,779 / 1.429% spread, 100% identical log shapes, k*=3, T=24 lots, 414.79 cWBNB/lot, 25/25 claims, ghost bids 0/0 verified via EIP-712)",
     "at": "2026-12-30T08:24:18Z"
   },
   {
@@ -80,7 +80,7 @@
     "kind": "spec",
     "chain": "bsc-testnet",
     "ref": "docs/openfour-submit-pack.json",
-    "what": "Machine-readable OpenFour submission pack (kind: openfour-submit-pack, release: v6, contractsGitRev: 63e81ce) generated from live Chain-97 OpenFourTools for Presets #9200002 & #9200003 (128-byte v2 schemas, 57-byte tag payloads), updated with v6 URLs (console, /preview/, Sandbox Signer v5.1, YouTube demo, @sidecoo_ai X thread) and Stock4Validator NatSpec erratum",
+    "what": "Machine-readable OpenFour submission pack (kind: openfour-submit-pack, release: v6, contractsGitRev: 63e81ce) generated from live Chain-97 OpenFourTools for Presets #9200002 & #9200003 (128-byte v2 schemas, 57-byte tag payloads), updated with v6 URLs (console, /preview/, Sandbox Signer v5.2, YouTube demo, @sidecoo_ai X thread) and Stock4Validator NatSpec erratum",
     "at": "2026-12-30T08:25:00Z"
   },
   {
@@ -120,7 +120,7 @@
     "kind": "test",
     "chain": "browser-static",
     "ref": "apps/web/src/test/openbell.test.tsx",
-    "what": "OpenBell v6 Web Console Vitest suite + TypeScript strict typecheck + Vite production build (incl. /encrypt.worker.js & /preview/) + GitHub Actions CI (.github/workflows/ci.yml): 3-tab meme-readable Hero, 3-min Zero-MetaMask Ring-the-Bell loop + Worker v5.1 (/api/guest-cobid, /api/guest-settle, /api/reclaim-bond, /api/bsc-xray), Live Snipe X-Ray & Chain-97 A/B Duel, Receipt #6 25-order live gas/log table, /preview/ Creator Launch Policy Wizard, 10/10 Sourcify (6 exact_match + 4 match) parity, THREAT-MODEL.md <-> visibility.json parity, submit-pack contractsGitRev verification, evidence.json ref existence, and zero CDN/local path/release hygiene checks",
+    "what": "OpenBell v6 Web Console Vitest suite + TypeScript strict typecheck + Vite production build (incl. /encrypt.worker.js & /preview/) + GitHub Actions CI (.github/workflows/ci.yml): 3-tab meme-readable Hero, 3-min Zero-MetaMask Ring-the-Bell loop + Worker v5.2 (/api/guest-cobid, /api/guest-settle, /api/reclaim-bond, /api/bsc-xray), Live Snipe X-Ray & Chain-97 A/B Duel, Receipt #6 25-order live gas/log table, /preview/ Creator Launch Policy Wizard, 10/10 Sourcify (6 exact_match + 4 match) parity, THREAT-MODEL.md <-> visibility.json parity, submit-pack contractsGitRev verification, evidence.json ref existence, and zero CDN/local path/release hygiene checks",
     "at": "2026-12-30T08:25:00Z"
   }
 ]

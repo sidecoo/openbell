@@ -38,8 +38,8 @@ interface XrayResponse {
     orderingRentQuote: number;
     rentPctOfVolume: number;
     fcfsMaxToMinRatio: number;
-    extToDevRatio: number;
-    retailOverpaySavedPct: number;
+    extToDevRatio: number | null;
+    retailOverpaySavedPct: number | null;
     openBellIntraBatchSpreadPct: number;
   };
   priceSeries: XrayPricePoint[];
@@ -47,14 +47,14 @@ interface XrayResponse {
 
 const PRESET_XRAY_TOKENS = [
   {
-    label: "Dec 25 $4ZKORE (OpenFour V12 · ZEC)",
-    address: "0x8f62231967e84fffb7025fda779c4f85b202ffff",
-    note: "Wallet-hidden PrivacyNote launch — FCFS still caused 3.875x spread & 83.36% of bundled supply dumped",
+    label: "4.775x Flagship Snipe 0xdb08…4444 (Four.meme · BNB)",
+    address: "0xdb08af50f5616c22d7e79a70fe24320b91684444",
+    note: "Creator bought 5 BNB at floor; 20 external buys paid 3.033x dev avg — OpenBell saves 43.8% / 3.528 BNB ordering rent",
   },
   {
-    label: "4.775x Flagship Snipe (Four.meme · BNB)",
-    address: "0xdb08af50f5616c22d7e79a70fe24320b91684444",
-    note: "Creator bought 5 BNB at floor; 20 retail buys paid 3.033x dev avg (3.528 BNB rent)",
+    label: "Dec 25 $4ZKORE (OpenFour V12 · ZEC)",
+    address: "0x8f62231967e84fffb7025fda779c4f85b202ffff",
+    note: "Wallet-hidden PrivacyNote launch — 20 bundled wallets bought 51.0% (509.99M) at block 0 and dumped 83.36% of it (425.13M / 42.51% of 1B total); 0 external later buys in first 20 blocks",
   },
   {
     label: "Dec 29 Live Launch 造浪 (Four.meme · BNB)",
@@ -190,10 +190,15 @@ export function LiveSnipeXray() {
 
   function handleCopyShareCard() {
     if (!xray) return;
+    const lateBuyerLine =
+      xray.metrics.retailOverpaySavedPct !== null
+        ? `• External later buys (${xray.metrics.externalLaterBuys}): avg entry drops -${xray.metrics.retailOverpaySavedPct.toFixed(1)}% under uniform C(T)/T`
+        : `• External later buys in first 20 blocks: 0 (all ${xray.metrics.devOrBlock0Buys} buys occurred in dev/block-0)`;
     const text = [
       `OpenBell Live Snipe X-Ray · $${xray.token.symbol} (BSC Mainnet blk ${xray.token.createBlock ?? "?"})`,
       `• First 20 blocks: ${xray.metrics.buysInFirst20Blocks} FCFS buys (${xray.metrics.totalVolumeQuote} ${xray.token.quoteSymbol})`,
       `• FCFS entry price jump: ${xray.metrics.fcfsMaxToMinRatio.toFixed(3)}x (ordering rent: ${xray.metrics.orderingRentQuote} ${xray.token.quoteSymbol} = ${xray.metrics.rentPctOfVolume}% of vol)`,
+      lateBuyerLine,
       `• With OpenBell sealed uniform clearing C(T)/T: 0.00% intra-batch entry spread`,
       `Verify any Four.meme token live: https://openbell.sidecoo.com`,
     ].join("\n");
@@ -321,8 +326,16 @@ export function LiveSnipeXray() {
                   </div>
                   <div className="stat-card">
                     <div className="stat-label">LATE BUYER SAVINGS</div>
-                    <div className="stat-value lime">-{xray.metrics.retailOverpaySavedPct.toFixed(1)}%</div>
-                    <div className="stat-sub">Avg entry cost drop under uniform C(T)/T</div>
+                    <div className="stat-value lime">
+                      {xray.metrics.retailOverpaySavedPct !== null
+                        ? `-${xray.metrics.retailOverpaySavedPct.toFixed(1)}%`
+                        : "N/A"}
+                    </div>
+                    <div className="stat-sub">
+                      {xray.metrics.retailOverpaySavedPct !== null
+                        ? `Avg entry drop across ${xray.metrics.externalLaterBuys} external buys under C(T)/T`
+                        : "0 external later buys in first 20 blocks (all dev/blk-0)"}
+                    </div>
                   </div>
                   <div className="stat-card">
                     <div className="stat-label">OPENBELL INTRA-BATCH SPREAD</div>

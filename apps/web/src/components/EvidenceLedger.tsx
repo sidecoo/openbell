@@ -45,6 +45,15 @@ interface LiveReceipt6 {
     avgSubmitGas: number;
     gasSpread: number;
     gasSpreadPct: string;
+    warmFundedOrders1To22MinGas?: number;
+    warmFundedOrders1To22MaxGas?: number;
+    warmFundedOrders1To22Spread?: number;
+    warmFundedOrders1To22SpreadPct?: string;
+    warmAllOrders1To24MinGas?: number;
+    warmAllOrders1To24MaxGas?: number;
+    warmAllOrders1To24Spread?: number;
+    warmAllOrders1To24SpreadPct?: string;
+    unfundedGhostGasNote?: string;
     identicalBookAndCurrencyLogShape: boolean;
     clear6StepTotalGas: number;
   };
@@ -288,9 +297,19 @@ export function EvidenceLedger() {
                 (automated testnet demo wallets), cleared <code>k*={liveReceipt6.clearedTuple.k}</code>,{' '}
                 <code>T={liveReceipt6.clearedTuple.volume}</code> lots at uniform{' '}
                 <strong>{liveReceipt6.uniformAvgUnitsPerLot} cWBNB/lot</strong>,{' '}
-                <strong>{liveReceipt6.claimsCompleted}/{liveReceipt6.totalOrders}</strong> claimed, and live on-chain{' '}
-                <code>gasUsed</code> spread of only <strong>{liveReceipt6.liveSideChannelStats.gasSpreadPct}</strong> with
-                100% identical log shapes.
+                <strong>{liveReceipt6.claimsCompleted}/{liveReceipt6.totalOrders}</strong> claimed, and 100% identical
+                log shapes. Funded warm-slot orders <code>#1..#22</code> span only{' '}
+                <strong>
+                  {liveReceipt6.liveSideChannelStats.warmFundedOrders1To22Spread ?? 72} gas (
+                  {liveReceipt6.liveSideChannelStats.warmFundedOrders1To22SpreadPct ?? '0.0012%'})
+                </strong>
+                ; across all 24 warm-slot orders <code>#1..#24</code> including unfunded ghost bids{' '}
+                <code>#23/#24</code>, the range is{' '}
+                <strong>
+                  {formatNumber(liveReceipt6.liveSideChannelStats.warmAllOrders1To24Spread ?? 12861)} gas (
+                  {liveReceipt6.liveSideChannelStats.warmAllOrders1To24SpreadPct ?? '0.217%'})
+                </strong>{' '}
+                because never-funded wallets take the zero-balance <code>cWBNB</code> path (~12.8k gas lower).
               </p>
             </div>
             <button type="button" className="btn" onClick={() => setShowAll25Orders((v) => !v)}>
@@ -307,12 +326,16 @@ export function EvidenceLedger() {
               </div>
             </div>
             <div className="stat-card">
-              <div className="stat-label">LIVE GAS SPREAD (25 TXS)</div>
-              <div className="stat-value emerald">{liveReceipt6.liveSideChannelStats.gasSpreadPct}</div>
+              <div className="stat-label">WARM-SLOT GAS SPREAD</div>
+              <div className="stat-value emerald">
+                {liveReceipt6.liveSideChannelStats.warmFundedOrders1To22Spread ?? 72} /{' '}
+                {formatNumber(liveReceipt6.liveSideChannelStats.warmAllOrders1To24Spread ?? 12861)} gas
+              </div>
               <div className="stat-sub">
-                {formatNumber(liveReceipt6.liveSideChannelStats.minSubmitGas)}–
-                {formatNumber(liveReceipt6.liveSideChannelStats.maxSubmitGas)} gas (avg{' '}
-                {formatNumber(liveReceipt6.liveSideChannelStats.avgSubmitGas)})
+                Funded #1..#22: {liveReceipt6.liveSideChannelStats.warmFundedOrders1To22SpreadPct ?? '0.0012%'} · All
+                warm #1..#24 incl. 2 ghost:{' '}
+                {liveReceipt6.liveSideChannelStats.warmAllOrders1To24SpreadPct ?? '0.217%'} (total 25-tx cold+warm:{' '}
+                {liveReceipt6.liveSideChannelStats.gasSpreadPct})
               </div>
             </div>
             <div className="stat-card">

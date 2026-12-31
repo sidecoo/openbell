@@ -56,7 +56,8 @@ export function HeroJudgeStrip({ onNavigateTab, onJumpToSandbox, onStartGuestFlo
   const duelA = abDuel.launchA_standardFcfs;
   const duelB = abDuel.launchB_openBellSealed;
 
-  // Step 1: Query an ACTIVE live PREPARING/OPEN book from Worker v5.1 so judge observes REAL allowed=false (OpeningClosed 0x44d31dfa)
+  // Step 1: Read-only probe against any active PREPARING/OPEN book (readOnly=true never spends Worker tBNB to launch a new book)
+  // so judge observes REAL allowed=false (OpeningClosed 0x44d31dfa) or settled-clone contrast with zero Worker drain
   async function handleStep1SniperCheck() {
     setStep1Busy(true);
     try {
@@ -69,11 +70,17 @@ export function HeroJudgeStrip({ onNavigateTab, onJumpToSandbox, onStartGuestFlo
         const resp = await fetch(`${CHAIN_97_V2.defaultSandboxSignerUrl}/api/guest-book`, {
           method: "POST",
           headers: { "content-type": "application/json" },
-          body: JSON.stringify({}),
+          body: JSON.stringify({ readOnly: true }),
         });
         if (resp.ok) {
-          const j = (await resp.json()) as { ok?: boolean; token?: Address; book?: Address; phaseName?: string };
-          if (j.ok && j.token && j.book) {
+          const j = (await resp.json()) as {
+            ok?: boolean;
+            active?: boolean;
+            token?: Address | null;
+            book?: Address | null;
+            phaseName?: string;
+          };
+          if (j.ok && j.active && j.token && j.book) {
             activeToken = j.token;
             activeBook = j.book;
             activePhase = j.phaseName ?? "OPEN";
@@ -190,7 +197,7 @@ export function HeroJudgeStrip({ onNavigateTab, onJumpToSandbox, onStartGuestFlo
       const resp = await fetch(`${CHAIN_97_V2.defaultSandboxSignerUrl}/health`);
       const data = (await resp.json()) as { ok?: boolean; version?: string; chainId?: number; defaults?: { window?: number } };
       if (resp.ok && data.ok) {
-        setWorkerPing(`Worker v${data.version ?? "5.1.0"} · HTTP 200 · ${data.defaults?.window ?? 90}s Fast Bell`);
+        setWorkerPing(`Worker v${data.version ?? "5.2.0"} · HTTP 200 · ${data.defaults?.window ?? 90}s Fast Bell`);
       } else {
         setWorkerPing(`Worker HTTP ${resp.status}`);
       }
@@ -211,7 +218,7 @@ export function HeroJudgeStrip({ onNavigateTab, onJumpToSandbox, onStartGuestFlo
         <div className="btn-row">
           <span className="pill pill-emerald">CHAIN-97 DEV FORK · cWBNB · cBNC4</span>
           <button type="button" className="btn btn-compact" onClick={() => void handlePingSandboxWorker()}>
-            {workerPing ?? "Worker v5.1: 90s Guest Bell"}
+            {workerPing ?? "Worker v5.2: 90s Guest Bell"}
           </button>
         </div>
       </div>
@@ -221,7 +228,7 @@ export function HeroJudgeStrip({ onNavigateTab, onJumpToSandbox, onStartGuestFlo
         <article className={`hero-step-card ${step1Out?.ok ? "done" : ""}`}>
           <div className="hero-step-top">
             <span className="step-num">STEP 1 · LIVE SNIPER BLOCK</span>
-            <span className="pill pill-muted">0 GAS · LIVE CHAIN 97</span>
+            <span className="pill pill-muted">0 User Gas (Worker-Sponsored Testnet)</span>
           </div>
           <h2 className="hero-step-title">Watch Direct Sniper Buys Get Blocked</h2>
           <p className="hero-step-desc">
@@ -263,9 +270,10 @@ export function HeroJudgeStrip({ onNavigateTab, onJumpToSandbox, onStartGuestFlo
           </div>
           <h2 className="hero-step-title">X-Ray Any BSC Mainnet Four.meme Coin</h2>
           <p className="hero-step-desc">
-            Paste any Four.meme token (incl. <code>$4ZKORE</code>) for a 2-sec live BSC Mainnet snipe scan, or inspect
-            our controlled Chain-97 A/B duel: same 50-lot demand, <strong>{duelA.maxToMinRatio.toFixed(2)}x</strong>{" "}
-            FCFS spread vs <strong>0.00%</strong> on OpenBell.
+            Paste any Four.meme token (e.g. flagship <code>0xdb08…4444</code>: <code>3.033x → 1.000x</code>,{" "}
+            <strong>43.8%</strong> / <strong>3.528 BNB</strong> saved across 20 external buys, or <code>$4ZKORE</code>)
+            or inspect our controlled Chain-97 A/B duel: <strong>{duelA.maxToMinRatio.toFixed(2)}x</strong> FCFS vs{" "}
+            <strong>0.00%</strong> on OpenBell.
           </p>
           <div className="hero-replay-metrics mono">
             <div>

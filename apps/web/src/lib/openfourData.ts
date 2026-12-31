@@ -419,7 +419,7 @@ export const OPENFOUR_SLOTS: readonly OpenFourSlot[] = [
     descriptorTag: 'callbook.mode_curve',
     origin: 'External FHE Engine',
     summary: 'OpeningLauncher runs core.createToken + auction.register atomically with expectedPayer == msg.sender (OB-03 closed), deploying an isolated pure-immutable EIP-1167 OpeningBook clone and dedicated LotWrapper with zero admin keys.',
-    verification: '29/29 OpeningTest + 3/3 DifferentialTest (200 fuzz) + 2/2 OfficialCore dual-chain fork + 5 live Chain-97 receipts',
+    verification: '29/29 OpeningTest + 3/3 DifferentialTest (200 fuzz) + 2/2 OfficialCore dual-chain fork + 6 live Chain-97 receipts',
   },
 ];
 

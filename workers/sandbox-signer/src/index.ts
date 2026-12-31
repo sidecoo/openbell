@@ -11,6 +11,7 @@ import {
   isAddress,
   isHex,
   keccak256,
+  maxUint256,
   parseAbi,
   parseEther,
   type Address,
@@ -35,9 +36,26 @@ interface Env {
   RPC_URL_56?: string;
 }
 
-const WORKER_VERSION = "5.1.0";
+const WORKER_VERSION = "5.2.0";
 const DEFAULT_GUEST_PREP_SEC = 30;
 const DEFAULT_GUEST_WINDOW_SEC = 90;
+// Reliable per-round cWBNB top-up for Demo Counterparties #1 (2@L3=848) & #2 (1@L2=385)
+// Prevents silent depletion into unfunded ghost bids regardless of isolate restarts
+const DEMO_CP_WRAP_PER_ROUND_WEI = parseEther("0.0015"); // 1,500 cWBNB units per round
+
+// Matches vendor/callbook/src/Clearing.sol enum State
+const ENGINE_STATE = {
+  NONE: 0,
+  OPEN: 1,
+  CLEARING: 2,
+  DECRYPTING: 3,
+  PRICED: 4,
+  UNWRAP_REQUESTED: 5,
+  UNWRAPPED: 6,
+  ABORTING: 7,
+  REFUNDING: 8,
+  SETTLED: 9,
+} as const;
 
 const BONDING_V1_TABLE = [
   0, 8, 17, 25, 33, 40, 46, 51, 56, 61, 65, 69, 73, 76, 79, 79,
@@ -74,6 +92,8 @@ const AUCTION_ABI = parseAbi([
 const BOOK_ABI = parseAbi([
   "function token() view returns (address)",
   "function opensAt() view returns (uint64)",
+  "function deadline() view returns (uint64)",
+  "function bondLeft() view returns (uint256)",
   "function nOrders() view returns (uint256)",
   "function cost() view returns (uint64)",
   "function spentWei() view returns (uint256)",
@@ -98,6 +118,7 @@ const BOOK_ABI = parseAbi([
 const WBNB_ABI = parseAbi([
   "function deposit() payable",
   "function approve(address spender, uint256 value) returns (bool)",
+  "function allowance(address owner, address spender) view returns (uint256)",
   "function balanceOf(address owner) view returns (uint256)",
 ]);
 const CWBNB_ABI = parseAbi([
@@ -210,16 +231,21 @@ function getDemoCounterpartyAccounts(env: Env) {
 function getTestnetTransport(env: Env) {
   const primary = env.RPC_URL_97?.trim() || DEFAULT_RPC_97;
   return fallback([
-    http(primary, { timeout: 15_000, retryCount: 1 }),
-    http(FALLBACK_RPC_97, { timeout: 15_000, retryCount: 1 }),
-    http(FALLBACK_RPC_97_B, { timeout: 15_000, retryCount: 1 }),
+    http(primary, { timeout: 15_000, retryCount: 0 }),
+    http(FALLBACK_RPC_97, { timeout: 15_000, retryCount: 0 }),
+    http(FALLBACK_RPC_97_B, { timeout: 15_000, retryCount: 0 }),
   ]);
 }
 
 function getClients(env: Env) {
   const account = getSignerAccount(env);
   const transport = getTestnetTransport(env);
-  const publicClient = createPublicClient({ chain: bscTestnet, transport, pollingInterval: 4_000 });
+  const publicClient = createPublicClient({
+    chain: bscTestnet,
+    transport,
+    batch: { multicall: true },
+    pollingInterval: 4_000,
+  });
   const walletClient = createWalletClient({ account, chain: bscTestnet, transport });
   return { account, publicClient, walletClient, transport };
 }
@@ -233,65 +259,185 @@ async function getGasPrice97(publicClient: ReturnType<typeof getClients>["public
   }
 }
 
+async function assertReceiptSuccess(
+  publicClient: ReturnType<typeof getClients>["publicClient"],
+  hash: Hex,
+  label: string,
+  timeout = 45_000,
+) {
+  const deadline = Date.now() + timeout;
+  // Lightweight direct receipt poller (1 subrequest per poll vs viem's 3-4 subrequest waitForTransactionReceipt)
+  await new Promise((r) => setTimeout(r, 2_500));
+  while (true) {
+    try {
+      const rcpt = await publicClient.getTransactionReceipt({ hash });
+      if (rcpt.status !== "success") {
+        throw new Error(`${label} transaction reverted on-chain (${hash}).`);
+      }
+      return rcpt;
+    } catch (e) {
+      if (e instanceof Error && e.message.includes("reverted on-chain")) throw e;
+      if (Date.now() >= deadline) {
+        throw new Error(`${label} receipt timeout after ${timeout}ms (${hash}).`);
+      }
+      await new Promise((r) => setTimeout(r, 2_500));
+    }
+  }
+}
+
+async function verifyRegisteredOpeningBook(
+  env: Env,
+  publicClient: ReturnType<typeof getClients>["publicClient"],
+  bookAddr: Address,
+  expectedToken?: Address,
+): Promise<{ valid: true; token: Address } | { valid: false; reason: string }> {
+  try {
+    const tok =
+      expectedToken ??
+      ((await publicClient.readContract({ address: bookAddr, abi: BOOK_ABI, functionName: "token" })) as Address);
+    if (!isAddress(tok) || tok.toLowerCase() === ZERO_ADDR) {
+      return { valid: false, reason: "Target contract did not return a valid token address." };
+    }
+    const regBook = (await publicClient.readContract({
+      address: env.OPENING_AUCTION as Address,
+      abi: AUCTION_ABI,
+      functionName: "book",
+      args: [tok],
+    })) as Address;
+    if (regBook.toLowerCase() !== bookAddr.toLowerCase()) {
+      return { valid: false, reason: "Book address is not registered on OpeningAuction." };
+    }
+    return { valid: true, token: tok };
+  } catch {
+    return { valid: false, reason: "Book address failed OpeningAuction registration verification." };
+  }
+}
+
 async function tryReclaimBookBond(
   env: Env,
   bookAddr: Address,
   tokenAddr?: Address,
-): Promise<{ reclaimed: boolean; txHash?: Hex; reason?: string }> {
+): Promise<{
+  reclaimed: boolean;
+  invalidBook?: boolean;
+  abortTxHash?: Hex;
+  refundTxs?: Hex[];
+  txHash?: Hex;
+  engineState?: number;
+  reason?: string;
+}> {
   const { account, publicClient, walletClient } = getClients(env);
   try {
-    const tok =
-      tokenAddr ??
-      ((await publicClient.readContract({ address: bookAddr, abi: BOOK_ABI, functionName: "token" })) as Address);
-    const [phaseNum, info, credits] = await Promise.all([
-      publicClient.readContract({ address: env.OPENING_AUCTION as Address, abi: AUCTION_ABI, functionName: "phase", args: [tok] }),
+    const reg = await verifyRegisteredOpeningBook(env, publicClient, bookAddr, tokenAddr);
+    if (!reg.valid) {
+      return { reclaimed: false, invalidBook: true, reason: reg.reason };
+    }
+    const tok = reg.token;
+    const [info, credits, bondLeft, deadlineBig, nOrdersBig, latestBlk] = await Promise.all([
       publicClient.readContract({ address: bookAddr, abi: BOOK_ABI, functionName: "info", args: [1n] }),
       publicClient.readContract({ address: bookAddr, abi: BOOK_ABI, functionName: "credits", args: [account.address] }),
+      publicClient.readContract({ address: bookAddr, abi: BOOK_ABI, functionName: "bondLeft" }),
+      publicClient.readContract({ address: bookAddr, abi: BOOK_ABI, functionName: "deadline" }),
+      publicClient.readContract({ address: bookAddr, abi: BOOK_ABI, functionName: "nOrders" }),
+      publicClient.getBlock({ blockTag: "latest" }),
     ]);
-    const phaseName = AUCTION_PHASES[Number(phaseNum)] ?? "";
+    let engineState = Number(info[0]);
     const closeAt = Number(info[1]);
-    const nowSec = Math.floor(Date.now() / 1000);
+    const deadlineSec = Number(deadlineBig || 1800n);
+    const nOrders = Number(nOrdersBig);
+    const chainNow = Number(latestBlk.timestamp);
+    const gp = await getGasPrice97(publicClient);
+    let abortTxHash: Hex | undefined;
+    const refundTxs: Hex[] = [];
 
-    // If strict expiry (> closeAt + 1800s) has passed and book is still stuck pre-terminal, abort(1) first to credit bond
-    if (phaseName !== "EXECUTED" && phaseName !== "REFUNDING" && nowSec > closeAt + 1805) {
-      const abortHash = await walletClient.sendTransaction({
+    // Use actual engine state info[0] (NOT OpeningBook.phase(), which returns REFUNDING upon expiry even while state==OPEN)
+    const isPreTerminal =
+      engineState !== ENGINE_STATE.NONE &&
+      engineState !== ENGINE_STATE.SETTLED &&
+      engineState !== ENGINE_STATE.REFUNDING;
+    if (isPreTerminal && chainNow > closeAt + deadlineSec) {
+      abortTxHash = await walletClient.sendTransaction({
         account,
         to: bookAddr,
         gas: 1_200_000n,
-        gasPrice: await getGasPrice97(publicClient),
+        gasPrice: gp,
         data: encodeFunctionData({ abi: BOOK_ABI, functionName: "abort", args: [1n] }),
       });
-      await publicClient.waitForTransactionReceipt({ hash: abortHash, timeout: 30_000 });
+      await assertReceiptSuccess(publicClient, abortTxHash, "abort(1)", 45_000);
+      const refreshedInfo = await publicClient.readContract({
+        address: bookAddr,
+        abi: BOOK_ABI,
+        functionName: "info",
+        args: [1n],
+      });
+      engineState = Number(refreshedInfo[0]);
+    }
+
+    // If book is now in engine REFUNDING with unclaimed orders (e.g. Demo Counterparties), release escrowed cWBNB & earn CLAIM_SHARE
+    if (engineState === ENGINE_STATE.REFUNDING && nOrders > 0 && nOrders <= 6) {
+      for (let i = 0; i < nOrders; i++) {
+        const rec = await publicClient.readContract({
+          address: bookAddr,
+          abi: BOOK_ABI,
+          functionName: "receipt",
+          args: [BigInt(i)],
+        });
+        if (rec.claimed) continue;
+        const hr = await walletClient.sendTransaction({
+          account,
+          to: bookAddr,
+          gas: 4_000_000n,
+          gasPrice: gp,
+          data: encodeFunctionData({ abi: BOOK_ABI, functionName: "claimRefund", args: [BigInt(i)] }),
+        });
+        await assertReceiptSuccess(publicClient, hr, `claimRefund(${i})`, 45_000);
+        refundTxs.push(hr);
+      }
     }
 
     const updatedCredits =
-      credits > 0n
-        ? credits
-        : await publicClient.readContract({
+      abortTxHash || refundTxs.length > 0
+        ? await publicClient.readContract({
             address: bookAddr,
             abi: BOOK_ABI,
             functionName: "credits",
             args: [account.address],
-          });
+          })
+        : credits;
 
     if (updatedCredits > 0n) {
       const wHash = await walletClient.sendTransaction({
         account,
         to: bookAddr,
         gas: 200_000n,
-        gasPrice: await getGasPrice97(publicClient),
+        gasPrice: gp,
         data: encodeFunctionData({ abi: BOOK_ABI, functionName: "withdraw", args: [account.address] }),
       });
-      await publicClient.waitForTransactionReceipt({ hash: wHash, timeout: 30_000 });
+      await assertReceiptSuccess(publicClient, wHash, "withdraw", 45_000);
       trackedBondBooks.delete(bookAddr.toLowerCase());
-      return { reclaimed: true, txHash: wHash };
+      return { reclaimed: true, abortTxHash, refundTxs: refundTxs.length ? refundTxs : undefined, txHash: wHash, engineState };
     }
-    if (phaseName === "EXECUTED" || phaseName === "REFUNDING") {
+
+    const updatedBondLeft = abortTxHash
+      ? await publicClient.readContract({ address: bookAddr, abi: BOOK_ABI, functionName: "bondLeft" })
+      : bondLeft;
+    // Only stop tracking once the book is genuinely terminal with zero remaining bond & credits
+    if (
+      updatedBondLeft === 0n &&
+      updatedCredits === 0n &&
+      (engineState === ENGINE_STATE.SETTLED || engineState === ENGINE_STATE.REFUNDING)
+    ) {
       trackedBondBooks.delete(bookAddr.toLowerCase());
     }
-    return { reclaimed: false, reason: `credits=0 (phase=${phaseName})` };
+    return {
+      reclaimed: false,
+      abortTxHash,
+      refundTxs: refundTxs.length ? refundTxs : undefined,
+      engineState,
+      reason: `credits=0 bondLeft=${updatedBondLeft.toString()} engineState=${engineState} token=${tok}`,
+    };
   } catch (e) {
-    return { reclaimed: false, reason: e instanceof Error ? e.message.slice(0, 120) : "reclaim error" };
+    return { reclaimed: false, reason: e instanceof Error ? e.message.slice(0, 160) : "reclaim error" };
   }
 }
 
@@ -447,13 +593,13 @@ async function buildSignedLaunchPayload(
 
 async function ensureActiveGuestBook(
   env: Env,
-  opts?: { forceFresh?: boolean; windowSec?: number },
-): Promise<{ book: CachedGuestBook; reused: boolean; phaseName: string; reclaimedBonds: string[] }> {
+  opts?: { readOnly?: boolean; windowSec?: number },
+): Promise<{ book: CachedGuestBook | null; reused: boolean; phaseName: string; reclaimedBonds: string[] }> {
   const { account, publicClient, walletClient } = getClients(env);
   const nowSec = Math.floor(Date.now() / 1000);
   const targetWindow = Math.max(60, Math.min(180, Math.floor(opts?.windowSec ?? DEFAULT_GUEST_WINDOW_SEC)));
 
-  if (!opts?.forceFresh && cachedGuestBook && cachedGuestBook.closeAt > nowSec + 35) {
+  if (cachedGuestBook && cachedGuestBook.closeAt > nowSec + 35) {
     try {
       const [ph, nOrders] = await Promise.all([
         publicClient.readContract({
@@ -473,8 +619,13 @@ async function ensureActiveGuestBook(
         return { book: cachedGuestBook, reused: true, phaseName, reclaimedBonds: [] };
       }
     } catch {
-      // Fall through to launch a fresh fast guest book
+      // Fall through
     }
+  }
+
+  // Read-only probe (e.g. Hero Step 1 sniper check): never spend Worker tBNB launching a new book
+  if (opts?.readOnly) {
+    return { book: null, reused: true, phaseName: "NONE", reclaimedBonds: [] };
   }
 
   if (guestBookLaunchLock) {
@@ -487,22 +638,25 @@ async function ensureActiveGuestBook(
     };
   }
 
-  // Reclaim any expired / settled launch bonds before spending 0.005 tBNB on a new book
-  const reclaimedBonds = await sweepTrackedExpiredBonds(env);
-
-  const today = utcDayKey();
-  if (guestBookDay !== today) {
-    guestBookDay = today;
-    guestBookDailyLaunches = 0;
-  }
-  if (guestBookDailyLaunches >= 24) {
-    throw new Error("Daily shared guest book cap reached (24/day). Use Recorded Live Run Fallback or connect MetaMask.");
-  }
-  if (!opts?.forceFresh && Date.now() - lastGuestBookLaunchMs < 25_000 && cachedGuestBook) {
-    return { book: cachedGuestBook, reused: true, phaseName: "PREPARING", reclaimedBonds };
-  }
-
+  // Acquire launch lock synchronously BEFORE any async RPC / bond sweep to eliminate concurrent double-launch race
+  let reclaimedBondsOut: string[] = [];
+  let reusedInsideLock = false;
   guestBookLaunchLock = (async () => {
+    reclaimedBondsOut = await sweepTrackedExpiredBonds(env);
+
+    const today = utcDayKey();
+    if (guestBookDay !== today) {
+      guestBookDay = today;
+      guestBookDailyLaunches = 0;
+    }
+    if (guestBookDailyLaunches >= 24) {
+      throw new Error("Daily shared guest book cap reached (24/day). Use Recorded Live Run Fallback or connect MetaMask.");
+    }
+    if (Date.now() - lastGuestBookLaunchMs < 25_000 && cachedGuestBook) {
+      reusedInsideLock = true;
+      return cachedGuestBook;
+    }
+
     const signerBal = await publicClient.getBalance({ address: account.address });
     if (signerBal < parseEther("0.007")) {
       throw new Error("Sandbox signer balance low for launching a new guest book.");
@@ -529,10 +683,7 @@ async function ensureActiveGuestBook(
       }),
     });
 
-    const rcpt = await publicClient.waitForTransactionReceipt({ hash, timeout: 45_000 });
-    if (rcpt.status !== "success") {
-      throw new Error(`Guest book launch tx reverted on-chain (${hash}).`);
-    }
+    const rcpt = await assertReceiptSuccess(publicClient, hash, "Guest book launch", 45_000);
     let bookAddr: Address | null = null;
     let tokenAddr: Address | null = null;
     for (const log of rcpt.logs) {
@@ -574,9 +725,9 @@ async function ensureActiveGuestBook(
     const launched = await guestBookLaunchLock;
     return {
       book: launched,
-      reused: false,
+      reused: reusedInsideLock,
       phaseName: Math.floor(Date.now() / 1000) >= launched.opensAt ? "OPEN" : "PREPARING",
-      reclaimedBonds,
+      reclaimedBonds: reclaimedBondsOut,
     };
   } finally {
     guestBookLaunchLock = null;
@@ -899,14 +1050,12 @@ async function runBscMainnetXray(env: Env, tokenAddr: Address) {
   }
   const rawChunks = await Promise.all(
     ranges.map(([fromBlock, toBlock]) =>
-      pc56
-        .getLogs({
-          address: contractAddr,
-          fromBlock,
-          toBlock,
-          ...(isOpenFour ? { topics: [null, tokTopic] } : {}),
-        })
-        .catch(() => []),
+      pc56.getLogs({
+        address: contractAddr,
+        fromBlock,
+        toBlock,
+        ...(isOpenFour ? { topics: [null, tokTopic] } : {}),
+      }),
     ),
   );
   const allLogs = rawChunks.flat();
@@ -1009,8 +1158,8 @@ async function runBscMainnetXray(env: Env, tokenAddr: Address) {
   const extCost = extBuys.reduce((s, b) => s + b.costQuote, 0);
   const extTok = extBuys.reduce((s, b) => s + b.tokens, 0);
   const devAvgPrice = devTok > 0 ? devCost / devTok : minPrice;
-  const extAvgPrice = extTok > 0 ? extCost / extTok : maxPrice;
-  const extToDevRatio = devAvgPrice > 0 && extTok > 0 ? extAvgPrice / devAvgPrice : fcfsMaxToMinRatio;
+  const extAvgPrice = extTok > 0 ? extCost / extTok : null;
+  const extToDevRatio = devAvgPrice > 0 && extAvgPrice !== null ? extAvgPrice / devAvgPrice : null;
 
   const orderingRentQuote = buys.reduce(
     (s, b) => (b.unitPrice > uniformPrice ? s + (b.unitPrice - uniformPrice) * b.tokens : s),
@@ -1018,9 +1167,9 @@ async function runBscMainnetXray(env: Env, tokenAddr: Address) {
   );
   const rentPctOfVolume = totalCostQuote > 0 ? (orderingRentQuote / totalCostQuote) * 100 : 0;
   const retailSavingPct =
-    extAvgPrice > 0 && uniformPrice > 0 && extAvgPrice > uniformPrice
+    extAvgPrice !== null && extAvgPrice > 0 && uniformPrice > 0 && extAvgPrice > uniformPrice
       ? ((extAvgPrice - uniformPrice) / extAvgPrice) * 100
-      : 0;
+      : null;
 
   const priceSeries = buys.slice(0, 40).map((b) => ({
     idx: b.idx,
@@ -1058,8 +1207,8 @@ async function runBscMainnetXray(env: Env, tokenAddr: Address) {
       orderingRentQuote: Number(orderingRentQuote.toFixed(5)),
       rentPctOfVolume: Number(rentPctOfVolume.toFixed(2)),
       fcfsMaxToMinRatio: Number(fcfsMaxToMinRatio.toFixed(3)),
-      extToDevRatio: Number(extToDevRatio.toFixed(3)),
-      retailOverpaySavedPct: Number(retailSavingPct.toFixed(1)),
+      extToDevRatio: extToDevRatio !== null ? Number(extToDevRatio.toFixed(3)) : null,
+      retailOverpaySavedPct: retailSavingPct !== null ? Number(retailSavingPct.toFixed(1)) : null,
       openBellIntraBatchSpreadPct: 0,
     },
     priceSeries,
@@ -1145,7 +1294,7 @@ async function handleRequest(
       });
     }
     const tokenAddr = tokenRaw as Address;
-    const cacheKey = new Request(`https://openbell-xray-cache.internal/v1/${tokenAddr.toLowerCase()}`);
+    const cacheKey = new Request(`https://openbell-xray-cache.internal/v2/${tokenAddr.toLowerCase()}`);
     const cache = (caches as unknown as { default?: Cache }).default;
     if (cache) {
       const cached = await cache.match(cacheKey);
@@ -1314,6 +1463,7 @@ async function handleRequest(
   }
 
   // 2. Guest fast 90-second book (prep=30s, window=90s) + automatic expired bond reclaim
+  // Supports readOnly=true for zero-spend live active-book lookup; public forceFresh is disabled.
   if (req.method === "POST" && (url.pathname === "/api/guest-book" || url.pathname === "/api/guest-fast-round")) {
     let body: Record<string, unknown> = {};
     try {
@@ -1322,17 +1472,32 @@ async function handleRequest(
       body = {};
     }
     try {
-      const forceFresh = Boolean(body.forceFresh);
+      const readOnly = Boolean(body.readOnly);
       const reqWindow = Number(body.window ?? DEFAULT_GUEST_WINDOW_SEC);
       const { book, reused, phaseName, reclaimedBonds } = await ensureActiveGuestBook(env, {
-        forceFresh,
+        readOnly,
         windowSec: Number.isFinite(reqWindow) ? reqWindow : DEFAULT_GUEST_WINDOW_SEC,
       });
+      if (!book) {
+        return new Response(
+          JSON.stringify({
+            ok: true,
+            chainId: Number(env.CHAIN_ID || 97),
+            active: false,
+            reused: true,
+            phaseName: "NONE",
+            book: null,
+            token: null,
+          }),
+          { status: 200, headers },
+        );
+      }
       const [co1, co2] = getDemoCounterpartyAccounts(env);
       return new Response(
         JSON.stringify({
           ok: true,
           chainId: Number(env.CHAIN_ID || 97),
+          active: true,
           reused,
           phaseName,
           book: book.book,
@@ -1408,18 +1573,12 @@ async function handleRequest(
     const ladderId = info[3];
     const [co1, co2] = getDemoCounterpartyAccounts(env);
     const coAccounts = [co1, co2];
-    const gp = await getGasPrice97(publicClient);
-    const coBidResults: Array<{ role: string; address: Address; txHash: Hex; explorerUrl: string }> = [];
-
-    // Pre-fetch sponsor nonce once so funding both Demo Counterparties never collides
-    let sponsorNonce = await publicClient.getTransactionCount({ address: sponsorAcc.address, blockTag: "pending" });
-
+    const parsedBids: Array<{ qHandle: Hex; lHandle: Hex; inputProof: Hex }> = [];
     for (let i = 0; i < 2; i++) {
       const bIn = bidsRaw[i] as { address?: string; qHandle?: string; lHandle?: string; inputProof?: string };
-      const coAcc = coAccounts[i];
       if (
         !bIn?.address ||
-        bIn.address.toLowerCase() !== coAcc.address.toLowerCase() ||
+        bIn.address.toLowerCase() !== coAccounts[i]!.address.toLowerCase() ||
         !isHex(bIn.qHandle) ||
         !isHex(bIn.lHandle) ||
         !isHex(bIn.inputProof)
@@ -1429,97 +1588,156 @@ async function handleRequest(
           { status: 400, headers },
         );
       }
+      parsedBids.push({
+        qHandle: bIn.qHandle as Hex,
+        lHandle: bIn.lHandle as Hex,
+        inputProof: bIn.inputProof as Hex,
+      });
+    }
 
-      const coWc = createWalletClient({ account: coAcc, chain: bscTestnet, transport });
-      const [nativeBal, encBal, isOp, coStartNonce] = await Promise.all([
-        publicClient.getBalance({ address: coAcc.address }),
-        publicClient.readContract({ address: CWBNB_97, abi: CWBNB_ABI, functionName: "confidentialBalanceOf", args: [coAcc.address] }),
-        publicClient.readContract({ address: CWBNB_97, abi: CWBNB_ABI, functionName: "isOperator", args: [coAcc.address, bookAddr] }),
-        publicClient.getTransactionCount({ address: coAcc.address, blockTag: "pending" }),
-      ]);
-      let coNonce = coStartNonce;
+    const gp = await getGasPrice97(publicClient);
+    const wrapPerCp = DEMO_CP_WRAP_PER_ROUND_WEI; // 0.0015 tBNB -> 1,500 cWBNB per counterparty per round
+    const totalWrapWei = wrapPerCp * 2n;
+    const minCoNative = ORDER_FEE_WEI + parseEther("0.0022"); // gas + order fee (wrap is sponsored directly by sponsorAcc)
 
-      const minNative = encBal === ZERO_BYTES32 ? parseEther("0.0055") : parseEther("0.0018");
-      if (nativeBal < minNative) {
-        const topup = minNative - nativeBal + parseEther("0.0012");
-        const hFund = await sponsorWc.sendTransaction({
+    // Batch all read state in one multicall/parallel tick to minimize Worker subrequests
+    const [
+      sponsorNonceStart,
+      sponsorWbnbAllow,
+      co1Native,
+      co2Native,
+      co1Op,
+      co2Op,
+      co1NonceStart,
+      co2NonceStart,
+    ] = await Promise.all([
+      publicClient.getTransactionCount({ address: sponsorAcc.address, blockTag: "pending" }),
+      publicClient.readContract({
+        address: env.WBNB_97 as Address,
+        abi: WBNB_ABI,
+        functionName: "allowance",
+        args: [sponsorAcc.address, CWBNB_97],
+      }),
+      publicClient.getBalance({ address: co1.address }),
+      publicClient.getBalance({ address: co2.address }),
+      publicClient.readContract({ address: CWBNB_97, abi: CWBNB_ABI, functionName: "isOperator", args: [co1.address, bookAddr] }),
+      publicClient.readContract({ address: CWBNB_97, abi: CWBNB_ABI, functionName: "isOperator", args: [co2.address, bookAddr] }),
+      publicClient.getTransactionCount({ address: co1.address, blockTag: "pending" }),
+      publicClient.getTransactionCount({ address: co2.address, blockTag: "pending" }),
+    ]);
+
+    // Pipeline all sponsor prep txs with sequential nonces:
+    // 1) WBNB.deposit(0.003) -> 2) one-time WBNB.approve(maxUint256) -> 3) CWBNB.wrap(co1, 0.0015) -> 4) CWBNB.wrap(co2, 0.0015)
+    // -> 5) native gas top-ups for co1/co2 if needed.
+    // Waiting only on the final sponsor tx guarantees all prior sponsor nonces have mined (cuts subrequests 4x!).
+    let sponsorNonce = sponsorNonceStart;
+    await sponsorWc.sendTransaction({
+      account: sponsorAcc,
+      to: env.WBNB_97 as Address,
+      value: totalWrapWei,
+      gas: 80_000n,
+      gasPrice: gp,
+      nonce: sponsorNonce++,
+      data: encodeFunctionData({ abi: WBNB_ABI, functionName: "deposit" }),
+    });
+    if (sponsorWbnbAllow < totalWrapWei) {
+      await sponsorWc.sendTransaction({
+        account: sponsorAcc,
+        to: env.WBNB_97 as Address,
+        gas: 80_000n,
+        gasPrice: gp,
+        nonce: sponsorNonce++,
+        data: encodeFunctionData({ abi: WBNB_ABI, functionName: "approve", args: [CWBNB_97, maxUint256] }),
+      });
+    }
+    const wrapHash1 = await sponsorWc.sendTransaction({
+      account: sponsorAcc,
+      to: CWBNB_97,
+      gas: 1_500_000n,
+      gasPrice: gp,
+      nonce: sponsorNonce++,
+      data: encodeFunctionData({ abi: CWBNB_ABI, functionName: "wrap", args: [co1.address, wrapPerCp] }),
+    });
+    let lastSponsorHash = await sponsorWc.sendTransaction({
+      account: sponsorAcc,
+      to: CWBNB_97,
+      gas: 1_500_000n,
+      gasPrice: gp,
+      nonce: sponsorNonce++,
+      data: encodeFunctionData({ abi: CWBNB_ABI, functionName: "wrap", args: [co2.address, wrapPerCp] }),
+    });
+    const wrapHash2 = lastSponsorHash;
+
+    const coNatives = [co1Native, co2Native];
+    for (let i = 0; i < 2; i++) {
+      if (coNatives[i]! < minCoNative) {
+        const topup = minCoNative - coNatives[i]! + parseEther("0.001");
+        lastSponsorHash = await sponsorWc.sendTransaction({
           account: sponsorAcc,
-          to: coAcc.address,
+          to: coAccounts[i]!.address,
           value: topup,
           gas: 21_000n,
           gasPrice: gp,
           nonce: sponsorNonce++,
         });
-        await publicClient.waitForTransactionReceipt({ hash: hFund, timeout: 30_000 });
       }
-
-      // Pipeline wrap + setOperator with explicit sequential nonces, waiting only on the final prep tx (cuts Worker subrequests 4x!)
-      let lastPrepHash: Hex | null = null;
-      if (encBal === ZERO_BYTES32) {
-        const wrapAmt = parseEther("0.003"); // 3,000 cWBNB units (reusable across multiple guest rounds)
-        await coWc.sendTransaction({
-          account: coAcc,
-          to: env.WBNB_97 as Address,
-          value: wrapAmt,
-          gas: 80_000n,
-          gasPrice: gp,
-          nonce: coNonce++,
-          data: encodeFunctionData({ abi: WBNB_ABI, functionName: "deposit" }),
-        });
-        await coWc.sendTransaction({
-          account: coAcc,
-          to: env.WBNB_97 as Address,
-          gas: 80_000n,
-          gasPrice: gp,
-          nonce: coNonce++,
-          data: encodeFunctionData({ abi: WBNB_ABI, functionName: "approve", args: [CWBNB_97, wrapAmt] }),
-        });
-        lastPrepHash = await coWc.sendTransaction({
-          account: coAcc,
-          to: CWBNB_97,
-          gas: 1_500_000n,
-          gasPrice: gp,
-          nonce: coNonce++,
-          data: encodeFunctionData({ abi: CWBNB_ABI, functionName: "wrap", args: [coAcc.address, wrapAmt] }),
-        });
-      }
-
-      if (!isOp) {
-        lastPrepHash = await coWc.sendTransaction({
-          account: coAcc,
-          to: CWBNB_97,
-          gas: 120_000n,
-          gasPrice: gp,
-          nonce: coNonce++,
-          data: encodeFunctionData({ abi: CWBNB_ABI, functionName: "setOperator", args: [bookAddr, closeAt + 3600] }),
-        });
-      }
-
-      if (lastPrepHash) {
-        await publicClient.waitForTransactionReceipt({ hash: lastPrepHash, timeout: 45_000 });
-      }
-
-      const hBid = await coWc.sendTransaction({
-        account: coAcc,
-        to: bookAddr,
-        value: ORDER_FEE_WEI,
-        gas: 7_200_000n,
-        gasPrice: gp,
-        nonce: coNonce++,
-        data: encodeFunctionData({
-          abi: BOOK_ABI,
-          functionName: "submitBuy",
-          args: [ladderId, 1n, bIn.qHandle as Hex, bIn.lHandle as Hex, bIn.inputProof as Hex],
-        }),
-      });
-      await publicClient.waitForTransactionReceipt({ hash: hBid, timeout: 45_000 });
-      coBidResults.push({
-        role: `Demo Counterparty #${i + 1} (Automated Testnet Wallet)`,
-        address: coAcc.address,
-        txHash: hBid,
-        explorerUrl: `https://testnet.bscscan.com/tx/${hBid}`,
-      });
     }
+
+    await assertReceiptSuccess(publicClient, lastSponsorHash, "Sponsor Demo Counterparty funding/wrap", 45_000);
+    // Verify both cWBNB wrap receipts succeeded (already mined due to strict nonce ordering)
+    const [wRcpt1, wRcpt2] = await Promise.all([
+      publicClient.getTransactionReceipt({ hash: wrapHash1 }),
+      lastSponsorHash === wrapHash2 ? Promise.resolve({ status: "success" as const }) : publicClient.getTransactionReceipt({ hash: wrapHash2 }),
+    ]);
+    if (wRcpt1.status !== "success" || wRcpt2.status !== "success") {
+      throw new Error(`Demo Counterparty cWBNB wrap reverted (${wrapHash1} / ${wrapHash2}).`);
+    }
+
+    // Pipeline setOperator (if needed) + submitBuy for BOTH Demo Counterparties in parallel
+    const coOps = [co1Op, co2Op];
+    const coNonces = [co1NonceStart, co2NonceStart];
+    const bidHashes = await Promise.all(
+      [0, 1].map(async (i) => {
+        const coAcc = coAccounts[i]!;
+        const coWc = createWalletClient({ account: coAcc, chain: bscTestnet, transport });
+        let nonce = coNonces[i]!;
+        if (!coOps[i]) {
+          await coWc.sendTransaction({
+            account: coAcc,
+            to: CWBNB_97,
+            gas: 120_000n,
+            gasPrice: gp,
+            nonce: nonce++,
+            data: encodeFunctionData({ abi: CWBNB_ABI, functionName: "setOperator", args: [bookAddr, closeAt + 3600] }),
+          });
+        }
+        return coWc.sendTransaction({
+          account: coAcc,
+          to: bookAddr,
+          value: ORDER_FEE_WEI,
+          gas: 7_200_000n,
+          gasPrice: gp,
+          nonce: nonce++,
+          data: encodeFunctionData({
+            abi: BOOK_ABI,
+            functionName: "submitBuy",
+            args: [ladderId, 1n, parsedBids[i]!.qHandle, parsedBids[i]!.lHandle, parsedBids[i]!.inputProof],
+          }),
+        });
+      }),
+    );
+
+    await Promise.all([
+      assertReceiptSuccess(publicClient, bidHashes[0], "Demo Counterparty #1 submitBuy", 45_000),
+      assertReceiptSuccess(publicClient, bidHashes[1], "Demo Counterparty #2 submitBuy", 45_000),
+    ]);
+
+    const coBidResults = [0, 1].map((i) => ({
+      role: `Demo Counterparty #${i + 1} (Automated Testnet Wallet)`,
+      address: coAccounts[i]!.address,
+      txHash: bidHashes[i]!,
+      explorerUrl: `https://testnet.bscscan.com/tx/${bidHashes[i]!}`,
+    }));
 
     const finalOrders = Number(await publicClient.readContract({ address: bookAddr, abi: BOOK_ABI, functionName: "nOrders" }));
     return new Response(
@@ -1596,7 +1814,7 @@ async function handleRequest(
           gasPrice: gp,
           data: encodeFunctionData({ abi: BOOK_ABI, functionName: "clearStep", args: [1n] }),
         });
-        await publicClient.waitForTransactionReceipt({ hash: h, timeout: 45_000 });
+        await assertReceiptSuccess(publicClient, h, "clearStep(1)", 45_000);
         clearTxs.push(h);
         const nextPh = Number(
           await publicClient.readContract({
@@ -1642,7 +1860,7 @@ async function handleRequest(
         gasPrice: gp,
         data: encodeFunctionData({ abi: BOOK_ABI, functionName: "settle", args: [1n, dec.cleartexts, dec.proof] }),
       });
-      await publicClient.waitForTransactionReceipt({ hash: h, timeout: 45_000 });
+      await assertReceiptSuccess(publicClient, h, "settle(1)", 45_000);
       const nextPh = Number(
         await publicClient.readContract({
           address: env.OPENING_AUCTION as Address,
@@ -1680,7 +1898,7 @@ async function handleRequest(
         gasPrice: gp,
         data: encodeFunctionData({ abi: BOOK_ABI, functionName: "requestUnwrap" }),
       });
-      await publicClient.waitForTransactionReceipt({ hash: h, timeout: 45_000 });
+      await assertReceiptSuccess(publicClient, h, "requestUnwrap()", 45_000);
       return new Response(
         JSON.stringify({ ok: true, done: false, phaseName: "UNWRAP_REQUESTED", action: "requestUnwrap", txHash: h }),
         { status: 200, headers },
@@ -1710,7 +1928,7 @@ async function handleRequest(
         gasPrice: gp,
         data: encodeFunctionData({ abi: BOOK_ABI, functionName: "finalizeUnwrap", args: [dec.proof] }),
       });
-      await publicClient.waitForTransactionReceipt({ hash: h, timeout: 45_000 });
+      await assertReceiptSuccess(publicClient, h, "finalizeUnwrap()", 45_000);
       return new Response(
         JSON.stringify({ ok: true, done: false, phaseName: "UNWRAPPED", action: "finalizeUnwrap", txHash: h }),
         { status: 200, headers },
@@ -1726,17 +1944,19 @@ async function handleRequest(
         gasPrice: gp,
         data: encodeFunctionData({ abi: BOOK_ABI, functionName: "execute" }),
       });
-      await publicClient.waitForTransactionReceipt({ hash: h, timeout: 45_000 });
-      const [spentWei, costUnits, resTuple] = await Promise.all([
+      await assertReceiptSuccess(publicClient, h, "execute()", 45_000);
+      const [postPhNum, spentWei, costUnits, resTuple] = await Promise.all([
+        publicClient.readContract({ address: env.OPENING_AUCTION as Address, abi: AUCTION_ABI, functionName: "phase", args: [tokenAddr] }),
         publicClient.readContract({ address: bookAddr, abi: BOOK_ABI, functionName: "spentWei" }),
         publicClient.readContract({ address: bookAddr, abi: BOOK_ABI, functionName: "cost" }),
         publicClient.readContract({ address: bookAddr, abi: BOOK_ABI, functionName: "result", args: [1n] }),
       ]);
+      const postPhase = AUCTION_PHASES[Number(postPhNum)] ?? "EXECUTED";
       return new Response(
         JSON.stringify({
           ok: true,
           done: false,
-          phaseName: "EXECUTED",
+          phaseName: postPhase,
           action: "execute",
           txHash: h,
           spentWei: spentWei.toString(),
@@ -1774,7 +1994,7 @@ async function handleRequest(
           nonce: nonceStart,
           data: encodeFunctionData({ abi: BOOK_ABI, functionName: "prepareClaim", args: [BigInt(i)] }),
         });
-        await publicClient.waitForTransactionReceipt({ hash: hp, timeout: 45_000 });
+        await assertReceiptSuccess(publicClient, hp, `prepareClaim(${i})`, 45_000);
         const hc = await walletClient.sendTransaction({
           account,
           to: bookAddr,
@@ -1783,7 +2003,7 @@ async function handleRequest(
           nonce: nonceStart + 1,
           data: encodeFunctionData({ abi: BOOK_ABI, functionName: "claim", args: [[BigInt(i)]] }),
         });
-        await publicClient.waitForTransactionReceipt({ hash: hc, timeout: 45_000 });
+        await assertReceiptSuccess(publicClient, hc, `claim([${i}])`, 45_000);
         claimTxs.push({ orderId: i, prepareTx: hp, claimTx: hc });
         processedThisCall++;
       }
@@ -1833,8 +2053,23 @@ async function handleRequest(
       );
     }
 
-    // Step G: REFUNDING -> claimRefund + reclaim bond
+    // Step G: REFUNDING -> ensure engine aborted if expired -> claimRefund + reclaim bond
     if (phaseName === "REFUNDING") {
+      const engineState = Number(info[0]);
+      const deadlineSec = Number(await publicClient.readContract({ address: bookAddr, abi: BOOK_ABI, functionName: "deadline" }));
+      let abortTx: Hex | null = null;
+      if (engineState !== ENGINE_STATE.REFUNDING && chainNow > closeAt + deadlineSec) {
+        const ha = await walletClient.sendTransaction({
+          account,
+          to: bookAddr,
+          gas: 1_200_000n,
+          gasPrice: gp,
+          data: encodeFunctionData({ abi: BOOK_ABI, functionName: "abort", args: [1n] }),
+        });
+        await assertReceiptSuccess(publicClient, ha, "abort(1)", 45_000);
+        abortTx = ha;
+      }
+
       const refundTxs: Hex[] = [];
       for (let i = 0; i < Math.min(nOrders, 6); i++) {
         const rec = await publicClient.readContract({ address: bookAddr, abi: BOOK_ABI, functionName: "receipt", args: [BigInt(i)] });
@@ -1846,16 +2081,22 @@ async function handleRequest(
           gasPrice: gp,
           data: encodeFunctionData({ abi: BOOK_ABI, functionName: "claimRefund", args: [BigInt(i)] }),
         });
-        await publicClient.waitForTransactionReceipt({ hash: hr, timeout: 45_000 });
+        await assertReceiptSuccess(publicClient, hr, `claimRefund(${i})`, 45_000);
         refundTxs.push(hr);
       }
       const reclaim = await tryReclaimBookBond(env, bookAddr, tokenAddr);
+      const refundReason =
+        abortTx !== null || chainNow > closeAt + deadlineSec
+          ? "expired (> closeAt + 1800s)"
+          : "sub-quorum (< 3 funded bids)";
       return new Response(
         JSON.stringify({
           ok: true,
           done: true,
           refunded: true,
+          refundReason,
           phaseName: "REFUNDING",
+          abortTx,
           refundTxs,
           reclaimTx: reclaim.txHash ?? null,
         }),
@@ -1869,7 +2110,7 @@ async function handleRequest(
     );
   }
 
-  // 5. Explicit bond reclaim endpoint for any expired/settled guest book
+  // 5. Explicit bond reclaim endpoint for any expired/settled OpenBell OpeningBook
   if (req.method === "POST" && url.pathname === "/api/reclaim-bond") {
     let body: Record<string, unknown> = {};
     try {
@@ -1877,8 +2118,20 @@ async function handleRequest(
     } catch {
       body = {};
     }
-    if (typeof body.book === "string" && isAddress(body.book)) {
+    if (body.book !== undefined) {
+      if (typeof body.book !== "string" || !isAddress(body.book) || body.book.toLowerCase() === ZERO_ADDR) {
+        return new Response(JSON.stringify({ error: "book must be a valid non-zero EVM address." }), {
+          status: 400,
+          headers,
+        });
+      }
       const res = await tryReclaimBookBond(env, body.book as Address);
+      if (res.invalidBook) {
+        return new Response(JSON.stringify({ error: res.reason || "Book is not registered on OpeningAuction." }), {
+          status: 400,
+          headers,
+        });
+      }
       return new Response(JSON.stringify({ ok: true, ...res }), { status: 200, headers });
     }
     const swept = await sweepTrackedExpiredBonds(env);

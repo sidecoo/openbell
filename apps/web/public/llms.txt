@@ -4,7 +4,7 @@
 > Repository: https://github.com/sidecoo/openbell
 > Live Console (90s Zero-MetaMask Guest Full Round + Live Snipe X-Ray + A/B Duel): https://openbell.sidecoo.com
 > OpenFour-Compatible Creator Launch Policy Wizard (/preview/): https://openbell.sidecoo.com/preview/
-> Live Sandbox Signer Worker v5.1.0 (90s guest book + Demo Counterparties + Auto KMS Settle + Auto Bond Reclaim + Live BSC X-Ray): https://openbell-sandbox-signer.sidecoo-b20-guard-worker.workers.dev/health
+> Live Sandbox Signer Worker v5.2.0 (90s guest book + per-round funded Demo Counterparties + Auto KMS Settle + Verified Bond Reclaim + Live BSC X-Ray): https://openbell-sandbox-signer.sidecoo-b20-guard-worker.workers.dev/health
 > Demo Video: https://youtu.be/uQeLmdj8NQ0
 > Launch Thread: https://x.com/sidecoo_ai/status/2136141727337722198
 
@@ -14,7 +14,7 @@ Everyone bids sealed. The bell rings. Everyone pays the same opening price on Fo
 
 OpenBell replaces the first-come-first-served (FCFS) block-0 sniper race on OpenFour (`four.meme`) bonding curves (`#9200002` `cWBNB`) and Stock4 Tax launches (`#9200003` `cBNC4` + SIH) with a Zama fhEVM 32-tier encrypted uniform-price opening call auction.
 - **Entry Pricing Guarantee & Candid Boundaries**: On cleared auctions (`EXECUTED`), entry-ordering profit inside the opening batch is zero (`C(T)/T` uniform benchmark; individual telescoping payments within strictly `< 1` quote unit = `1e12` wei). If an auction enters `REFUNDING` (`< 3` funded orders, `T = 0`, timeout `closeAt + 1800s`, or `OB-02` 1,024-slot stuffing), 100% of escrowed quote is refunded and standard FCFS curve trading unlocks. Post-open trades resume along the standard curve at marginal spot price (approximately `1.6x` at `T=40`, `2.7x` at `T=68`, `3.8x` at `T=79`), sharing the opening discount equally among all cleared opening bidders rather than letting Block-0 snipers monopolize it.
-- **Real Mainnet Evidence**: Scanned 9,367 BSC Mainnet Four.meme launches (234 multi-buy launches eligible in N=20 counterfactual replay; 26.36 BNB N=20 / 34.46 BNB N=40 historical ordering rent), plus live BSC Mainnet Snipe X-Ray (`GET /api/bsc-xray?token=0x...`) covering arbitrary Four.meme TokenManager2 & OpenFourCore launches (including Dec 25 `$4ZKORE` where 20 bundled dev addresses dumped 425.13M tokens = `83.36% of bundled supply` / `42.51% of 1B total supply`).
+- **Real Mainnet Evidence**: Scanned 9,367 BSC Mainnet Four.meme launches (234 multi-buy launches eligible in N=20 counterfactual replay; 26.36 BNB N=20 / 34.46 BNB N=40 historical ordering rent; flagship `0xdb08af50f5616c22d7e79a70fe24320b91684444` across 20 external buys: `3.033x -> 1.000x`, saving `43.8%` / `3.528 BNB` ordering rent), plus live BSC Mainnet Snipe X-Ray (`GET /api/bsc-xray?token=0x...`) covering arbitrary Four.meme TokenManager2 & OpenFourCore launches (including Dec 25 `$4ZKORE` where 20 linked wallets bought `51.0%` / `509.99M` at block 0 and later dumped `83.36%` of that bundled supply = `425.13M` / `42.51%` of `1B` total; `externalLaterBuys = 0`).
 - **Frozen Verified Contracts (`contractsGitRev: 63e81ce`)**: 10/10 Sourcify verified (`6 exact_match + 4 match`) on BSC Testnet (Chain 97) developer-fork OpenFour Core/Registry + dual-chain official Core fork proofs (Chain 97 & Chain 56). Built on sibling `callbook` FHE clearing engine (`Mode.Curve`, zero edits).
 
 ## Live BSC Testnet (Chain 97) v2 Deployment — 10/10 Sourcify Verified (6 exact_match + 4 match)

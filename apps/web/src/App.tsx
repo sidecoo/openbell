@@ -120,10 +120,11 @@ export function App() {
               <h1>Snipers buy first. On OpenBell, first doesn&apos;t matter.</h1>
               <p>
                 Everyone bids sealed. The bell rings. Everyone pays the same opening price <code>C(T)/T</code> on
-                Four.meme. Even when wallets are hidden (like Dec 25 <code>$4ZKORE</code>, where 20 bundled addresses
-                dumped <code>83.36%</code> of bundled supply), a first-come-first-served curve still hands block-0 floor
-                prices to bots. OpenBell locks direct buys until Zama FHE uniform clearing finishes — then resumes
-                normal Four.meme trading &amp; graduation.
+                Four.meme. Even when wallets are hidden (like Dec 25 <code>$4ZKORE</code>, where 20 bundled wallets
+                bought <code>51.0%</code> (<code>509.99M</code>) at block 0 and later dumped <code>83.36%</code> of that
+                allocation — <code>425.13M</code> / <code>42.51%</code> of total supply), a first-come-first-served
+                curve still hands block-0 floor prices to bots. OpenBell locks direct buys until Zama FHE uniform
+                clearing finishes — then resumes normal Four.meme trading &amp; graduation.
               </p>
             </div>
             <div className="hero-status-box">
@@ -201,8 +202,8 @@ export function App() {
                   </div>
                   <div className="stat-card">
                     <div className="stat-label">DEC 25 $4ZKORE CASE</div>
-                    <div className="stat-value">83.36% Bundled</div>
-                    <div className="stat-sub">425.13M dumped (42.51% of 1B total) despite PrivacyNote</div>
+                    <div className="stat-value">51.0% → 83.36%</div>
+                    <div className="stat-sub">20 wallets bought 509.99M at blk 0 &amp; dumped 425.13M (42.51% of 1B total)</div>
                   </div>
                   <div className="stat-card">
                     <div className="stat-label">LIVE CHAIN-97 SCALE</div>

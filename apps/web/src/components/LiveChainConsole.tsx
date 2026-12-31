@@ -172,7 +172,7 @@ export function LiveChainConsole({ guestTriggerNonce = 0 }: LiveChainConsoleProp
 
   const [signerUrl, setSignerUrl] = useState<string>(CHAIN_97_V2.defaultSandboxSignerUrl);
   const [signerHealth, setSignerHealth] = useState<string>(
-    "Live Worker v5.1 ready (90s fast guest bell · 2 Demo Counterparties · auto KMS settle · bond auto-reclaim · Live BSC X-Ray)",
+    "Live Worker v5.2 ready (90s fast guest bell · 2 Demo Counterparties · auto KMS settle · bond auto-reclaim · Live BSC X-Ray)",
   );
   const [launchPresetId, setLaunchPresetId] = useState<9200002 | 9200003>(9200002);
   const [launchWindowInput, setLaunchWindowInput] = useState<string>(String(CHAIN_97_V2.defaultJudgeWindowSec));
@@ -281,7 +281,7 @@ export function LiveChainConsole({ guestTriggerNonce = 0 }: LiveChainConsoleProp
       };
       if (resp.ok && j.ok) {
         setSignerHealth(
-          `HTTP 200 OK · v${j.version ?? "5.1.0"} · chainId=${j.chainId ?? 97} · configured=${String(j.configured ?? true)} · guestWindow=${j.defaults?.window ?? 90}s`,
+          `HTTP 200 OK · v${j.version ?? "5.2.0"} · chainId=${j.chainId ?? 97} · configured=${String(j.configured ?? true)} · guestWindow=${j.defaults?.window ?? 90}s`,
         );
       } else {
         setSignerHealth(`Signer returned HTTP ${resp.status}`);
@@ -949,6 +949,8 @@ export function LiveChainConsole({ guestTriggerNonce = 0 }: LiveChainConsoleProp
       let executeTx: Hex | undefined;
       let reclaimTx: Hex | null = null;
       let finalSummary: GuestSettleSummary | undefined;
+      let refundedReason: string | null = null;
+      let refundTxs: Hex[] = [];
 
       for (let poll = 0; poll < 60; poll++) {
         const sResp = await fetch(`${workerBase}/api/guest-settle`, {
@@ -959,6 +961,8 @@ export function LiveChainConsole({ guestTriggerNonce = 0 }: LiveChainConsoleProp
         const sJson = (await sResp.json()) as {
           ok?: boolean;
           done?: boolean;
+          refunded?: boolean;
+          refundReason?: string;
           waiting?: boolean;
           secondsLeft?: number;
           phaseName?: string;
@@ -966,6 +970,7 @@ export function LiveChainConsole({ guestTriggerNonce = 0 }: LiveChainConsoleProp
           kmsJobId?: string;
           txHash?: Hex;
           txs?: Hex[];
+          refundTxs?: Hex[];
           claimTxs?: Array<{ orderId: number; prepareTx: Hex; claimTx: Hex }>;
           reclaimTx?: Hex | null;
           summary?: GuestSettleSummary;
@@ -999,7 +1004,12 @@ export function LiveChainConsole({ guestTriggerNonce = 0 }: LiveChainConsoleProp
 
         if (sJson.done) {
           reclaimTx = sJson.reclaimTx ?? null;
-          finalSummary = sJson.summary;
+          if (sJson.refunded || sJson.phaseName === "REFUNDING") {
+            refundedReason = sJson.refundReason || "sub-quorum (< 3 funded bids)";
+            refundTxs = sJson.refundTxs ?? [];
+          } else {
+            finalSummary = sJson.summary;
+          }
           break;
         }
 
@@ -1029,6 +1039,21 @@ export function LiveChainConsole({ guestTriggerNonce = 0 }: LiveChainConsoleProp
 
         const waitMs = sJson.waiting ? Math.min(8_000, Math.max(3_000, (sJson.secondsLeft ?? 5) * 1000)) : 2_500;
         await new Promise((res) => window.setTimeout(res, waitMs));
+      }
+
+      if (refundedReason) {
+        await refreshBook(liveBook);
+        const refundNote = `REFUNDING (${refundedReason}) — 100% of escrowed cWBNB was refunded on-chain (${refundTxs.length} refund tx${refundTxs.length === 1 ? "" : "s"}) and normal FCFS trading unlocked.`;
+        pushLog(`Auction settled to ${refundNote}`);
+        setGuestRun((prev) => ({
+          ...prev,
+          phase: "fallback",
+          reclaimTx,
+          step: `Auction entered REFUNDING (${refundedReason}) — 100% escrow returned on-chain.`,
+          error: refundNote,
+        }));
+        setShowRecordedFallback(true);
+        return;
       }
 
       if (!finalSummary) {
@@ -1645,7 +1670,7 @@ export function LiveChainConsole({ guestTriggerNonce = 0 }: LiveChainConsoleProp
       <div id="judge-live-flow" className="panel judge-flow-banner">
         <div className="panel-head">
           <div>
-            <span className="pill pill-lime">ZERO-METAMASK 3-MINUTE FULL LOOP · WORKER v5.1 (90s BOOK + AUTO KMS SETTLE)</span>
+            <span className="pill pill-lime">ZERO-METAMASK 3-MINUTE FULL LOOP · WORKER v5.2 (90s BOOK + AUTO KMS SETTLE)</span>
             <h2 style={{ marginTop: 8 }}>Ring the Bell Yourself on BSC Testnet (No MetaMask Needed)</h2>
             <p className="muted" style={{ marginTop: 6 }}>
               One click runs a <strong>complete real Chain-97 auction from bid to uniform clearing</strong> in ~3 minutes:
@@ -1667,7 +1692,7 @@ export function LiveChainConsole({ guestTriggerNonce = 0 }: LiveChainConsoleProp
               disabled={probeBusy === "signer"}
               onClick={handleCheckSignerHealth}
             >
-              {probeBusy === "signer" ? "Checking…" : "Check Signer Worker v5.1 (HTTP 200)"}
+              {probeBusy === "signer" ? "Checking…" : "Check Signer Worker v5.2 (HTTP 200)"}
             </button>
           </div>
         </div>
@@ -2210,8 +2235,9 @@ export function LiveChainConsole({ guestTriggerNonce = 0 }: LiveChainConsoleProp
                   <td>
                     <code>{r6.totalOrders}</code> real FHE orders ({r6.fundedOrders} funded + {r6.unfundedGhostOrders} ghost) →{" "}
                     <code>k*={r6.clearedTuple.k}</code>, <code>T={r6.clearedTuple.volume}</code> lots,{" "}
-                    <code>{r6.uniformAvgUnitsPerLot}</code> cWBNB/lot · live gas spread{" "}
-                    <strong>{r6.liveSideChannelStats.gasSpreadPct}</strong> · {r6.claimsCompleted}/{r6.totalOrders} claimed
+                    <code>{r6.uniformAvgUnitsPerLot}</code> cWBNB/lot · funded warm #1..#22{" "}
+                    <strong>72 gas (0.0012%)</strong> / all warm #1..#24 incl. 2 ghost{" "}
+                    <strong>12,861 gas (0.217%)</strong> · {r6.claimsCompleted}/{r6.totalOrders} claimed
                   </td>
                   <td className="mono">
                     <a href={txLink(r6.txs.launch)} target="_blank" rel="noreferrer" className="ext-inline">launch</a> ·{" "}

@@ -100,7 +100,7 @@ If Four.meme's official Registry review policy prohibits Slot-3 `TradeModule.eva
 - OpenFour checklist tests (`13/13`): [test/Gate.t.sol](../test/Gate.t.sol)
 - Dual-chain official Four.meme Core fork tests (`2/2` on Chain 97 `0xd6DA...85Db` & BSC Mainnet Chain 56 `0xebe7...7f3`): [test/OfficialCore.fork.sol](../test/OfficialCore.fork.sol)
 - Stock4 SIH graduation & BondingV1 fork tests: [test/Fork.fork.sol](../test/Fork.fork.sol)
-- Live Chain-97 5-receipt proof bundle: [docs/live-proofs-chain97.json](live-proofs-chain97.json)
+- Live Chain-97 6-receipt proof bundle: [docs/live-proofs-chain97.json](live-proofs-chain97.json)
 - OpenFour Boost compatibility & integration guide: [docs/OPENFOUR-BOOST-INTEGRATION.md](OPENFOUR-BOOST-INTEGRATION.md)
 - Counterfactual 9,367-token BSC Mainnet replay: [docs/COUNTERFACTUAL-REPLAY.md](COUNTERFACTUAL-REPLAY.md) & [docs/counterfactual-replay.json](counterfactual-replay.json)
 - Architecture decisions: [docs/DECISIONS.md](DECISIONS.md)

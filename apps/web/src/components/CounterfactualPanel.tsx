@@ -391,10 +391,12 @@ export function CounterfactualPanel() {
             <strong><code>$4ZKORE</code> (<code>PrivacyNote</code>): Wallet Privacy Alone Cannot Stop Block-0 Bundlers</strong>
             <p className="muted" style={{ fontSize: 13, margin: 0 }}>
               On Dec 25, 2026, <code>$4ZKORE</code> launched on OpenFour Mainnet with wallet-hiding{" "}
-              <code>PrivacyNote</code> — yet because the opening curve stayed FCFS, 20 bundled dev addresses still
-              swept the floor and dumped <strong>425.13M tokens (83.36% of bundled supply / 42.51% of 1B total)</strong>{" "}
-              for <strong>73.28 ZEC (~128 BNB / $60.5k)</strong>. OpenBell removes FCFS entry-price arbitrage via uniform{" "}
-              <code>C(T)/T</code> clearing.
+              <code>PrivacyNote</code> — yet because the opening curve stayed FCFS, 20 bundled wallets bought{" "}
+              <strong>51.0% (509.99M tokens)</strong> at creation block 0 and subsequently dumped{" "}
+              <strong>83.36% of that bundled supply (425.13M tokens / 42.51% of 1B total)</strong> for{" "}
+              <strong>73.28 ZEC (~128 BNB / $60.5k)</strong>. For empirical external late-buyer savings, inspect
+              flagship <code>0xdb08…4444</code> above (20 external buys: <code>3.033x → 1.000x</code>, saving{" "}
+              <strong>43.8%</strong> / <strong>3.528 BNB</strong> ordering rent).
             </p>
           </div>
           <div className="step-card">
