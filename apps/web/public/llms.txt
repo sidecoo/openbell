@@ -4,7 +4,9 @@
 > Repository: https://github.com/sidecoo/openbell
 > Live Console (90s Zero-MetaMask Guest Full Round + Live Snipe X-Ray + A/B Duel): https://openbell.sidecoo.com
 > OpenFour-Compatible Creator Launch Policy Wizard (/preview/): https://openbell.sidecoo.com/preview/
-> Live Sandbox Signer Worker v5.2.0 (90s guest book + per-round funded Demo Counterparties + Auto KMS Settle + Verified Bond Reclaim + Live BSC X-Ray): https://openbell-sandbox-signer.sidecoo-b20-guard-worker.workers.dev/health
+> Live Sandbox Signer Worker v5.3.0 (90s guest book + per-round funded Demo Counterparties + Auto KMS Settle + Verified Bond Reclaim + Live BSC Recent Launches Feed & X-Ray): https://openbell-sandbox-signer.sidecoo-b20-guard-worker.workers.dev/health
+> Upstream OpenFour Docs Contribution: https://github.com/four-meme-community/openfour-docs/issues/5
+> Slot-5 ZK Allowlist Composer Reference (outside frozen src/): examples/slot5-zk-allowlist/SealedOpenAllowlistComposer.sol
 > Demo Video: https://youtu.be/hE65LFvisU4
 > Launch Thread: https://x.com/sidecoo_ai/status/2136141727337722198
 
@@ -38,7 +40,7 @@ Scope: Developer-owned fork OpenFour Core, Registry, Tools, and Sandbox SIH on C
 ## Key v6 Evidence & Artifacts
 - 6 Live Chain-97 Receipts (incl. Receipt #5 Stock4 Tax + SIH graduation & Receipt #6 live 25-order FHE scale + on-chain gas/log side-channel): `docs/live-proofs-chain97.json`
 - Controlled Chain-97 Same-Sniper A/B Duel (Standard FCFS #1778027615722 vs OpenBell #9200002): `docs/ab-duel-chain97.json` & `scripts/live-chain97/run-ab-duel.mjs`
-- Live BSC Mainnet Four.meme Snipe X-Ray API: `https://openbell-sandbox-signer.sidecoo-b20-guard-worker.workers.dev/api/bsc-xray?token=<0x...>`
+- Live BSC Mainnet Four.meme Recent Launches Feed & Snipe X-Ray APIs: `https://openbell-sandbox-signer.sidecoo-b20-guard-worker.workers.dev/api/bsc-recent-launches` & `https://openbell-sandbox-signer.sidecoo-b20-guard-worker.workers.dev/api/bsc-xray?token=<0x...>`
 - OpenFour Submit Pack (`contractsGitRev: 63e81ce`, `release: v6`): `docs/openfour-submit-pack.json`
 - Counterfactual Mainnet Replay (9,367 scanned; 234 eligible in N=20; Top-20 multi-window): `docs/COUNTERFACTUAL-REPLAY.md` & `docs/counterfactual-replay.json`
 - Threat Model & 9x8 Selective Visibility Matrix: `THREAT-MODEL.md` & `visibility.json`

@@ -13,6 +13,7 @@ import {
   keccak256,
   maxUint256,
   parseAbi,
+  parseAbiItem,
   parseEther,
   type Address,
   type Hex,
@@ -36,7 +37,7 @@ interface Env {
   RPC_URL_56?: string;
 }
 
-const WORKER_VERSION = "5.2.0";
+const WORKER_VERSION = "5.3.0";
 const DEFAULT_GUEST_PREP_SEC = 30;
 const DEFAULT_GUEST_WINDOW_SEC = 90;
 // Reliable per-round cWBNB top-up for Demo Counterparties #1 (2@L3=848) & #2 (1@L2=385)
@@ -860,10 +861,382 @@ const KNOWN_BSC_LAUNCHES: Record<
   },
 };
 
+const TM2_TOKEN_CREATE_EVENT = parseAbiItem(
+  "event TokenCreate(address creator, address token, uint256 requestId, string name, string symbol, uint256 totalSupply, uint256 launchTime, uint256 launchFee)",
+);
+
+interface RecentLaunchItem {
+  address: Address;
+  symbol: string;
+  name: string;
+  creator: Address;
+  createBlock: number | null;
+  ageSec: number | null;
+  buysInFirst20Blocks: number;
+  h24Buys?: number;
+  volumeQuote: number;
+  volumeUsd24h?: number;
+  quoteSymbol: string;
+  venue: string;
+  isLiveScan: boolean;
+  note?: string;
+}
+
+const FALLBACK_RECENT_LAUNCHES: readonly RecentLaunchItem[] = [
+  {
+    address: "0xdb08af50f5616c22d7e79a70fe24320b91684444",
+    symbol: "0xdb08…4444",
+    name: "Flagship 4.775x Snipe (Verified N=20)",
+    creator: "0x0000000000000000000000000000000000000000",
+    createBlock: 139864552,
+    ageSec: null,
+    buysInFirst20Blocks: 21,
+    volumeQuote: 8.055,
+    quoteSymbol: "BNB",
+    venue: "Four.meme TokenManager2",
+    isLiveScan: false,
+    note: "4.775x max/min · 20 external buys save 43.8% / 3.528 BNB",
+  },
+  {
+    address: "0x8f62231967e84fffb7025fda779c4f85b202ffff",
+    symbol: "4ZKORE",
+    name: "4ZKore (OpenFour V12 · PrivacyNote)",
+    creator: "0x295f729af123113a85c0b8ccf919b4a7e83ac65e",
+    createBlock: 141394741,
+    ageSec: null,
+    buysInFirst20Blocks: 20,
+    volumeQuote: 73.28,
+    quoteSymbol: "ZEC",
+    venue: "OpenFourCore (V12)",
+    isLiveScan: false,
+    note: "20 linked blk-0 wallets bought 51.0% supply despite wallet privacy",
+  },
+  {
+    address: "0xe839b982ab1e9e0511143eca154e76bcb914ffff",
+    symbol: "Q4",
+    name: "Q4 / BNB (Four.meme Live)",
+    creator: "0x0000000000000000000000000000000000000000",
+    createBlock: 142347322,
+    ageSec: null,
+    buysInFirst20Blocks: 25,
+    volumeQuote: 7.2,
+    quoteSymbol: "BNB",
+    venue: "Four.meme TokenManager2",
+    isLiveScan: false,
+    note: "25 buys in first 20 blocks · 2.576x FCFS jump",
+  },
+  {
+    address: "0x945556494772526333af1187a842fe7a86144444",
+    symbol: "KoalaBear",
+    name: "KoalaBear / qBNB (Four.meme Live)",
+    creator: "0x0000000000000000000000000000000000000000",
+    createBlock: 142387224,
+    ageSec: null,
+    buysInFirst20Blocks: 40,
+    volumeQuote: 5.5,
+    quoteSymbol: "qBNB",
+    venue: "Four.meme TokenManager2",
+    isLiveScan: false,
+    note: "qBNB-quoted launch · 40 buys in first 20 blocks · 3.090x FCFS jump",
+  },
+  {
+    address: "0x17201a2813facc64c7a9a20fead686ce4077ffff",
+    symbol: "Q币",
+    name: "Q币 / qBNB (Four.meme Live)",
+    creator: "0x0000000000000000000000000000000000000000",
+    createBlock: 142385321,
+    ageSec: null,
+    buysInFirst20Blocks: 12,
+    volumeQuote: 2.1,
+    quoteSymbol: "qBNB",
+    venue: "Four.meme TokenManager2",
+    isLiveScan: false,
+    note: "qBNB-quoted launch · 12 buys in first 20 blocks · 1.849x FCFS jump",
+  },
+  {
+    address: "0xcd28bd4c00de7c60258f62f5f820287f9e42ffff",
+    symbol: "造浪",
+    name: "Dec 29 Launch 造浪",
+    creator: "0x0000000000000000000000000000000000000000",
+    createBlock: 142126500,
+    ageSec: null,
+    buysInFirst20Blocks: 22,
+    volumeQuote: 6.4,
+    quoteSymbol: "BNB",
+    venue: "Four.meme TokenManager2",
+    isLiveScan: false,
+    note: "22 buys in first 20 blocks · 2.71x FCFS jump",
+  },
+  {
+    address: "0x14eb8864d4a84a9bdf41e0fd05fd35a693f3ffff",
+    symbol: "0x14eb…ffff",
+    name: "Verified Replay Token #2",
+    creator: "0x0000000000000000000000000000000000000000",
+    createBlock: 139638325,
+    ageSec: null,
+    buysInFirst20Blocks: 12,
+    volumeQuote: 4.1,
+    quoteSymbol: "BNB",
+    venue: "Four.meme TokenManager2",
+    isLiveScan: false,
+  },
+  {
+    address: "0x227289e6f9810e27ab567562d6b4ea3a4415ffff",
+    symbol: "0x2272…ffff",
+    name: "Verified Replay Token #3",
+    creator: "0x0000000000000000000000000000000000000000",
+    createBlock: 140019808,
+    ageSec: null,
+    buysInFirst20Blocks: 9,
+    volumeQuote: 2.9,
+    quoteSymbol: "BNB",
+    venue: "Four.meme TokenManager2",
+    isLiveScan: false,
+  },
+];
+
+// =========================================================================
+// Live BSC Mainnet Recent Four.meme Launches (GET /api/bsc-recent-launches)
+// =========================================================================
+async function fetchBscRecentLaunches(env: Env) {
+  const t0 = Date.now();
+  const rpc56 = env.RPC_URL_56?.trim() || DEFAULT_RPC_56;
+  const pc56 = createPublicClient({
+    chain: bsc,
+    transport: http(rpc56, { timeout: 5_000, retryCount: 0 }),
+  });
+  const browserHeaders = {
+    accept: "application/json;version=20230302,application/json",
+    "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+  };
+
+  // Multi-source live discovery in parallel:
+  // 1) GeckoTerminal Four.meme active BSC pools (includes qBNB & BNB pairs)
+  // 2) DexScreener Four.meme BSC search (captures newly indexed launches within minutes)
+  // 3) Direct BSC Mainnet RPC block height + latest 24-block TokenCreate tail
+  const [gtResp, dsResp, dsQbnbResp, latestBlk] = await Promise.all([
+    fetch("https://api.geckoterminal.com/api/v2/networks/bsc/dexes/four-meme/pools?page=1", {
+      headers: browserHeaders,
+    }).catch(() => null),
+    fetch("https://api.dexscreener.com/latest/dex/search?q=fourmeme", {
+      headers: { accept: "application/json", "user-agent": browserHeaders["user-agent"] },
+    }).catch(() => null),
+    fetch("https://api.dexscreener.com/latest/dex/search?q=qBNB", {
+      headers: { accept: "application/json", "user-agent": browserHeaders["user-agent"] },
+    }).catch(() => null),
+    pc56.getBlock({ blockTag: "latest" }).catch(() => null),
+  ]);
+
+  const diag: string[] = [
+    `gt=${gtResp ? gtResp.status : "err"}`,
+    `ds=${dsResp ? dsResp.status : "err"}`,
+    `dsQ=${dsQbnbResp ? dsQbnbResp.status : "err"}`,
+    `blk=${latestBlk ? Number(latestBlk.number) : "err"}`,
+  ];
+
+  const latestNum = latestBlk ? Number(latestBlk.number) : null;
+  const nowMs = Date.now();
+  const items: RecentLaunchItem[] = [];
+  const seenAddr = new Set<string>();
+
+  if (gtResp && gtResp.ok) {
+    try {
+      const gtJson = (await gtResp.json()) as {
+        data?: Array<{
+          attributes?: {
+            address?: string;
+            name?: string;
+            pool_created_at?: string;
+            transactions?: { h24?: { buys?: number } };
+            volume_usd?: { h24?: string };
+          };
+          relationships?: {
+            base_token?: { data?: { id?: string } };
+          };
+        }>;
+      };
+
+      for (const p of gtJson.data || []) {
+        const a = p.attributes;
+        if (!a) continue;
+        const baseId = p.relationships?.base_token?.data?.id || "";
+        const rawAddr = baseId.startsWith("bsc_") ? baseId.slice(4) : (a.address || "");
+        if (!isAddress(rawAddr) || seenAddr.has(rawAddr.toLowerCase())) continue;
+        seenAddr.add(rawAddr.toLowerCase());
+        const pairName = (a.name || "").trim();
+        const [symRaw, quoteRaw] = pairName.split("/").map((s) => s.trim());
+        const sym = (symRaw || "TOKEN").slice(0, 24);
+        const quoteSym = (quoteRaw || "BNB").replace(/\s+\d+(\.\d+)?%$/, "").replace(/^WBNB$/i, "BNB");
+        const createdMs = a.pool_created_at ? Date.parse(a.pool_created_at) : NaN;
+        const ageSec = Number.isFinite(createdMs) ? Math.max(0, Math.floor((nowMs - createdMs) / 1000)) : null;
+        const h24Buys = Number(a.transactions?.h24?.buys ?? 0);
+        const volUsd = Number(a.volume_usd?.h24 ?? 0);
+
+        items.push({
+          address: rawAddr as Address,
+          symbol: sym,
+          name: pairName || sym,
+          creator: ZERO_ADDR,
+          createBlock: null,
+          ageSec,
+          buysInFirst20Blocks: 0,
+          h24Buys: Number.isFinite(h24Buys) ? h24Buys : 0,
+          volumeQuote: 0,
+          volumeUsd24h: Number.isFinite(volUsd) ? Math.round(volUsd) : 0,
+          quoteSymbol: quoteSym,
+          venue: "Four.meme TokenManager2",
+          isLiveScan: true,
+        });
+      }
+    } catch {
+      diag.push("gt=parse_err");
+    }
+  }
+
+  // Merge DexScreener Four.meme BSC pairs (always fast & resilient on Cloudflare Workers)
+  for (const resp of [dsResp, dsQbnbResp]) {
+    if (!resp || !resp.ok) continue;
+    try {
+      const dsJson = (await resp.json()) as {
+        pairs?: Array<{
+          chainId?: string;
+          dexId?: string;
+          pairCreatedAt?: number;
+          baseToken?: { address?: string; name?: string; symbol?: string };
+          quoteToken?: { symbol?: string };
+          txns?: { h24?: { buys?: number } };
+          volume?: { h24?: number };
+        }>;
+      };
+      for (const p of dsJson.pairs || []) {
+        if (p.chainId !== "bsc") continue;
+        const dex = (p.dexId || "").toLowerCase();
+        const addr = p.baseToken?.address || "";
+        const isFourAddr = addr.toLowerCase().endsWith("4444") || addr.toLowerCase().endsWith("ffff");
+        if (dex !== "fourmeme" && !isFourAddr) continue;
+        if (!isAddress(addr) || seenAddr.has(addr.toLowerCase())) continue;
+        // Prefer recent active launches (within 7 days or > 20 buys)
+        const createdMs = Number(p.pairCreatedAt || 0);
+        const ageSec = createdMs > 0 ? Math.max(0, Math.floor((nowMs - createdMs) / 1000)) : null;
+        const h24Buys = Number(p.txns?.h24?.buys ?? 0);
+        if (ageSec !== null && ageSec > 7 * 86_400 && h24Buys < 50) continue;
+        seenAddr.add(addr.toLowerCase());
+        const sym = String(p.baseToken?.symbol || "TOKEN").trim().slice(0, 24) || "TOKEN";
+        const quoteSym = String(p.quoteToken?.symbol || "BNB").replace(/^WBNB$/i, "BNB");
+        items.push({
+          address: addr as Address,
+          symbol: sym,
+          name: `${String(p.baseToken?.name || sym).trim().slice(0, 40)} / ${quoteSym}`,
+          creator: ZERO_ADDR,
+          createBlock: null,
+          ageSec,
+          buysInFirst20Blocks: 0,
+          h24Buys: Number.isFinite(h24Buys) ? h24Buys : 0,
+          volumeQuote: 0,
+          volumeUsd24h: Number.isFinite(Number(p.volume?.h24 ?? 0)) ? Math.round(Number(p.volume?.h24 ?? 0)) : 0,
+          quoteSymbol: quoteSym,
+          venue: "Four.meme TokenManager2",
+          isLiveScan: true,
+        });
+      }
+    } catch {
+      diag.push("ds=parse_err");
+    }
+  }
+
+  // Also grab brand-new TokenCreate logs from the latest 48 BSC Mainnet blocks (2x24 chunks on Blockrazor)
+  if (latestBlk) {
+    try {
+      const b0 = latestBlk.number > 23n ? latestBlk.number - 23n : 1n;
+      const b1 = b0 > 24n ? b0 - 24n : 1n;
+      const [c0, c1] = await Promise.all([
+        pc56.getLogs({ address: FOUR_TM2_56, event: TM2_TOKEN_CREATE_EVENT, fromBlock: b0, toBlock: latestBlk.number }),
+        b0 > 1n
+          ? pc56.getLogs({ address: FOUR_TM2_56, event: TM2_TOKEN_CREATE_EVENT, fromBlock: b1, toBlock: b0 - 1n })
+          : Promise.resolve([]),
+      ]);
+      const freshCreates = [...c1, ...c0];
+      diag.push(`rpcCreates=${freshCreates.length}`);
+      for (const log of freshCreates.reverse().slice(0, 3)) {
+        const tok = log.args.token;
+        if (!tok || seenAddr.has(tok.toLowerCase())) continue;
+        seenAddr.add(tok.toLowerCase());
+        const blkNum = Number(log.blockNumber);
+        const cleanSym = String(log.args.symbol || "NEW").trim().slice(0, 24) || "NEW";
+        items.push({
+          address: tok,
+          symbol: cleanSym,
+          name: `${String(log.args.name || cleanSym).trim().slice(0, 40)} (Just Launched)`,
+          creator: (log.args.creator || ZERO_ADDR) as Address,
+          createBlock: blkNum,
+          ageSec: Math.max(0, Math.round((Number(latestBlk.number) - blkNum) * 0.75)),
+          buysInFirst20Blocks: 0,
+          h24Buys: 0,
+          volumeQuote: 0,
+          quoteSymbol: "BNB",
+          venue: "Four.meme TokenManager2",
+          isLiveScan: true,
+        });
+      }
+    } catch {
+      diag.push("rpcCreates=err");
+    }
+  }
+
+  if (items.length === 0) {
+    throw new Error(`No live Four.meme launches available from upstream feeds [${diag.join(", ")}].`);
+  }
+
+  // Deduplicate identical symbols (keep highest 24h buys so every chip represents a distinct active launch)
+  const deduped = new Map<string, RecentLaunchItem>();
+  for (const item of items) {
+    const key = `${item.symbol.toLowerCase()}::${item.quoteSymbol.toLowerCase()}`;
+    const prev = deduped.get(key);
+    if (!prev || (item.h24Buys ?? 0) > (prev.h24Buys ?? 0)) {
+      deduped.set(key, item);
+    }
+  }
+
+  // Sort: newest high-activity launches first (24h buys > 0 sorted by freshness/activity, then brand-new RPC creates)
+  const sorted = [...deduped.values()].sort((a, b) => {
+    const aActive = (a.h24Buys ?? 0) > 0 ? 1 : 0;
+    const bActive = (b.h24Buys ?? 0) > 0 ? 1 : 0;
+    if (aActive !== bActive) return bActive - aActive;
+    // Among active launches, prioritize ones created in last 48h sorted by buys
+    const aRecent = a.ageSec !== null && a.ageSec <= 48 * 3600 ? 1 : 0;
+    const bRecent = b.ageSec !== null && b.ageSec <= 48 * 3600 ? 1 : 0;
+    if (aRecent !== bRecent) return bRecent - aRecent;
+    return (b.h24Buys ?? 0) - (a.h24Buys ?? 0);
+  });
+
+  const launches = sorted.slice(0, 10);
+  const qbnbCount = launches.filter((l) => l.quoteSymbol.toLowerCase() === "qbnb").length;
+
+  return {
+    ok: true,
+    chainId: 56,
+    fallback: false,
+    source: "Live BSC Mainnet Four.meme Active Launches (GeckoTerminal + DexScreener + BSC RPC)",
+    diag: diag.join(", "),
+    latestBlock: latestNum,
+    scannedBlocks: 48,
+    totalTokenCreatesSeen: items.length,
+    qbnbQuotedCount: qbnbCount,
+    queryMs: Date.now() - t0,
+    updatedAt: new Date().toISOString(),
+    launches,
+    flagshipPresets: FALLBACK_RECENT_LAUNCHES.slice(0, 3),
+    ecosystemContext: {
+      qbnbNote:
+        "Four.meme qBNB (1:1 BNB quantum-resistant wrapper) + $4ZKORE (PrivacyNote) cover signing and wallet privacy; OpenBell closes the opening FCFS pricing gap and is quote-asset agnostic across ERC-7984 wrappers (cWBNB, cBNC4, or future cqBNB).",
+    },
+  };
+}
+
 // =========================================================================
 // Live BSC Mainnet Four.meme / OpenFour Snipe X-Ray (GET /api/bsc-xray?token=0x...)
 // =========================================================================
-async function runBscMainnetXray(env: Env, tokenAddr: Address) {
+async function runBscMainnetXray(env: Env, tokenAddr: Address, createBlockHint?: number | null) {
   const t0 = Date.now();
   const rpc56 = env.RPC_URL_56?.trim() || DEFAULT_RPC_56;
   const pc56 = createPublicClient({
@@ -894,7 +1267,11 @@ async function runBscMainnetXray(env: Env, tokenAddr: Address) {
   let creatorAddr = (known?.creator || (openFourInfo ? String(openFourInfo[3]) : ZERO_ADDR)).toLowerCase();
   let venueLabel = isOpenFour ? "OpenFourCore (V12)" : "Four.meme TokenManager2";
   let launchTsSec = 0;
-  let knownCreateBlock: bigint | null = known ? BigInt(known.createBlock) : null;
+  let knownCreateBlock: bigint | null = known
+    ? BigInt(known.createBlock)
+    : createBlockHint && Number.isInteger(createBlockHint) && createBlockHint > 0
+      ? BigInt(createBlockHint)
+      : null;
 
   // 2. For arbitrary tokens not in KNOWN_BSC_LAUNCHES, resolve launch timestamp via GeckoTerminal -> DexScreener -> Four.meme API
   const diagParts: string[] = [];
@@ -1002,6 +1379,9 @@ async function runBscMainnetXray(env: Env, tokenAddr: Address) {
 
   // 3. Locate scan window on BSC Mainnet
   const latestBlk = await pc56.getBlock({ blockTag: "latest" });
+  if (knownCreateBlock !== null && knownCreateBlock > latestBlk.number) {
+    knownCreateBlock = null;
+  }
   let startScan: bigint;
   let endScan: bigint;
 
@@ -1270,6 +1650,7 @@ async function handleRequest(
           "auto-settle-kms",
           "auto-reclaim-bond",
           "live-bsc-xray",
+          "live-bsc-recent-launches",
         ],
         guestDrip: {
           enabled: Boolean(env.CORE_SIGNER_PRIVATE_KEY),
@@ -1284,6 +1665,72 @@ async function handleRequest(
     );
   }
 
+  // Public read-only BSC Mainnet Recent Four.meme Launches Feed (cached 90s at Cloudflare edge)
+  if (req.method === "GET" && url.pathname === "/api/bsc-recent-launches") {
+    const forceRefresh = url.searchParams.get("refresh") === "1";
+    const cacheKey = new Request("https://openbell-xray-cache.internal/recent-launches/v1");
+    const cache = (caches as unknown as { default?: Cache }).default;
+    if (cache && !forceRefresh) {
+      const cached = await cache.match(cacheKey);
+      if (cached) {
+        const bodyTxt = await cached.text();
+        return new Response(bodyTxt, {
+          status: 200,
+          headers: { ...headers, "X-OpenBell-Cache": "HIT" },
+        });
+      }
+    }
+    const ip = req.headers.get("cf-connecting-ip") || "unknown";
+    if (!checkRateLimit(`recent:${ip}`, 24)) {
+      return new Response(JSON.stringify({ error: "Recent launches rate limit exceeded; retry in 60s." }), {
+        status: 429,
+        headers,
+      });
+    }
+    try {
+      const payload = await fetchBscRecentLaunches(env);
+      const bodyStr = JSON.stringify(payload);
+      if (cache) {
+        ctx.waitUntil(
+          cache.put(
+            cacheKey,
+            new Response(bodyStr, {
+              status: 200,
+              headers: { "Content-Type": "application/json", "Cache-Control": "public, max-age=90" },
+            }),
+          ),
+        );
+      }
+      return new Response(bodyStr, {
+        status: 200,
+        headers: { ...headers, "X-OpenBell-Cache": "MISS" },
+      });
+    } catch (e) {
+      const fallbackPayload = {
+        ok: true,
+        chainId: 56,
+        fallback: true,
+        source: "Verified flagship fallback (live BSC RPC temporarily unavailable)",
+        warning: e instanceof Error ? e.message.slice(0, 140) : "RPC unavailable",
+        latestBlock: null,
+        scannedBlocks: 0,
+        totalTokenCreatesSeen: 0,
+        queryMs: 0,
+        updatedAt: new Date().toISOString(),
+        launches: FALLBACK_RECENT_LAUNCHES,
+        flagshipPresets: FALLBACK_RECENT_LAUNCHES.slice(0, 3),
+        ecosystemContext: {
+          qbnbNote:
+            "Four.meme qBNB (1:1 BNB quantum-resistant wrapper) + $4ZKORE (PrivacyNote) cover signing and wallet privacy; OpenBell closes the opening FCFS pricing gap and is quote-asset agnostic across ERC-7984 wrappers (cWBNB, cBNC4, or future cqBNB).",
+        },
+      };
+      return new Response(JSON.stringify(fallbackPayload), {
+        status: 200,
+        headers: { ...headers, "X-OpenBell-Cache": "FALLBACK" },
+      });
+    }
+  }
+
   // Public read-only BSC Mainnet Four.meme Live Snipe X-Ray (cached 10m at Cloudflare edge)
   if (req.method === "GET" && url.pathname === "/api/bsc-xray") {
     const tokenRaw = (url.searchParams.get("token") || "").trim();
@@ -1294,7 +1741,11 @@ async function handleRequest(
       });
     }
     const tokenAddr = tokenRaw as Address;
-    const cacheKey = new Request(`https://openbell-xray-cache.internal/v2/${tokenAddr.toLowerCase()}`);
+    const cbRaw = (url.searchParams.get("createBlock") || "").trim();
+    const cbParsed = /^\d{6,12}$/.test(cbRaw) ? Number(cbRaw) : null;
+    const cacheKey = new Request(
+      `https://openbell-xray-cache.internal/v3/${tokenAddr.toLowerCase()}${cbParsed ? `/${cbParsed}` : ""}`,
+    );
     const cache = (caches as unknown as { default?: Cache }).default;
     if (cache) {
       const cached = await cache.match(cacheKey);
@@ -1314,7 +1765,7 @@ async function handleRequest(
       });
     }
     try {
-      const result = await runBscMainnetXray(env, tokenAddr);
+      const result = await runBscMainnetXray(env, tokenAddr, cbParsed);
       const bodyStr = JSON.stringify(result);
       if (cache) {
         ctx.waitUntil(

@@ -1,6 +1,39 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import abDuel from "@repo/docs/ab-duel-chain97.json";
 import { CHAIN_97_V2 } from "../lib/v2Contracts";
+
+interface RecentLaunchItem {
+  address: string;
+  symbol: string;
+  name: string;
+  creator: string;
+  createBlock: number | null;
+  ageSec: number | null;
+  buysInFirst20Blocks: number;
+  h24Buys?: number;
+  volumeQuote: number;
+  volumeUsd24h?: number;
+  quoteSymbol: string;
+  venue: string;
+  isLiveScan: boolean;
+  note?: string;
+}
+
+interface RecentLaunchesResponse {
+  ok: boolean;
+  chainId: number;
+  fallback: boolean;
+  source: string;
+  latestBlock: number | null;
+  scannedBlocks: number;
+  totalTokenCreatesSeen: number;
+  queryMs: number;
+  updatedAt: string;
+  launches: RecentLaunchItem[];
+  ecosystemContext?: {
+    qbnbNote?: string;
+  };
+}
 
 interface XrayPricePoint {
   idx: number;
@@ -156,14 +189,53 @@ function XrayComparisonChart({ series, quoteSymbol }: { series: readonly XrayPri
   );
 }
 
+function formatAge(sec: number | null): string {
+  if (sec === null || !Number.isFinite(sec)) return "verified";
+  if (sec < 60) return `${sec}s ago`;
+  if (sec < 3600) return `${Math.floor(sec / 60)}m ago`;
+  return `${(sec / 3600).toFixed(1)}h ago`;
+}
+
 export function LiveSnipeXray() {
   const [tokenInput, setTokenInput] = useState<string>(PRESET_XRAY_TOKENS[0].address);
   const [busy, setBusy] = useState<boolean>(false);
   const [error, setError] = useState<string>("");
   const [xray, setXray] = useState<XrayResponse | null>(null);
   const [copied, setCopied] = useState<boolean>(false);
+  const [recentFeed, setRecentFeed] = useState<RecentLaunchesResponse | null>(null);
+  const [recentBusy, setRecentBusy] = useState<boolean>(false);
+  const [recentErr, setRecentErr] = useState<string>("");
 
-  async function runXray(addrOverride?: string) {
+  async function loadRecentLaunches(forceRefresh = false, signal?: AbortSignal) {
+    setRecentBusy(true);
+    setRecentErr("");
+    try {
+      const qs = forceRefresh ? "?refresh=1" : "";
+      const resp = await fetch(`${CHAIN_97_V2.defaultSandboxSignerUrl}/api/bsc-recent-launches${qs}`, { signal });
+      const data = (await resp.json()) as RecentLaunchesResponse & { error?: string };
+      if (!resp.ok || !data.ok) {
+        throw new Error(data.error || `Recent launches feed returned HTTP ${resp.status}`);
+      }
+      if (!signal?.aborted) {
+        setRecentFeed(data);
+      }
+    } catch (e) {
+      if (signal?.aborted) return;
+      setRecentErr(e instanceof Error ? e.message : "Live BSC recent feed unavailable");
+    } finally {
+      if (!signal?.aborted) {
+        setRecentBusy(false);
+      }
+    }
+  }
+
+  useEffect(() => {
+    const ac = new AbortController();
+    void loadRecentLaunches(false, ac.signal);
+    return () => ac.abort();
+  }, []);
+
+  async function runXray(addrOverride?: string, createBlockHint?: number | null) {
     const addr = (addrOverride ?? tokenInput).trim();
     if (!/^0x[0-9a-fA-F]{40}$/.test(addr)) {
       setError("Enter a valid 42-character BSC Mainnet 0x token address.");
@@ -174,7 +246,11 @@ export function LiveSnipeXray() {
     setError("");
     setCopied(false);
     try {
-      const url = `${CHAIN_97_V2.defaultSandboxSignerUrl}/api/bsc-xray?token=${encodeURIComponent(addr)}`;
+      const cbQuery =
+        createBlockHint && Number.isInteger(createBlockHint) && createBlockHint > 0
+          ? `&createBlock=${createBlockHint}`
+          : "";
+      const url = `${CHAIN_97_V2.defaultSandboxSignerUrl}/api/bsc-xray?token=${encodeURIComponent(addr)}${cbQuery}`;
       const resp = await fetch(url);
       const data = (await resp.json()) as XrayResponse & { error?: string };
       if (!resp.ok || !data.ok) {
@@ -241,6 +317,100 @@ export function LiveSnipeXray() {
               {p.label}
             </button>
           ))}
+        </div>
+
+        {/* Live Mainnet Feed: Latest BSC Four.meme Launches (GET /api/bsc-recent-launches) */}
+        <div
+          className="notice-box"
+          style={{ marginTop: 12, display: "flex", flexDirection: "column", gap: 10 }}
+          aria-label="Live Mainnet Feed Latest Four.meme Launches"
+        >
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+              <span className={`pill ${recentFeed && !recentFeed.fallback ? "pill-emerald" : "pill-lime"}`}>
+                LIVE MAINNET FEED
+              </span>
+              <strong style={{ fontSize: 13 }}>
+                Live Mainnet Feed (Latest Four.meme Launches · Click Any Token to X-Ray)
+              </strong>
+              {recentFeed?.latestBlock && (
+                <span className="mono" style={{ fontSize: 11, color: "var(--text-muted)" }}>
+                  BSC blk {recentFeed.latestBlock.toLocaleString("en-US")} · {recentFeed.launches.length} live tokens (
+                  {recentFeed.queryMs}ms)
+                </span>
+              )}
+            </div>
+            <button
+              type="button"
+              className="btn btn-compact"
+              disabled={recentBusy}
+              onClick={() => void loadRecentLaunches(true)}
+            >
+              {recentBusy ? "Refreshing BSC…" : "Refresh Live Feed"}
+            </button>
+          </div>
+
+          {recentFeed && recentFeed.launches.length > 0 ? (
+            <div className="btn-row" style={{ gap: 6 }}>
+              {recentFeed.launches.slice(0, 10).map((item) => {
+                const isSelected = tokenInput.toLowerCase() === item.address.toLowerCase();
+                const isQbnb = item.quoteSymbol.toLowerCase() === "qbnb";
+                const metaTag =
+                  item.h24Buys && item.h24Buys > 0
+                    ? `${item.quoteSymbol} · ${item.h24Buys} buys`
+                    : item.buysInFirst20Blocks > 0
+                      ? `${item.quoteSymbol} · ${item.buysInFirst20Blocks}b`
+                      : `${item.quoteSymbol} · ${formatAge(item.ageSec)}`;
+                return (
+                  <button
+                    key={`${item.address}-${item.createBlock ?? 0}`}
+                    type="button"
+                    className={isSelected ? "btn btn-primary btn-compact" : "btn btn-compact"}
+                    disabled={busy}
+                    onClick={() => void runXray(item.address, item.createBlock)}
+                    title={`${item.name} (${item.address}) · ${metaTag}`}
+                  >
+                    <span>${item.symbol}</span>
+                    <span
+                      className="mono"
+                      style={{
+                        fontSize: 10,
+                        opacity: 0.9,
+                        color: !isSelected && isQbnb ? "var(--accent-lime)" : undefined,
+                      }}
+                    >
+                      {metaTag}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          ) : (
+            <div className="mono" style={{ fontSize: 11, color: "var(--text-muted)" }}>
+              {recentBusy
+                ? "Scanning latest BSC Mainnet Four.meme TokenManager2 blocks for brand-new launches…"
+                : recentErr
+                  ? `Live feed note: ${recentErr} (use flagship presets above or paste any 0x address)`
+                  : "Click Refresh Live Feed to pull the newest BSC Mainnet Four.meme launches."}
+            </div>
+          )}
+
+          {/* qBNB & $4ZKORE Ecosystem Security Comparison Strip */}
+          <div
+            className="mono"
+            style={{
+              fontSize: 11,
+              color: "var(--text-secondary)",
+              borderTop: "1px solid var(--border-subtle)",
+              paddingTop: 8,
+            }}
+          >
+            <strong style={{ color: "var(--accent-lime)" }}>Four.meme Dual-Security Context (qBNB + $4ZKORE + OpenBell):</strong>{" "}
+            <code>qBNB</code> (Four.meme&apos;s experimental 1:1 BNB quantum-resistant wrapper) hardens signature/asset security and{" "}
+            <code>$4ZKORE</code> (<code>PrivacyNote</code>) hides buyer wallets — yet neither removes block-0 FCFS curve sniping.
+            OpenBell fills the opening pricing layer with <code>0.00%</code> intra-batch spread and is quote-asset agnostic across
+            ERC-7984 wrappers (<code>cWBNB</code>, <code>cBNC4</code>, or a future <code>cqBNB</code> quote wrapper).
+          </div>
         </div>
 
         <form

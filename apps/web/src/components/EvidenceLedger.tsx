@@ -103,15 +103,15 @@ export function EvidenceLedger() {
             </p>
           </div>
           <span className="pill pill-emerald">
-            47 OFFLINE · DUAL-CHAIN OFFICIAL FORK · 10/10 MUTANTS · 10/10 SOURCIFY (6 exact_match + 4 match)
+            52 OFFLINE · DUAL-CHAIN OFFICIAL FORK · 10/10 MUTANTS · 10/10 SOURCIFY (6 exact_match + 4 match)
           </span>
         </div>
 
         <div className="grid-4">
           <div className="stat-card">
             <div className="stat-label">OFFLINE + DUAL-CHAIN FORK</div>
-            <div className="stat-value lime">47 + 3 Fork</div>
-            <div className="stat-sub">13 Gate + 29 Opening + 3 Diff + 2 Side-Channel/50-Order + Official 97/56</div>
+            <div className="stat-value lime">52 + 3 Fork</div>
+            <div className="stat-sub">13 Gate + 29 Opening + 3 Diff + 2 Side-Channel/50-Order + 5 Slot-5 ZK Allowlist + Official 97/56</div>
           </div>
           <div className="stat-card">
             <div className="stat-label">STRICT MUTATION SUITE</div>

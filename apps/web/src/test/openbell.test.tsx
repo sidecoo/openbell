@@ -356,9 +356,9 @@ describe('Release Hygiene, Parity & Security Invariants', () => {
     const visComp = readRepoFile('apps/web/src/components/VisibilityMatrix.tsx');
     expect(visComp).not.toContain('may call requestDiscloseEncryptedAmount()');
 
-    // Worker v5.2 endpoints, per-round Counterparty cWBNB top-up, engine-state bond reclaim & OpeningAuction registration check
+    // Worker v5.3 endpoints, Live BSC recent launches feed, per-round Counterparty cWBNB top-up, engine-state bond reclaim & OpeningAuction registration check
     const workerSrc = readRepoFile('workers/sandbox-signer/src/index.ts');
-    expect(workerSrc).toContain('WORKER_VERSION = "5.2.0"');
+    expect(workerSrc).toContain('WORKER_VERSION = "5.3.0"');
     expect(workerSrc).toContain('DEMO_CP_WRAP_PER_ROUND_WEI');
     expect(workerSrc).toContain('ENGINE_STATE');
     expect(workerSrc).toContain('verifyRegisteredOpeningBook');
@@ -370,6 +370,13 @@ describe('Release Hygiene, Parity & Security Invariants', () => {
     expect(workerSrc).toContain('/api/guest-settle');
     expect(workerSrc).toContain('/api/reclaim-bond');
     expect(workerSrc).toContain('/api/bsc-xray');
+    expect(workerSrc).toContain('/api/bsc-recent-launches');
+
+    // Upstream openfour-docs contribution & Slot-5 ZK allowlist reference example
+    expect(readme).toContain('https://github.com/four-meme-community/openfour-docs/issues/5');
+    expect(readRepoFile('docs/SUBMIT-PACK.md')).toContain('https://github.com/four-meme-community/openfour-docs/issues/5');
+    expect(fs.existsSync(path.join(REPO_ROOT, 'examples/slot5-zk-allowlist/SealedOpenAllowlistComposer.sol'))).toBe(true);
+    expect(fs.existsSync(path.join(REPO_ROOT, 'test/Slot5AllowlistComposition.t.sol'))).toBe(true);
 
     // Frontend REFUNDING honesty check (never misreport REFUNDING as Zama KMS timeout)
     const liveConsoleSrc = readRepoFile('apps/web/src/components/LiveChainConsole.tsx');
@@ -459,6 +466,9 @@ describe('Release Hygiene, Parity & Security Invariants', () => {
       path.join(REPO_ROOT, 'apps/openfour-preview/index.html'),
       path.join(REPO_ROOT, 'apps/web/index.html'),
       path.join(REPO_ROOT, 'workers/sandbox-signer/src/index.ts'),
+      path.join(REPO_ROOT, 'examples/slot5-zk-allowlist/SealedOpenAllowlistComposer.sol'),
+      path.join(REPO_ROOT, 'examples/slot5-zk-allowlist/README.md'),
+      path.join(REPO_ROOT, 'test/Slot5AllowlistComposition.t.sol'),
       ...collectFiles(path.join(REPO_ROOT, 'apps/web/src'), ['.ts', '.tsx', '.css']).filter(
         (f) => !f.endsWith('openbell.test.tsx'),
       ),
@@ -503,6 +513,38 @@ describe('Release Hygiene, Parity & Security Invariants', () => {
 
 describe('OpenBell v6 Console UI Rendering & 3-Tab Navigation', () => {
   it('renders v6 meme-readable hero, 3 clean tabs, Live Snipe X-Ray, Chain-97 A/B Duel, Receipt #6, and subtabs', async () => {
+    const origFetch = globalThis.fetch;
+    globalThis.fetch = (async () =>
+      new Response(
+        JSON.stringify({
+          ok: true,
+          chainId: 56,
+          fallback: false,
+          source: 'Mocked BSC Mainnet Four.meme TokenManager2 RPC scan',
+          latestBlock: 142481000,
+          scannedBlocks: 3600,
+          totalTokenCreatesSeen: 12,
+          queryMs: 420,
+          updatedAt: '2026-12-31T02:45:00.000Z',
+          launches: [
+            {
+              address: '0x9f4af4eeea38e3c3eeaaaf482e8ca2299d09ffff',
+              symbol: 'TESTLIVE',
+              name: 'Test Live Meme',
+              creator: '0x0000000000000000000000000000000000000001',
+              createBlock: 142480990,
+              ageSec: 8,
+              buysInFirst20Blocks: 4,
+              volumeQuote: 1.25,
+              quoteSymbol: 'BNB',
+              venue: 'Four.meme TokenManager2',
+              isLiveScan: true,
+            },
+          ],
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } },
+      )) as typeof fetch;
+    try {
     const user = userEvent.setup();
     render(<App />);
 
@@ -535,10 +577,10 @@ describe('OpenBell v6 Console UI Rendering & 3-Tab Navigation', () => {
     expect(screen.getByText('65.6%')).toBeInTheDocument();
     expect(screen.getByText('26.36 / 34.46 BNB')).toBeInTheDocument();
 
-    // Tab 1 (default: Try Live): 3-Minute Full Guest Loop + Recorded Live Run Fallback + Worker v5.2
+    // Tab 1 (default: Try Live): 3-Minute Full Guest Loop + Recorded Live Run Fallback + Worker v5.3
     expect(screen.getByText(/ZERO-METAMASK 3-MINUTE FULL LOOP/i)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Recorded Live Run Fallback/i })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Check Signer Worker v5\.2/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Check Signer Worker v5\.3/i })).toBeInTheDocument();
     expect(screen.getByText(/Run Zero-Gas Sniper Block eth_call/i)).toBeInTheDocument();
     expect(screen.getByText(/openbell-sandbox-signer\.sidecoo-b20-guard-worker\.workers\.dev/i)).toBeInTheDocument();
     expect(screen.getByText(/#6 · 25-Order Live FHE Scale/i)).toBeInTheDocument();
@@ -547,9 +589,11 @@ describe('OpenBell v6 Console UI Rendering & 3-Tab Navigation', () => {
     await user.click(screen.getByRole('button', { name: /Recorded Live Run Fallback/i }));
     expect(screen.getByText(/RECORDED LIVE RUN FALLBACK · Verified BSC Testnet/i)).toBeInTheDocument();
 
-    // Tab 2: Snipe X-Ray & Duel (Live BSC Mainnet Arbitrary Token X-Ray + Chain-97 A/B Duel + 234/9,367 Replay)
+    // Tab 2: Snipe X-Ray & Duel (Live BSC Mainnet Recent Launches Feed + Arbitrary Token X-Ray + Chain-97 A/B Duel + 234/9,367 Replay)
     await user.click(screen.getByRole('tab', { name: /Snipe X-Ray & Duel/i }));
     expect(screen.getByText(/Live Snipe X-Ray: Paste Any Four\.meme Mainnet Token/i)).toBeInTheDocument();
+    expect(screen.getByText(/Live Mainnet Feed \(Latest Four\.meme Launches/i)).toBeInTheDocument();
+    expect(screen.getAllByText(/qBNB/i).length).toBeGreaterThan(0);
     expect(screen.getByLabelText(/BSC Mainnet Four\.meme Token Contract Address/i)).toBeInTheDocument();
     expect(screen.getByText(/Same Sniper, Same 50-Lot Demand: Standard FCFS vs\. OpenBell/i)).toBeInTheDocument();
     expect(screen.getByText(/REVERTED \(0x44d31dfa\)/i)).toBeInTheDocument();
@@ -566,7 +610,7 @@ describe('OpenBell v6 Console UI Rendering & 3-Tab Navigation', () => {
     expect(screen.getByRole('link', { name: /Launch \/preview\/ Creator Wizard/i })).toHaveAttribute('href', '/preview/');
 
     // Subtab 1 (default): Evidence, 25-Order Receipt #6 & Sourcify
-    expect(screen.getByText('47 + 3 Fork')).toBeInTheDocument();
+    expect(screen.getByText('52 + 3 Fork')).toBeInTheDocument();
     expect(screen.getByText('10 / 10 KILLED')).toBeInTheDocument();
     expect(screen.getByText('10 / 10 Sourcify')).toBeInTheDocument();
     expect(screen.getByText(/Live BSC Testnet Receipt #6 — 25 Real FHE Orders/i)).toBeInTheDocument();
@@ -595,5 +639,8 @@ describe('OpenBell v6 Console UI Rendering & 3-Tab Navigation', () => {
     expect(within(matrixPanel).getAllByText('HIDDEN (FHE)').length).toBeGreaterThan(0);
     expect(within(matrixPanel).getAllByText('NOT VISIBLE').length).toBeGreaterThan(0);
     expect(within(matrixPanel).getAllByText('GRANTED (ACL)').length).toBeGreaterThan(0);
-  });
+    } finally {
+      globalThis.fetch = origFetch;
+    }
+  }, 15_000);
 });

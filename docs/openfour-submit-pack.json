@@ -11,6 +11,9 @@
     "liveConsole": "https://openbell.sidecoo.com",
     "previewUi": "https://openbell.sidecoo.com/preview/",
     "sandboxSignerHealth": "https://openbell-sandbox-signer.sidecoo-b20-guard-worker.workers.dev/health",
+    "bscRecentLaunches": "https://openbell-sandbox-signer.sidecoo-b20-guard-worker.workers.dev/api/bsc-recent-launches",
+    "upstreamOpenFourDocsIssue": "https://github.com/four-meme-community/openfour-docs/issues/5",
+    "slot5ZkAllowlistExample": "examples/slot5-zk-allowlist/SealedOpenAllowlistComposer.sol",
     "demoVideo": "https://youtu.be/hE65LFvisU4",
     "xAnnouncement": "https://x.com/sidecoo_ai/status/2136141727337722198",
     "liveProofs": "docs/live-proofs-chain97.json",
@@ -420,7 +423,7 @@
     "Do not upsert production Registries yourself.",
     "Include this file, module source, tests, and the fork Registry address on four.meme.",
     "Temporary review UI styled with official developer/frontend-style/ is provided under apps/openfour-preview/ (also served at /preview/).",
-    "contractsGitRev points to the exact Chain-97 verified v2 contract commit (63e81ce); v3-v6 update console UX, 90s full-loop guest worker (v5.2.0), Live Snipe X-Ray, Chain-97 A/B Duel, Receipt #6 (25-order live scale), submit pack metadata, threat model, and CI without redeploying verified contracts.",
+    "contractsGitRev points to the exact Chain-97 verified v2 contract commit (63e81ce); v3-v6 update console UX, 90s full-loop guest worker (v5.3.0 with /api/bsc-recent-launches), Live Snipe X-Ray, Chain-97 A/B Duel, Receipt #6 (25-order live scale), Slot-5 ZK allowlist reference composer under examples/, upstream openfour-docs#5 contribution, submit pack metadata, threat model, and CI without redeploying verified contracts.",
     "Receipt #6 warm-slot precision: funded warm-slot orders #1..#22 span 72 gas (5,919,707-5,919,779; 0.0012%), whereas all 24 warm-slot orders #1..#24 including unfunded ghost orders #23/#24 span 12,861 gas (0.217%) due to the ~12.8k lower gas zero-balance cWBNB path on never-funded wallets.",
     "Mainnet case precision: $4ZKORE had 20 linked wallets buy 51.0% (509.99M) at block 0 and later dump 83.36% of that bundled supply (425.13M / 42.51% of 1B total; externalLaterBuys=0); empirical external late-buyer savings use flagship 0xdb08af50f5616c22d7e79a70fe24320b91684444 (20 external buys, 3.033x -> 1.000x, 43.8% / 3.528 BNB saved).",
     "NatSpec erratum: src/SealedOpenStock4Validator.sol:8 retains an early-draft comment mentioning 0% buy tax, whereas deployed Sourcify-verified bytecode enforces 100 <= buyFeeRate, sellFeeRate <= 1000 (1%-10%)."

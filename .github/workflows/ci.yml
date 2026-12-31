@@ -8,7 +8,7 @@ on:
 
 jobs:
   contracts:
-    name: Contracts (Foundry FHEVM — 47 Offline Unit, Security, Side-Channel & 50-Order Scale Tests)
+    name: Contracts (Foundry FHEVM — 52 Offline Unit, Security, Side-Channel, 50-Order Scale & Slot-5 ZK Allowlist Tests)
     runs-on: ubuntu-latest
     steps:
       - name: Checkout openbell into monorepo-compatible layout
@@ -38,7 +38,7 @@ jobs:
       - name: Install Foundry
         uses: foundry-rs/foundry-toolchain@v1
 
-      - name: Run 47 offline Foundry unit, gate, HCU, side-channel, 50-order scale & 200-run fuzz tests
+      - name: Run 52 offline Foundry unit, gate, HCU, side-channel, 50-order scale, Slot-5 ZK allowlist & 200-run fuzz tests
         working-directory: work/S1-launch/repos/openbell
         run: forge test --no-match-path "test/*.fork.sol" -vv
 

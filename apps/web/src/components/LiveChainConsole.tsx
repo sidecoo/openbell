@@ -172,7 +172,7 @@ export function LiveChainConsole({ guestTriggerNonce = 0 }: LiveChainConsoleProp
 
   const [signerUrl, setSignerUrl] = useState<string>(CHAIN_97_V2.defaultSandboxSignerUrl);
   const [signerHealth, setSignerHealth] = useState<string>(
-    "Live Worker v5.2 ready (90s fast guest bell · 2 Demo Counterparties · auto KMS settle · bond auto-reclaim · Live BSC X-Ray)",
+    "Live Worker v5.3 ready (90s fast guest bell · 2 Demo Counterparties · auto KMS settle · bond auto-reclaim · Live BSC Feed & X-Ray)",
   );
   const [launchPresetId, setLaunchPresetId] = useState<9200002 | 9200003>(9200002);
   const [launchWindowInput, setLaunchWindowInput] = useState<string>(String(CHAIN_97_V2.defaultJudgeWindowSec));
@@ -281,7 +281,7 @@ export function LiveChainConsole({ guestTriggerNonce = 0 }: LiveChainConsoleProp
       };
       if (resp.ok && j.ok) {
         setSignerHealth(
-          `HTTP 200 OK · v${j.version ?? "5.2.0"} · chainId=${j.chainId ?? 97} · configured=${String(j.configured ?? true)} · guestWindow=${j.defaults?.window ?? 90}s`,
+          `HTTP 200 OK · v${j.version ?? "5.3.0"} · chainId=${j.chainId ?? 97} · configured=${String(j.configured ?? true)} · guestWindow=${j.defaults?.window ?? 90}s`,
         );
       } else {
         setSignerHealth(`Signer returned HTTP ${resp.status}`);
@@ -1670,7 +1670,7 @@ export function LiveChainConsole({ guestTriggerNonce = 0 }: LiveChainConsoleProp
       <div id="judge-live-flow" className="panel judge-flow-banner">
         <div className="panel-head">
           <div>
-            <span className="pill pill-lime">ZERO-METAMASK 3-MINUTE FULL LOOP · WORKER v5.2 (90s BOOK + AUTO KMS SETTLE)</span>
+            <span className="pill pill-lime">ZERO-METAMASK 3-MINUTE FULL LOOP · WORKER v5.3 (90s BOOK + AUTO KMS SETTLE)</span>
             <h2 style={{ marginTop: 8 }}>Ring the Bell Yourself on BSC Testnet (No MetaMask Needed)</h2>
             <p className="muted" style={{ marginTop: 6 }}>
               One click runs a <strong>complete real Chain-97 auction from bid to uniform clearing</strong> in ~3 minutes:
@@ -1692,7 +1692,7 @@ export function LiveChainConsole({ guestTriggerNonce = 0 }: LiveChainConsoleProp
               disabled={probeBusy === "signer"}
               onClick={handleCheckSignerHealth}
             >
-              {probeBusy === "signer" ? "Checking…" : "Check Signer Worker v5.2 (HTTP 200)"}
+              {probeBusy === "signer" ? "Checking…" : "Check Signer Worker v5.3 (HTTP 200)"}
             </button>
           </div>
         </div>

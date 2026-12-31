@@ -18,6 +18,8 @@ OpenFour developer guide §24 · Four.meme OpenFour Builder Challenge (**deadlin
 | OpeningAuction / Launcher | `0x19Ed513028A97452dE06bc6B862A31EF59F8Cc1F` / `0x469e7730A3Ea1d2b36d21dD97c0F8F7307E76b74` (Sourcify `match`) |
 | Dual Pure-Immutable Book Impls | BondingV1 `0x665729ed1b8B7DebEFB6337478ff429Df710f6f4` (`match`) · Stock4 `0x4DC319A3E18F47Bb23DFC589A4877267FB7e2851` (`match`) |
 | Confidential Quote Wrappers | `ConfidentialWBNB` (`cWBNB`) `0x041021fed78108e845321156f9108B1301040fCf` (`exact_match`) · `ConfidentialBNC4` (`cBNC4`) `0xA6687b026604bE5773B2E30568dd50AD87Dc3Ff1` (`exact_match`) |
+| Upstream OpenFour docs contribution | [`four-meme-community/openfour-docs#5`](https://github.com/four-meme-community/openfour-docs/issues/5) — Slot-3 FHE Sealed-Opening `TradeModule` audit & integration checklist proposal |
+| Slot-5 ZK allowlist composition reference | [`examples/slot5-zk-allowlist/SealedOpenAllowlistComposer.sol`](../examples/slot5-zk-allowlist/SealedOpenAllowlistComposer.sol) · [`test/Slot5AllowlistComposition.t.sol`](../test/Slot5AllowlistComposition.t.sol) (outside frozen `src/`) |
 | Review status | Live on developer-owned BSC Testnet fork (10/10 Sourcify verified: 6 `exact_match` + 4 `match`) + 6 live Chain-97 receipts (incl. 25-order FHE scale & side-channel proof) + Chain-97 A/B Sniper Duel + dual-chain official Core fork verification (Chain 97 `0xd6DA...85Db` & BSC Mainnet Chain 56 `0xebe7...7f3`) + 10/10 strict mutants killed. Independent audit, partner approval and official Registry listing remain outstanding. |
 
 The launch collects encrypted quantity and limit orders during a timed call auction. An isolated book buys the clearing volume from the curve in a single specified-amount purchase. On a cleared auction (`EXECUTED`), successful participants share its uniform benchmark cost `C(T)/T` (0% intra-batch entry spread, `< 1` quote unit telescoping rounding), eliminating entry-ordering profit inside the batch. Ordinary curve trading then resumes from lot `T + 1`. A failed launch (`REFUNDING`) releases the gate back to normal FCFS trading and returns 100% of escrow through the book's refund path. Reviewers should confirm whether the official Registry permits a trade slot to read an external auction by `staticcall` (see §Slot-5 Pure-Core Fallback below).
@@ -97,7 +99,9 @@ If Four.meme's official Registry review policy prohibits Slot-3 `TradeModule.eva
 
 ## Security Checklist & Verification Artifacts
 
+- Upstream OpenFour `audit.md` checklist contribution: [`four-meme-community/openfour-docs#5`](https://github.com/four-meme-community/openfour-docs/issues/5)
 - OpenFour checklist tests (`13/13`): [test/Gate.t.sol](../test/Gate.t.sol)
+- Slot-5 ZK allowlist + Slot-3 OpenBell composition reference & Foundry tests (`5/5`, zero `src/` edits): [examples/slot5-zk-allowlist/SealedOpenAllowlistComposer.sol](../examples/slot5-zk-allowlist/SealedOpenAllowlistComposer.sol) · [test/Slot5AllowlistComposition.t.sol](../test/Slot5AllowlistComposition.t.sol)
 - Dual-chain official Four.meme Core fork tests (`2/2` on Chain 97 `0xd6DA...85Db` & BSC Mainnet Chain 56 `0xebe7...7f3`): [test/OfficialCore.fork.sol](../test/OfficialCore.fork.sol)
 - Stock4 SIH graduation & BondingV1 fork tests: [test/Fork.fork.sol](../test/Fork.fork.sol)
 - Live Chain-97 6-receipt proof bundle: [docs/live-proofs-chain97.json](live-proofs-chain97.json)

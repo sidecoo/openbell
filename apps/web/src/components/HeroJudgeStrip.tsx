@@ -197,7 +197,7 @@ export function HeroJudgeStrip({ onNavigateTab, onJumpToSandbox, onStartGuestFlo
       const resp = await fetch(`${CHAIN_97_V2.defaultSandboxSignerUrl}/health`);
       const data = (await resp.json()) as { ok?: boolean; version?: string; chainId?: number; defaults?: { window?: number } };
       if (resp.ok && data.ok) {
-        setWorkerPing(`Worker v${data.version ?? "5.2.0"} · HTTP 200 · ${data.defaults?.window ?? 90}s Fast Bell`);
+        setWorkerPing(`Worker v${data.version ?? "5.3.0"} · HTTP 200 · ${data.defaults?.window ?? 90}s Fast Bell`);
       } else {
         setWorkerPing(`Worker HTTP ${resp.status}`);
       }
@@ -218,7 +218,7 @@ export function HeroJudgeStrip({ onNavigateTab, onJumpToSandbox, onStartGuestFlo
         <div className="btn-row">
           <span className="pill pill-emerald">CHAIN-97 DEV FORK · cWBNB · cBNC4</span>
           <button type="button" className="btn btn-compact" onClick={() => void handlePingSandboxWorker()}>
-            {workerPing ?? "Worker v5.2: 90s Guest Bell"}
+            {workerPing ?? "Worker v5.3: 90s Guest Bell"}
           </button>
         </div>
       </div>
