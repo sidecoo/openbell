@@ -8,8 +8,8 @@
 > Upstream OpenFour Docs Contribution: https://github.com/four-meme-community/openfour-docs/issues/5
 > Preset #9200004 (Noir 1.0 UltraHonk ZK Allowlist + Linear Vesting, v3/, 7/7 Sourcify): circuits/allowlist/src/main.nr · v3/BidPass.sol · v3/VestingLotWrapper.sol · docs/ab-v3-zk-vesting-chain97.json
 > Slot-5 Simulated Post-Open Reference (non-ZK, outside frozen src/): examples/slot5-zk-allowlist/SealedOpenAllowlistComposer.sol
-> Demo Video: https://youtu.be/hE65LFvisU4
-> Launch Thread: https://x.com/sidecoo_ai/status/2136141727337722198
+> Demo Video: https://youtu.be/0Qnyu-W5VBM
+> Launch Thread: https://x.com/sidecoo_ai/status/2139012579599265900
 
 ## Summary
 Snipers buy first. On OpenBell, first doesn't matter.
