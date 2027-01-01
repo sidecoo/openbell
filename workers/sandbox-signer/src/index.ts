@@ -981,7 +981,7 @@ const FALLBACK_RECENT_LAUNCHES: readonly RecentLaunchItem[] = [
     volumeQuote: 5.8,
     quoteSymbol: "BNB",
     venue: "Four.meme TokenManager2",
-    isLiveScan: true,
+    isLiveScan: false,
     xrayVerified: true,
     note: "31 buys in first 20 blocks (30 at blk 0) · 3.569x FCFS jump",
   },
@@ -998,7 +998,7 @@ const FALLBACK_RECENT_LAUNCHES: readonly RecentLaunchItem[] = [
     volumeQuote: 5.6,
     quoteSymbol: "BNB",
     venue: "Four.meme TokenManager2",
-    isLiveScan: true,
+    isLiveScan: false,
     xrayVerified: true,
     note: "31 buys in first 20 blocks (30 at blk 0) · 3.536x FCFS jump",
   },
@@ -1112,6 +1112,8 @@ async function fetchBscRecentLaunches(env: Env) {
   const nowMs = Date.now();
   const items: RecentLaunchItem[] = [];
   const seenAddr = new Set<string>();
+  let gtLiveCount = 0;
+  let dsLiveCount = 0;
 
   if (gtResp && gtResp.ok) {
     try {
@@ -1161,6 +1163,7 @@ async function fetchBscRecentLaunches(env: Env) {
           venue: "Four.meme TokenManager2",
           isLiveScan: true,
         });
+        gtLiveCount += 1;
       }
     } catch {
       diag.push("gt=parse_err");
@@ -1212,6 +1215,7 @@ async function fetchBscRecentLaunches(env: Env) {
           venue: "Four.meme TokenManager2",
           isLiveScan: true,
         });
+        dsLiveCount += 1;
       }
     } catch {
       diag.push("ds=parse_err");
@@ -1257,11 +1261,7 @@ async function fetchBscRecentLaunches(env: Env) {
     }
   }
 
-  if (items.length === 0) {
-    throw new Error(`No live Four.meme launches available from upstream feeds [${diag.join(", ")}].`);
-  }
-
-  // Pre-filter live candidates: probe top 4 unverified high-buy live tokens for >= 2 buys in first 20 blocks
+  // Pre-filter live candidates: probe top 3 unverified high-buy live tokens for >= 2 buys in first 20 blocks
   const deduped = new Map<string, RecentLaunchItem>();
   for (const item of items) {
     const key = `${item.symbol.toLowerCase()}::${item.quoteSymbol.toLowerCase()}`;
@@ -1275,6 +1275,7 @@ async function fetchBscRecentLaunches(env: Env) {
   const candidatesToVerify: RecentLaunchItem[] = [];
   const verifiedMultiBuy: RecentLaunchItem[] = [];
   const verifiedAddrs = new Set<string>();
+  let liveVerifiedCount = 0;
 
   for (const item of deduped.values()) {
     const low = item.address.toLowerCase();
@@ -1286,10 +1287,12 @@ async function fetchBscRecentLaunches(env: Env) {
         buysInFirst20Blocks: knownFallback.buysInFirst20Blocks,
         devOrBlock0Buys: knownFallback.devOrBlock0Buys,
         fcfsSpreadMultiplier: knownFallback.fcfsSpreadMultiplier,
+        isLiveScan: true,
         xrayVerified: true,
         note: knownFallback.note,
       });
       verifiedAddrs.add(low);
+      liveVerifiedCount += 1;
     } else if (item.createBlock !== null && (item.h24Buys ?? 0) === 0) {
       rpcFreshCreates.push(item);
     } else if ((item.h24Buys ?? 0) >= 20) {
@@ -1313,10 +1316,12 @@ async function fetchBscRecentLaunches(env: Env) {
             devOrBlock0Buys: xr.metrics.devOrBlock0Buys,
             fcfsSpreadMultiplier: xr.metrics.fcfsMaxToMinRatio,
             volumeQuote: xr.metrics.totalVolumeQuote,
+            isLiveScan: true,
             xrayVerified: true,
             note: `${xr.metrics.buysInFirst20Blocks} buys in first 20 blocks · ${xr.metrics.fcfsMaxToMinRatio.toFixed(3)}x FCFS jump`,
           });
           verifiedAddrs.add(cand.address.toLowerCase());
+          liveVerifiedCount += 1;
         }
       } catch {
         // Drop single-buy or unindexed noise from primary X-Ray list
@@ -1327,7 +1332,7 @@ async function fetchBscRecentLaunches(env: Env) {
   // Backfill verified multi-buy launches so at least 7 high-spread tokens (>= 2 buys in 20 blocks) are always clickable
   for (const fb of FALLBACK_RECENT_LAUNCHES) {
     if (!verifiedAddrs.has(fb.address.toLowerCase()) && fb.buysInFirst20Blocks >= 2) {
-      verifiedMultiBuy.push({ ...fb });
+      verifiedMultiBuy.push({ ...fb, isLiveScan: false });
       verifiedAddrs.add(fb.address.toLowerCase());
     }
   }
@@ -1340,16 +1345,26 @@ async function fetchBscRecentLaunches(env: Env) {
   // Reserve 2 slots at the end for brand-new RPC TokenCreate launches (explicitly marked as newly created)
   const launches = [...verifiedMultiBuy.slice(0, 8), ...rpcFreshCreates.slice(0, 2)];
   const qbnbCount = launches.filter((l) => l.quoteSymbol.toLowerCase() === "qbnb").length;
+  const upstreamFeedCount = gtLiveCount + dsLiveCount;
+  const upstreamRateLimitedOrDown =
+    (!gtResp || !gtResp.ok) && (!dsResp || !dsResp.ok) && (!dsQbnbResp || !dsQbnbResp.ok);
+  const isFallback = upstreamRateLimitedOrDown || upstreamFeedCount === 0 || liveVerifiedCount === 0;
+  diag.push(`liveVerified=${liveVerifiedCount}`);
 
   return {
     ok: true,
     chainId: 56,
-    fallback: false,
-    source: "DexScreener + GeckoTerminal + BSC RPC (pre-filtered >= 2 buys in first 20 blocks, sorted by FCFS spread)",
+    fallback: isFallback,
+    source: isFallback
+      ? rpcFreshCreates.length > 0
+        ? "Curated verified Four.meme launches + BSC RPC latest creates (DexScreener/GeckoTerminal rate-limited or no new multi-buy launches)"
+        : "Curated verified Four.meme launches (DexScreener/GeckoTerminal rate-limited or no new multi-buy launches)"
+      : "DexScreener + GeckoTerminal + BSC RPC (pre-filtered >= 2 buys in first 20 blocks, sorted by FCFS spread)",
     diag: diag.join(", "),
     latestBlock: latestNum,
     scannedBlocks: 48,
     totalTokenCreatesSeen: items.length,
+    liveVerifiedCount,
     qbnbQuotedCount: qbnbCount,
     queryMs: Date.now() - t0,
     updatedAt: new Date().toISOString(),
@@ -2080,14 +2095,17 @@ async function handleRequest(
             cacheKey,
             new Response(bodyStr, {
               status: 200,
-              headers: { "Content-Type": "application/json", "Cache-Control": "public, max-age=90" },
+              headers: {
+                "Content-Type": "application/json",
+                "Cache-Control": payload.fallback ? "public, max-age=30" : "public, max-age=90",
+              },
             }),
           ),
         );
       }
       return new Response(bodyStr, {
         status: 200,
-        headers: { ...headers, "X-OpenBell-Cache": "MISS" },
+        headers: { ...headers, "X-OpenBell-Cache": payload.fallback ? "FALLBACK" : "MISS" },
       });
     } catch (e) {
       const fallbackPayload = {

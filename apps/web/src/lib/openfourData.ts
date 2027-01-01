@@ -72,7 +72,7 @@ export const POLICY = {
   githubUrl: 'https://github.com/sidecoo/openbell',
   liveUrl: 'https://openbell.sidecoo.com',
   previewUrl: '/preview/',
-  demoVideoUrl: 'https://youtu.be/hE65LFvisU4',
+  demoVideoUrl: 'https://youtu.be/0Qnyu-W5VBM',
 } as const;
 
 /**

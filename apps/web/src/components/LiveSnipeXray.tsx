@@ -345,16 +345,23 @@ export function LiveSnipeXray({ focusToken = null }: LiveSnipeXrayProps) {
         >
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
             <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-              <span className={`pill ${recentFeed && !recentFeed.fallback ? "pill-emerald" : "pill-lime"}`}>
-                LIVE MAINNET FEED
+              <span
+                className={`pill ${
+                  recentFeed?.fallback ? "pill-amber" : recentFeed ? "pill-emerald" : "pill-lime"
+                }`}
+              >
+                {recentFeed?.fallback ? "Curated" : "LIVE MAINNET FEED"}
               </span>
               <strong style={{ fontSize: 13 }}>
                 Live Mainnet Feed (Latest Four.meme Launches · Click Any Token to X-Ray)
               </strong>
-              {recentFeed?.latestBlock && (
+              {recentFeed && (
                 <span className="mono" style={{ fontSize: 11, color: "var(--text-muted)" }}>
-                  BSC blk {recentFeed.latestBlock.toLocaleString("en-US")} · {recentFeed.launches.length} live tokens (
-                  {recentFeed.queryMs}ms)
+                  {recentFeed.fallback
+                    ? `Curated verified mainnet cases${recentFeed.latestBlock ? ` · BSC blk ${recentFeed.latestBlock.toLocaleString("en-US")}` : ""} · ${recentFeed.launches.length} tokens (${recentFeed.queryMs}ms)`
+                    : recentFeed.latestBlock
+                      ? `BSC blk ${recentFeed.latestBlock.toLocaleString("en-US")} · ${recentFeed.launches.length} live tokens (${recentFeed.queryMs}ms)`
+                      : `${recentFeed.launches.length} tokens (${recentFeed.queryMs}ms)`}
                 </span>
               )}
             </div>
@@ -373,6 +380,7 @@ export function LiveSnipeXray({ focusToken = null }: LiveSnipeXrayProps) {
               {recentFeed.launches.slice(0, 10).map((item) => {
                 const isSelected = tokenInput.toLowerCase() === item.address.toLowerCase();
                 const isQbnb = item.quoteSymbol.toLowerCase() === "qbnb";
+                const isCurated = !item.isLiveScan;
                 const metaTag =
                   item.fcfsSpreadMultiplier && item.fcfsSpreadMultiplier > 1
                     ? `${item.fcfsSpreadMultiplier.toFixed(2)}x · ${item.buysInFirst20Blocks}b · ${item.quoteSymbol}`
@@ -386,7 +394,7 @@ export function LiveSnipeXray({ focusToken = null }: LiveSnipeXrayProps) {
                     className={isSelected ? "btn btn-primary btn-compact" : "btn btn-compact"}
                     disabled={busy}
                     onClick={() => void runXray(item.address, item.createBlock)}
-                    title={`${item.name} (${item.address}) · ${metaTag}`}
+                    title={`${item.name} (${item.address}) · ${isCurated ? "Curated · " : ""}${metaTag}`}
                   >
                     <span>${item.symbol}</span>
                     <span
@@ -397,7 +405,7 @@ export function LiveSnipeXray({ focusToken = null }: LiveSnipeXrayProps) {
                         color: !isSelected && isQbnb ? "var(--accent-lime)" : undefined,
                       }}
                     >
-                      {metaTag}
+                      {isCurated ? `Curated · ${metaTag}` : metaTag}
                     </span>
                   </button>
                 );
