@@ -8,7 +8,7 @@ import {IOpenFourModuleSchema} from "oft/interfaces/IOpenFourModuleSchema.sol";
 import {OpenFourTypes, ModuleEncodeSchema, ParamDescriptor} from "oft/libraries/OpenFourTypes.sol";
 import {IOpening, Phase} from "../../src/Policy.sol";
 
-/// @notice Pluggable verifier interface for Slot-5 private allowlists (Merkle, Groth16, Noir, ASP, or BABT proofs).
+/// @notice Pluggable verifier interface for Slot-5 post-open allowlists (swap in a real ZK verifier in production).
 interface IZkEligibilityVerifier {
     function verifyEligibility(
         bytes32 root,
@@ -19,11 +19,10 @@ interface IZkEligibilityVerifier {
     ) external view returns (bool);
 }
 
-/// @notice Deterministic Merkle reference verifier for tests and local composition proofs.
-/// @dev Leaf = keccak256(bytes.concat(keccak256(abi.encode(commitment)))).
-///      Domain-separated nullifierHash = keccak256(abi.encode(block.chainid, token, commitment)),
-///      allowing a fresh buyer wallet (`recipient`) to prove membership without exposing an older wallet address.
-///      Production deployments can swap in a Groth16/Noir verifier implementing IZkEligibilityVerifier with zero composer edits.
+/// @notice Non-ZK plaintext-commitment Merkle reference verifier for simulated Slot-5 tests only.
+/// @dev WARNING: Not zero-knowledge and does not bind `recipient` inside a cryptographic proof (calldata can be
+///      copied in a public mempool). For deployed real Noir UltraHonk ZK proofs bound to `(root, token, msg.sender,
+///      nullifier)` with pre-bid entry gating, see Preset #9200004 (`v3/BidPass.sol` & `v3/AllowlistHonkVerifier.sol`).
 contract MerkleEligibilityVerifier is IZkEligibilityVerifier {
     function verifyEligibility(
         bytes32 root,

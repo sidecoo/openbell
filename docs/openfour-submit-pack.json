@@ -1,16 +1,18 @@
 {
   "kind": "openfour-submit-pack",
   "version": "1",
-  "release": "v6",
+  "release": "v7",
   "contractsDeployedAt": "2026-12-19T13:16:43.097Z",
-  "updatedAt": "2026-12-30T00:00:00.000Z",
+  "v3ContractsDeployedAt": "2027-01-01T13:27:13.000Z",
+  "updatedAt": "2027-01-01T13:35:00.000Z",
   "contractsGitRev": "63e81cefec2c7dc082642a3a2f1e9248736bbba0",
-  "contractsGitRevNote": "Verified Chain-97 v2 contract source commit (10/10 Sourcify verified: 6 exact_match + 4 match; deployed contracts unchanged across v3-v6)",
+  "contractsGitRevNote": "Frozen Chain-97 v2 contract source commit in src/ (10/10 Sourcify verified: 6 exact_match + 4 match; zero edits to src/). New Preset #9200004 add-on contracts live strictly in v3/ (7/7 Sourcify verified: 4 exact_match + 3 match).",
   "links": {
     "repository": "https://github.com/sidecoo/openbell",
     "liveConsole": "https://openbell.sidecoo.com",
     "previewUi": "https://openbell.sidecoo.com/preview/",
     "sandboxSignerHealth": "https://openbell-sandbox-signer.sidecoo-b20-guard-worker.workers.dev/health",
+    "rollingPublicAuction": "https://openbell-sandbox-signer.sidecoo-b20-guard-worker.workers.dev/api/rolling-book",
     "bscRecentLaunches": "https://openbell-sandbox-signer.sidecoo-b20-guard-worker.workers.dev/api/bsc-recent-launches",
     "upstreamOpenFourDocsIssue": "https://github.com/four-meme-community/openfour-docs/issues/5",
     "slot5ZkAllowlistExample": "examples/slot5-zk-allowlist/SealedOpenAllowlistComposer.sol",
@@ -18,6 +20,8 @@
     "xAnnouncement": "https://x.com/sidecoo_ai/status/2136141727337722198",
     "liveProofs": "docs/live-proofs-chain97.json",
     "abDuelProof": "docs/ab-duel-chain97.json",
+    "abV3ZkVestingProof": "docs/ab-v3-zk-vesting-chain97.json",
+    "bscMainnetAllowlist": "docs/allowlist-bsc-mainnet.json",
     "threatModel": "THREAT-MODEL.md",
     "counterfactualReplay": "docs/COUNTERFACTUAL-REPLAY.md"
   },
@@ -379,6 +383,68 @@
           "params": []
         }
       }
+    },
+    {
+      "id": "sealedopen-zk-vested",
+      "presetId": 9200004,
+      "name": "SealedOpenZkVested",
+      "description": "Noir 1.0 UltraHonk ZK anonymous allowlist (BidPass) + FHE 32-tier uniform opening clearing + linear VestingLotWrapper unlock (60-3600s) on OpenFour bondingV1 (add-on v3/ contracts; zero edits to frozen src/)",
+      "modules": {
+        "token": {
+          "contract": "StandardTokenModule",
+          "keySource": "module.token.standard",
+          "reuse": true
+        },
+        "vault": {
+          "contract": "StandardVault",
+          "keySource": "module.vault.standard",
+          "reuse": true
+        },
+        "curve": {
+          "contract": "BondingCurveModule",
+          "keySource": "module.curve.bonding",
+          "reuse": true
+        },
+        "trade": {
+          "contract": "SealedOpenV3TradeModule",
+          "keySource": "module.trade.sealed_open_zk_vested",
+          "version": "3.0.0"
+        },
+        "migrate": {
+          "contract": "BondingMigrateModule",
+          "keySource": "module.migrate.bonding",
+          "reuse": true
+        }
+      },
+      "validator": {
+        "contract": "SealedOpenV3PresetValidator",
+        "args": [
+          "0xE8C9F3878C0008209d88839cA7a48515339368F8"
+        ]
+      },
+      "tokenImpl": {
+        "reuse": "fork"
+      },
+      "encodedTags": "0x01b52489072136df058d7988e142c484c8d4ea8aaaf7bafef8f4412cc23dbe8d047c669d69f39c31f337d2350f0b6e04f00000000000000000",
+      "liveEncodeSchemas": {
+        "token": { "kind": "", "version": 0, "params": [] },
+        "vault": { "kind": "", "version": 0, "params": [] },
+        "curve": { "kind": "curve", "version": 1, "params": [] },
+        "trade": {
+          "kind": "trade",
+          "version": 3,
+          "params": [
+            { "name": "preparation", "abiType": "uint32", "decimals": 0, "optional": false, "label": "Preparation (seconds)", "defaultValue": "60", "description": "", "minValue": "30", "maxValue": "3600" },
+            { "name": "window", "abiType": "uint32", "decimals": 0, "optional": false, "label": "Order window (seconds)", "defaultValue": "120", "description": "", "minValue": "30", "maxValue": "3600" },
+            { "name": "vestingDuration", "abiType": "uint32", "decimals": 0, "optional": false, "label": "Linear vesting unlock (seconds)", "defaultValue": "600", "description": "Linear post-open ERC-20 unlock duration shown before bidding", "minValue": "60", "maxValue": "3600" },
+            { "name": "auction", "abiType": "address", "decimals": 0, "optional": false, "label": "Opening auction v3", "defaultValue": "0xE8C9F3878C0008209d88839cA7a48515339368F8", "description": "", "minValue": "", "maxValue": "" },
+            { "name": "expectedPayer", "abiType": "address", "decimals": 0, "optional": false, "label": "Launch payer", "defaultValue": "", "description": "Must match the OpeningLauncherV3 caller or direct creator", "minValue": "", "maxValue": "" },
+            { "name": "allowlistRoot", "abiType": "bytes32", "decimals": 0, "optional": false, "label": "Noir ZK allowlist Merkle root", "defaultValue": "", "description": "BN254-Fr 12-level Keccak-256 Merkle root verified via BidPass", "minValue": "", "maxValue": "" }
+          ]
+        },
+        "migrate": { "kind": "migrate", "version": 1, "params": [] },
+        "customData": { "kind": "", "version": 0, "params": [] }
+      }
     }
   ],
   "sources": [
@@ -393,17 +459,31 @@
     "src/SealedOpenStock4TradeModule.sol",
     "src/SealedOpenStock4Validator.sol"
   ],
+  "v3Sources": [
+    "circuits/allowlist/src/main.nr",
+    "v3/AllowlistHonkVerifier.sol",
+    "v3/PolicyV3.sol",
+    "v3/BidPass.sol",
+    "v3/VestingLotWrapper.sol",
+    "v3/OpeningBookV3.sol",
+    "v3/OpeningAuctionV3.sol",
+    "v3/OpeningLauncherV3.sol",
+    "v3/SealedOpenV3TradeModule.sol",
+    "v3/SealedOpenV3PresetValidator.sol"
+  ],
   "registration": {
     "registry": "0x8CBA800d6b19C9e6165839b319d485d4662B9C58",
     "core": "0x9b5f27951CE989deE426aC236f0d8880F7280f12",
     "tools": "0xEd9f5D7570b8c6d5927AFdd38b57Fbc5d7e8e532",
     "presetIds": [
       9200002,
-      9200003
+      9200003,
+      9200004
     ],
     "moduleKeys": {
       "sealedOpen": "0x1b8db13878ac53f155468886640dbab36b6dbef24b9d4f9cdf02aeec6d672334",
-      "sealedOpenStock4": "0x829c08fbaff59e50fe6076e30e2d7efa156fba0846f5b60ebaee05aed2f82e1d"
+      "sealedOpenStock4": "0x829c08fbaff59e50fe6076e30e2d7efa156fba0846f5b60ebaee05aed2f82e1d",
+      "sealedOpenZkVested": "0x7c669d69f39c31f3d70d44557795c685f4b7e766b0266c5aa389fdba4f8a4b2b"
     },
     "contracts": {
       "auction": "0x19Ed513028A97452dE06bc6B862A31EF59F8Cc1F",
@@ -416,6 +496,15 @@
       "validator": "0x5519D6B557FC6CeC588CAbC46B52df63ce17B992",
       "stock4TradeModule": "0x2Dd7666fd2A1c85a8FAF2B6Cce9118EA9B93C0e0",
       "stock4Validator": "0x82b618278e33A51a7AD48681f8Fe4Ea96AE45c4f"
+    },
+    "v3Contracts": {
+      "verifier": "0xd17539Bb27e345B7F172Daf88EEBEfFaD0CbFBf9",
+      "bidPass": "0x8085A1AecD28e0b3F4Ccc06eD9aA7F9e5D9A3109",
+      "bookV3Impl": "0xE2DaE82b5e20CFd5A8D7eCD60b31B62f72E234ed",
+      "auctionV3": "0xE8C9F3878C0008209d88839cA7a48515339368F8",
+      "launcherV3": "0xF34fA5EC9250a87409137A61929c207B40506856",
+      "tradeModuleV3": "0xa10409Ae7Ed438Bc8732177F2F31CB86bc879DDc",
+      "validatorV3": "0xE70672FE14173a81A11b0675e75d048543F1C538"
     }
   },
   "frontendStyle": "apps/openfour-preview/",
@@ -423,7 +512,8 @@
     "Do not upsert production Registries yourself.",
     "Include this file, module source, tests, and the fork Registry address on four.meme.",
     "Temporary review UI styled with official developer/frontend-style/ is provided under apps/openfour-preview/ (also served at /preview/).",
-    "contractsGitRev points to the exact Chain-97 verified v2 contract commit (63e81ce); v3-v6 update console UX, 90s full-loop guest worker (v5.3.0 with /api/bsc-recent-launches), Live Snipe X-Ray, Chain-97 A/B Duel, Receipt #6 (25-order live scale), Slot-5 ZK allowlist reference composer under examples/, upstream openfour-docs#5 contribution, submit pack metadata, threat model, and CI without redeploying verified contracts.",
+    "contractsGitRev points to the exact frozen Chain-97 v2 contract commit in src/ (63e81ce, 10/10 Sourcify verified: 6 exact_match + 4 match; zero edits to src/). OpenBell v7 adds Preset #9200004 (v3/, 7/7 Sourcify verified: 4 exact_match + 3 match) with Noir 1.0 UltraHonk ZK BidPass over 414 real BSC Mainnet Four.meme buyers + linear VestingLotWrapper, Hero BSC Mainnet Official Core eth_call state-override attack lab (220/220 CLI vectors), and Worker v5.4.0 (continuous 3600s rolling public auction + pre-filtered recent launches).",
+    "Slot-5 composer clarification: frozen v2 Presets #9200002/#9200003 enforce customData == address(0); examples/slot5-zk-allowlist/ is strictly a simulated MiniOpenFourCore post-open reference. Live Noir ZK allowlist verification runs in Preset #9200004 (v3/BidPass.sol).",
     "Receipt #6 warm-slot precision: funded warm-slot orders #1..#22 span 72 gas (5,919,707-5,919,779; 0.0012%), whereas all 24 warm-slot orders #1..#24 including unfunded ghost orders #23/#24 span 12,861 gas (0.217%) due to the ~12.8k lower gas zero-balance cWBNB path on never-funded wallets.",
     "Mainnet case precision: $4ZKORE had 20 linked wallets buy 51.0% (509.99M) at block 0 and later dump 83.36% of that bundled supply (425.13M / 42.51% of 1B total; externalLaterBuys=0); empirical external late-buyer savings use flagship 0xdb08af50f5616c22d7e79a70fe24320b91684444 (20 external buys, 3.033x -> 1.000x, 43.8% / 3.528 BNB saved).",
     "NatSpec erratum: src/SealedOpenStock4Validator.sol:8 retains an early-draft comment mentioning 0% buy tax, whereas deployed Sourcify-verified bytecode enforces 100 <= buyFeeRate, sellFeeRate <= 1000 (1%-10%)."

@@ -1,0 +1,12 @@
+{
+  "name": "openbell",
+  "version": "3.0.0",
+  "private": true,
+  "scripts": {
+    "attack:mainnet": "node scripts/attack-mainnet-200.mjs",
+    "allowlist:build": "node scripts/build-allowlist-and-proofs.mjs",
+    "web:typecheck": "npm --prefix apps/web run typecheck",
+    "web:test": "npm --prefix apps/web test",
+    "web:build": "npm --prefix apps/web run build"
+  }
+}

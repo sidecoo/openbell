@@ -1,13 +1,14 @@
-# SealedOpen 2.0.0 (OpenBell v6 · Frozen Verified Contracts `63e81ce`)
+# SealedOpen 2.0.0 / 3.0.0 (OpenBell v7 · Frozen v2 `63e81ce` + Add-On v3 `#9200004`)
 
-OpenFour developer guide §24 · Four.meme OpenFour Builder Challenge (**deadline `2027-01-13`**, target lock `2027-01-12`) · BSC testnet, chain 97 (plus dual-chain official Core fork verification on Chain 97 & BSC Mainnet Chain 56)
+OpenFour developer guide §24 · Four.meme OpenFour Builder Challenge (**deadline `2027-01-13`**, target lock `2027-01-12`) · BSC testnet, chain 97 (plus live BSC Mainnet Official Core `eth_call` state-override attack lab & dual-chain official Core fork verification on Chain 97 & BSC Mainnet Chain 56)
 
 | Submission field | Value |
 | --- | --- |
-| Verified contract source commit | `63e81cefec2c7dc082642a3a2f1e9248736bbba0` (10/10 Sourcify verified: 6 `exact_match` + 4 `match`; unchanged in v3–v6) |
+| Frozen v2 contract source commit (`src/`) | `63e81cefec2c7dc082642a3a2f1e9248736bbba0` (10/10 Sourcify verified: 6 `exact_match` + 4 `match`; zero edits to `src/`) |
+| Add-on v3 contracts (`v3/`, `#9200004`) | 7/7 Sourcify verified (`4 exact_match + 3 match`): `HonkVerifier` `0xd175…FBf9`, `BidPass` `0x8085…3109`, `OpeningBookV3` `0xE2Da…34ed`, `OpeningAuctionV3` `0xE8C9…68F8`, `OpeningLauncherV3` `0xF34f…6856`, `SealedOpenV3TradeModule` `0xa104…9DDc`, `SealedOpenV3PresetValidator` `0xE706…C538` |
 | Developer-owned fork Registry (Chain 97) | `0x8CBA800d6b19C9e6165839b319d485d4662B9C58` (block `149391057`) |
 | Developer-owned fork Core (Chain 97) | `0x9b5f27951CE989deE426aC236f0d8880F7280f12` (with Sandbox SIH Manager `0xd6A7De21afdB5ce8479329dAa50B45e1cFCF3e5a` & Hook `0xcBcaa06d9C1AbE132cF2972e0B930C40b3B6c83B`) |
-| Preset IDs | `9200002` (`SealedOpen` BondingV1 WBNB) & `9200003` (`SealedOpenStock4` Stock4 Tax BNC4 + Sandbox SIH) on developer Registry |
+| Preset IDs | `9200002` (`SealedOpen` BondingV1 WBNB), `9200003` (`SealedOpenStock4` Stock4 Tax BNC4 + Sandbox SIH), & `9200004` (`SealedOpenZkVested` Noir 1.0 UltraHonk ZK `BidPass` + Linear `VestingLotWrapper` on BondingV1 WBNB) |
 | Machine-readable submit pack | [docs/openfour-submit-pack.json](openfour-submit-pack.json) (`kind: "openfour-submit-pack"`, `version: "1"`, generated via live Chain-97 `OpenFourTools`) |
 | Preset definitions | [openfour/presets/sealedopen.json](../openfour/presets/sealedopen.json) & [openfour/presets/sealedopen-stock4.json](../openfour/presets/sealedopen-stock4.json) |
 | Official-style review preview | [apps/openfour-preview/index.html](../apps/openfour-preview/index.html) (served at `/preview/`) |
@@ -19,8 +20,8 @@ OpenFour developer guide §24 · Four.meme OpenFour Builder Challenge (**deadlin
 | Dual Pure-Immutable Book Impls | BondingV1 `0x665729ed1b8B7DebEFB6337478ff429Df710f6f4` (`match`) · Stock4 `0x4DC319A3E18F47Bb23DFC589A4877267FB7e2851` (`match`) |
 | Confidential Quote Wrappers | `ConfidentialWBNB` (`cWBNB`) `0x041021fed78108e845321156f9108B1301040fCf` (`exact_match`) · `ConfidentialBNC4` (`cBNC4`) `0xA6687b026604bE5773B2E30568dd50AD87Dc3Ff1` (`exact_match`) |
 | Upstream OpenFour docs contribution | [`four-meme-community/openfour-docs#5`](https://github.com/four-meme-community/openfour-docs/issues/5) — Slot-3 FHE Sealed-Opening `TradeModule` audit & integration checklist proposal |
-| Slot-5 ZK allowlist composition reference | [`examples/slot5-zk-allowlist/SealedOpenAllowlistComposer.sol`](../examples/slot5-zk-allowlist/SealedOpenAllowlistComposer.sol) · [`test/Slot5AllowlistComposition.t.sol`](../test/Slot5AllowlistComposition.t.sol) (outside frozen `src/`) |
-| Review status | Live on developer-owned BSC Testnet fork (10/10 Sourcify verified: 6 `exact_match` + 4 `match`) + 6 live Chain-97 receipts (incl. 25-order FHE scale & side-channel proof) + Chain-97 A/B Sniper Duel + dual-chain official Core fork verification (Chain 97 `0xd6DA...85Db` & BSC Mainnet Chain 56 `0xebe7...7f3`) + 10/10 strict mutants killed. Independent audit, partner approval and official Registry listing remain outstanding. |
+| Slot-5 simulated reference (non-ZK) | [`examples/slot5-zk-allowlist/SealedOpenAllowlistComposer.sol`](../examples/slot5-zk-allowlist/SealedOpenAllowlistComposer.sol) · [`test/Slot5AllowlistComposition.t.sol`](../test/Slot5AllowlistComposition.t.sol) — simulated `MiniOpenFourCore` post-open Slot-5 reference (frozen v2 Presets `#9200002/#9200003` enforce `customData == address(0)`). Real deployed Noir UltraHonk ZK allowlist runs in Preset `#9200004` (`v3/`). |
+| Review status | Live on developer-owned BSC Testnet fork (17/17 Sourcify verified: 10 frozen v2 + 7 add-on v3 `#9200004`) + 6 live Chain-97 receipts (incl. 25-order FHE scale) + 20-wallet `#9200002` vs `#9200004` A/B duel + 220-vector live BSC Mainnet Official Core `eth_call` state-override attack lab (`npm run attack:mainnet`) + 10/10 strict mutants killed. Independent audit, partner approval and official Registry listing remain outstanding. |
 
 The launch collects encrypted quantity and limit orders during a timed call auction. An isolated book buys the clearing volume from the curve in a single specified-amount purchase. On a cleared auction (`EXECUTED`), successful participants share its uniform benchmark cost `C(T)/T` (0% intra-batch entry spread, `< 1` quote unit telescoping rounding), eliminating entry-ordering profit inside the batch. Ordinary curve trading then resumes from lot `T + 1`. A failed launch (`REFUNDING`) releases the gate back to normal FCFS trading and returns 100% of escrow through the book's refund path. Reviewers should confirm whether the official Registry permits a trade slot to read an external auction by `staticcall` (see §Slot-5 Pure-Core Fallback below).
 
@@ -49,6 +50,20 @@ The launch collects encrypted quantity and limit orders during a timed call auct
 | Trade · 3 | SealedOpenStock4TradeModule | `module.trade.sealed_open_stock4` |
 | Migrate · 4 | PancakeSwapV4SihMigrateModule | `module.migrate.bonding_tax_pcs_sih` |
 | Custom data · 5 | Empty | Zero ID |
+
+### Preset `#9200004` — Noir ZK Allowlist + Linear Vesting (`SealedOpenZkVested 3.0.0`, `v3/`)
+
+| Slot | Implementation | Descriptor tag |
+| --- | --- | --- |
+| ERC-20 | OpenFourToken | `token.standard` |
+| Token · 0 | StandardTokenModule | `module.token.standard` |
+| Vault · 1 | StandardVault | `module.vault.standard` |
+| Curve · 2 | BondingCurveModule | `module.curve.bonding` |
+| Trade · 3 | `SealedOpenV3TradeModule` (`0xa104…9DDc`, `v3/`) | `module.trade.sealed_open_zk_vested` (`0x7c669d69f39c31f3`) |
+| Migrate · 4 | BondingMigrateModule | `module.migrate.bonding` |
+| Custom data · 5 | Empty (ZK gate verified externally via `BidPass.sol` `0x8085…3109` + `HonkVerifier` `0xd175…FBf9`) | Zero ID |
+
+`SealedOpenV3TradeModule.moduleEncodeSchema()` returns kind `trade`, **version 3** (192 bytes, 6 fields: `preparation`, `window`, `vestingDuration` `[60, 3600]s`, `auction` = `0xE8C9…68F8`, `expectedPayer`, `allowlistRoot < BN254_FR`). `OpenFourTools.encodePresetTags(9200004)` returns `0x01b52489072136df058d7988e142c484c8d4ea8aaaf7bafef8f4412cc23dbe8d047c669d69f39c31f337d2350f0b6e04f00000000000000000`. Linear vesting (`VestingLotWrapper`, strictly Sybil-split invariant) weakens instant block-0 dump arbitrage immediately after the bell; the clearing-vs-open marginal spot spread itself still exists on the bonding curve.
 
 *NatSpec erratum*: the Sourcify-verified source comment at `src/SealedOpenStock4Validator.sol:8` mentions "0% buy tax" from an early draft, whereas the deployed bytecode enforces `100 <= buyFeeRate, sellFeeRate <= 1000` (1%–10%) to match official Chain-97 `Stock4TaxTokenModule`.
 

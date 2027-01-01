@@ -8,38 +8,38 @@ on:
 
 jobs:
   contracts:
-    name: Contracts (Foundry FHEVM — 52 Offline Unit, Security, Side-Channel, 50-Order Scale & Slot-5 ZK Allowlist Tests)
+    name: Contracts (Foundry FHEVM — 56 Offline Unit, Security, Side-Channel, 50-Order Scale & Preset #9200004 Noir ZK + Vesting Tests)
     runs-on: ubuntu-latest
     steps:
       - name: Checkout openbell into monorepo-compatible layout
         uses: actions/checkout@v4
         with:
-          path: work/S1-launch/repos/openbell
+          path: work/openbell-workspace/repos/openbell
 
       - name: Stage read-only pinned Callbook engine snapshot (commit 7297a09)
-        run: cp -r work/S1-launch/repos/openbell/vendor/callbook work/S1-launch/repos/callbook
+        run: cp -r work/openbell-workspace/repos/openbell/vendor/callbook work/openbell-workspace/repos/callbook
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
           node-version: "22"
           cache: "npm"
-          cache-dependency-path: work/S1-launch/repos/openbell/vendor/callbook/package-lock.json
+          cache-dependency-path: work/openbell-workspace/repos/openbell/vendor/callbook/package-lock.json
 
       - name: Install FHEVM Solidity & Forge npm dependencies
-        working-directory: work/S1-launch/repos/callbook
+        working-directory: work/openbell-workspace/repos/callbook
         run: npm ci --legacy-peer-deps
 
       - name: Checkout pinned OpenFour upstream interfaces (079a45e)
         run: |
-          git clone --filter=blob:none --no-checkout https://github.com/four-meme-community/openfour-docs.git work/S1-launch/verify/openfour/upstream
-          git -C work/S1-launch/verify/openfour/upstream checkout 079a45e9c3358c9f357c84f336c7d915c9f0e9fc
+          git clone --filter=blob:none --no-checkout https://github.com/four-meme-community/openfour-docs.git work/openbell-workspace/verify/openfour/upstream
+          git -C work/openbell-workspace/verify/openfour/upstream checkout 079a45e9c3358c9f357c84f336c7d915c9f0e9fc
 
       - name: Install Foundry
         uses: foundry-rs/foundry-toolchain@v1
 
-      - name: Run 52 offline Foundry unit, gate, HCU, side-channel, 50-order scale, Slot-5 ZK allowlist & 200-run fuzz tests
-        working-directory: work/S1-launch/repos/openbell
+      - name: Run 56 offline Foundry unit, gate, HCU, side-channel, 50-order scale, Preset #9200004 Noir ZK & 200-run fuzz tests
+        working-directory: work/openbell-workspace/repos/openbell
         run: forge test --no-match-path "test/*.fork.sol" -vv
 
   web:

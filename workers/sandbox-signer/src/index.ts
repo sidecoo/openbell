@@ -37,9 +37,12 @@ interface Env {
   RPC_URL_56?: string;
 }
 
-const WORKER_VERSION = "5.3.0";
+const WORKER_VERSION = "5.4.0";
 const DEFAULT_GUEST_PREP_SEC = 30;
 const DEFAULT_GUEST_WINDOW_SEC = 90;
+const ROLLING_PUBLIC_WINDOW_SEC = 3600;
+const MIN_ROLLING_SIGNER_BAL_WEI = parseEther("0.035");
+const LOW_FAUCET_WARNING_TBNB = 0.05;
 // Reliable per-round cWBNB top-up for Demo Counterparties #1 (2@L3=848) & #2 (1@L2=385)
 // Prevents silent depletion into unfunded ghost bids regardless of isolate restarts
 const DEMO_CP_WRAP_PER_ROUND_WEI = parseEther("0.0015"); // 1,500 cWBNB units per round
@@ -170,8 +173,11 @@ interface CachedGuestBook {
   launchTxHash?: Hex;
 }
 let cachedGuestBook: CachedGuestBook | null = null;
+let cachedRollingBook: CachedGuestBook | null = null;
 const trackedBondBooks = new Map<string, CachedGuestBook>();
 let guestBookLaunchLock: Promise<CachedGuestBook> | null = null;
+let rollingBookLaunchLock: Promise<CachedGuestBook> | null = null;
+let cachedHealthBal: { ts: number; tbnb: number; addr: Address } | null = null;
 let guestBookDay = "";
 let guestBookDailyLaunches = 0;
 let lastGuestBookLaunchMs = 0;
@@ -826,6 +832,20 @@ const KNOWN_BSC_LAUNCHES: Record<
   string,
   { createBlock: number; isOpenFour: boolean; quoteSymbol: string; creator?: string; name?: string; symbol?: string }
 > = {
+  "0x3a97ad1053ead008984bec3ceb5a66141c1effff": {
+    createBlock: 142710717,
+    isOpenFour: false,
+    quoteSymbol: "BNB",
+    name: "不丹CZ",
+    symbol: "不丹CZ",
+  },
+  "0x87e4632f0635a286bedd7b0f5da3ef7f23474444": {
+    createBlock: 142680895,
+    isOpenFour: false,
+    quoteSymbol: "BNB",
+    name: "如7️⃣而至",
+    symbol: "如7️⃣而至",
+  },
   "0x8f62231967e84fffb7025fda779c4f85b202ffff": {
     createBlock: 141394741,
     isOpenFour: true,
@@ -838,6 +858,34 @@ const KNOWN_BSC_LAUNCHES: Record<
     createBlock: 139864552,
     isOpenFour: false,
     quoteSymbol: "BNB",
+  },
+  "0x945556494772526333af1187a842fe7a86144444": {
+    createBlock: 142387224,
+    isOpenFour: false,
+    quoteSymbol: "qBNB",
+    name: "KoalaBear",
+    symbol: "KoalaBear",
+  },
+  "0xe839b982ab1e9e0511143eca154e76bcb914ffff": {
+    createBlock: 142347322,
+    isOpenFour: false,
+    quoteSymbol: "BNB",
+    name: "Q4",
+    symbol: "Q4",
+  },
+  "0x17201a2813facc64c7a9a20fead686ce4077ffff": {
+    createBlock: 142385321,
+    isOpenFour: false,
+    quoteSymbol: "qBNB",
+    name: "Q币",
+    symbol: "Q币",
+  },
+  "0xcd28bd4c00de7c60258f62f5f820287f9e42ffff": {
+    createBlock: 142126500,
+    isOpenFour: false,
+    quoteSymbol: "BNB",
+    name: "造浪",
+    symbol: "造浪",
   },
   "0x14eb8864d4a84a9bdf41e0fd05fd35a693f3ffff": {
     createBlock: 139638325,
@@ -873,12 +921,15 @@ interface RecentLaunchItem {
   createBlock: number | null;
   ageSec: number | null;
   buysInFirst20Blocks: number;
+  devOrBlock0Buys?: number;
+  fcfsSpreadMultiplier?: number;
   h24Buys?: number;
   volumeQuote: number;
   volumeUsd24h?: number;
   quoteSymbol: string;
   venue: string;
   isLiveScan: boolean;
+  xrayVerified?: boolean;
   note?: string;
 }
 
@@ -891,10 +942,13 @@ const FALLBACK_RECENT_LAUNCHES: readonly RecentLaunchItem[] = [
     createBlock: 139864552,
     ageSec: null,
     buysInFirst20Blocks: 21,
+    devOrBlock0Buys: 1,
+    fcfsSpreadMultiplier: 4.775,
     volumeQuote: 8.055,
     quoteSymbol: "BNB",
     venue: "Four.meme TokenManager2",
     isLiveScan: false,
+    xrayVerified: true,
     note: "4.775x max/min · 20 external buys save 43.8% / 3.528 BNB",
   },
   {
@@ -905,25 +959,48 @@ const FALLBACK_RECENT_LAUNCHES: readonly RecentLaunchItem[] = [
     createBlock: 141394741,
     ageSec: null,
     buysInFirst20Blocks: 20,
+    devOrBlock0Buys: 20,
+    fcfsSpreadMultiplier: 3.875,
     volumeQuote: 73.28,
     quoteSymbol: "ZEC",
     venue: "OpenFourCore (V12)",
     isLiveScan: false,
+    xrayVerified: true,
     note: "20 linked blk-0 wallets bought 51.0% supply despite wallet privacy",
   },
   {
-    address: "0xe839b982ab1e9e0511143eca154e76bcb914ffff",
-    symbol: "Q4",
-    name: "Q4 / BNB (Four.meme Live)",
+    address: "0x87e4632f0635a286bedd7b0f5da3ef7f23474444",
+    symbol: "如7️⃣而至",
+    name: "如7️⃣而至 / BNB (Jan 1 Four.meme Live)",
     creator: "0x0000000000000000000000000000000000000000",
-    createBlock: 142347322,
+    createBlock: 142680895,
     ageSec: null,
-    buysInFirst20Blocks: 25,
-    volumeQuote: 7.2,
+    buysInFirst20Blocks: 31,
+    devOrBlock0Buys: 30,
+    fcfsSpreadMultiplier: 3.569,
+    volumeQuote: 5.8,
     quoteSymbol: "BNB",
     venue: "Four.meme TokenManager2",
-    isLiveScan: false,
-    note: "25 buys in first 20 blocks · 2.576x FCFS jump",
+    isLiveScan: true,
+    xrayVerified: true,
+    note: "31 buys in first 20 blocks (30 at blk 0) · 3.569x FCFS jump",
+  },
+  {
+    address: "0x3a97ad1053ead008984bec3ceb5a66141c1effff",
+    symbol: "不丹CZ",
+    name: "不丹CZ / BNB (Jan 1 Four.meme Live)",
+    creator: "0x0000000000000000000000000000000000000000",
+    createBlock: 142710717,
+    ageSec: null,
+    buysInFirst20Blocks: 31,
+    devOrBlock0Buys: 30,
+    fcfsSpreadMultiplier: 3.536,
+    volumeQuote: 5.6,
+    quoteSymbol: "BNB",
+    venue: "Four.meme TokenManager2",
+    isLiveScan: true,
+    xrayVerified: true,
+    note: "31 buys in first 20 blocks (30 at blk 0) · 3.536x FCFS jump",
   },
   {
     address: "0x945556494772526333af1187a842fe7a86144444",
@@ -933,25 +1010,14 @@ const FALLBACK_RECENT_LAUNCHES: readonly RecentLaunchItem[] = [
     createBlock: 142387224,
     ageSec: null,
     buysInFirst20Blocks: 40,
+    devOrBlock0Buys: 12,
+    fcfsSpreadMultiplier: 3.09,
     volumeQuote: 5.5,
     quoteSymbol: "qBNB",
     venue: "Four.meme TokenManager2",
     isLiveScan: false,
+    xrayVerified: true,
     note: "qBNB-quoted launch · 40 buys in first 20 blocks · 3.090x FCFS jump",
-  },
-  {
-    address: "0x17201a2813facc64c7a9a20fead686ce4077ffff",
-    symbol: "Q币",
-    name: "Q币 / qBNB (Four.meme Live)",
-    creator: "0x0000000000000000000000000000000000000000",
-    createBlock: 142385321,
-    ageSec: null,
-    buysInFirst20Blocks: 12,
-    volumeQuote: 2.1,
-    quoteSymbol: "qBNB",
-    venue: "Four.meme TokenManager2",
-    isLiveScan: false,
-    note: "qBNB-quoted launch · 12 buys in first 20 blocks · 1.849x FCFS jump",
   },
   {
     address: "0xcd28bd4c00de7c60258f62f5f820287f9e42ffff",
@@ -961,37 +1027,45 @@ const FALLBACK_RECENT_LAUNCHES: readonly RecentLaunchItem[] = [
     createBlock: 142126500,
     ageSec: null,
     buysInFirst20Blocks: 22,
+    fcfsSpreadMultiplier: 2.71,
     volumeQuote: 6.4,
     quoteSymbol: "BNB",
     venue: "Four.meme TokenManager2",
     isLiveScan: false,
-    note: "22 buys in first 20 blocks · 2.71x FCFS jump",
+    xrayVerified: true,
+    note: "22 buys in first 20 blocks · 2.710x FCFS jump",
   },
   {
-    address: "0x14eb8864d4a84a9bdf41e0fd05fd35a693f3ffff",
-    symbol: "0x14eb…ffff",
-    name: "Verified Replay Token #2",
+    address: "0xe839b982ab1e9e0511143eca154e76bcb914ffff",
+    symbol: "Q4",
+    name: "Q4 / BNB (Four.meme Live)",
     creator: "0x0000000000000000000000000000000000000000",
-    createBlock: 139638325,
+    createBlock: 142347322,
+    ageSec: null,
+    buysInFirst20Blocks: 25,
+    fcfsSpreadMultiplier: 2.576,
+    volumeQuote: 7.2,
+    quoteSymbol: "BNB",
+    venue: "Four.meme TokenManager2",
+    isLiveScan: false,
+    xrayVerified: true,
+    note: "25 buys in first 20 blocks · 2.576x FCFS jump",
+  },
+  {
+    address: "0x17201a2813facc64c7a9a20fead686ce4077ffff",
+    symbol: "Q币",
+    name: "Q币 / qBNB (Four.meme Live)",
+    creator: "0x0000000000000000000000000000000000000000",
+    createBlock: 142385321,
     ageSec: null,
     buysInFirst20Blocks: 12,
-    volumeQuote: 4.1,
-    quoteSymbol: "BNB",
+    fcfsSpreadMultiplier: 1.849,
+    volumeQuote: 2.1,
+    quoteSymbol: "qBNB",
     venue: "Four.meme TokenManager2",
     isLiveScan: false,
-  },
-  {
-    address: "0x227289e6f9810e27ab567562d6b4ea3a4415ffff",
-    symbol: "0x2272…ffff",
-    name: "Verified Replay Token #3",
-    creator: "0x0000000000000000000000000000000000000000",
-    createBlock: 140019808,
-    ageSec: null,
-    buysInFirst20Blocks: 9,
-    volumeQuote: 2.9,
-    quoteSymbol: "BNB",
-    venue: "Four.meme TokenManager2",
-    isLiveScan: false,
+    xrayVerified: true,
+    note: "qBNB-quoted launch · 12 buys in first 20 blocks · 1.849x FCFS jump",
   },
 ];
 
@@ -1187,7 +1261,7 @@ async function fetchBscRecentLaunches(env: Env) {
     throw new Error(`No live Four.meme launches available from upstream feeds [${diag.join(", ")}].`);
   }
 
-  // Deduplicate identical symbols (keep highest 24h buys so every chip represents a distinct active launch)
+  // Pre-filter live candidates: probe top 4 unverified high-buy live tokens for >= 2 buys in first 20 blocks
   const deduped = new Map<string, RecentLaunchItem>();
   for (const item of items) {
     const key = `${item.symbol.toLowerCase()}::${item.quoteSymbol.toLowerCase()}`;
@@ -1197,26 +1271,81 @@ async function fetchBscRecentLaunches(env: Env) {
     }
   }
 
-  // Sort: newest high-activity launches first (24h buys > 0 sorted by freshness/activity, then brand-new RPC creates)
-  const sorted = [...deduped.values()].sort((a, b) => {
-    const aActive = (a.h24Buys ?? 0) > 0 ? 1 : 0;
-    const bActive = (b.h24Buys ?? 0) > 0 ? 1 : 0;
-    if (aActive !== bActive) return bActive - aActive;
-    // Among active launches, prioritize ones created in last 48h sorted by buys
-    const aRecent = a.ageSec !== null && a.ageSec <= 48 * 3600 ? 1 : 0;
-    const bRecent = b.ageSec !== null && b.ageSec <= 48 * 3600 ? 1 : 0;
-    if (aRecent !== bRecent) return bRecent - aRecent;
-    return (b.h24Buys ?? 0) - (a.h24Buys ?? 0);
-  });
+  const rpcFreshCreates: RecentLaunchItem[] = [];
+  const candidatesToVerify: RecentLaunchItem[] = [];
+  const verifiedMultiBuy: RecentLaunchItem[] = [];
+  const verifiedAddrs = new Set<string>();
 
-  const launches = sorted.slice(0, 10);
+  for (const item of deduped.values()) {
+    const low = item.address.toLowerCase();
+    const knownFallback = FALLBACK_RECENT_LAUNCHES.find((f) => f.address.toLowerCase() === low);
+    if (knownFallback && knownFallback.buysInFirst20Blocks >= 2) {
+      verifiedMultiBuy.push({
+        ...item,
+        createBlock: knownFallback.createBlock,
+        buysInFirst20Blocks: knownFallback.buysInFirst20Blocks,
+        devOrBlock0Buys: knownFallback.devOrBlock0Buys,
+        fcfsSpreadMultiplier: knownFallback.fcfsSpreadMultiplier,
+        xrayVerified: true,
+        note: knownFallback.note,
+      });
+      verifiedAddrs.add(low);
+    } else if (item.createBlock !== null && (item.h24Buys ?? 0) === 0) {
+      rpcFreshCreates.push(item);
+    } else if ((item.h24Buys ?? 0) >= 20) {
+      candidatesToVerify.push(item);
+    }
+  }
+
+  // Probe up to 3 top live unverified candidates in parallel (bounded subrequests) to filter out 1-buy noise
+  const topUnverified = candidatesToVerify
+    .sort((a, b) => (b.h24Buys ?? 0) - (a.h24Buys ?? 0))
+    .slice(0, 3);
+  await Promise.all(
+    topUnverified.map(async (cand) => {
+      try {
+        const xr = await runBscMainnetXray(env, cand.address, cand.createBlock);
+        if (xr.eligibleForCounterfactual && xr.metrics.buysInFirst20Blocks >= 2) {
+          verifiedMultiBuy.push({
+            ...cand,
+            createBlock: xr.token.createBlock,
+            buysInFirst20Blocks: xr.metrics.buysInFirst20Blocks,
+            devOrBlock0Buys: xr.metrics.devOrBlock0Buys,
+            fcfsSpreadMultiplier: xr.metrics.fcfsMaxToMinRatio,
+            volumeQuote: xr.metrics.totalVolumeQuote,
+            xrayVerified: true,
+            note: `${xr.metrics.buysInFirst20Blocks} buys in first 20 blocks · ${xr.metrics.fcfsMaxToMinRatio.toFixed(3)}x FCFS jump`,
+          });
+          verifiedAddrs.add(cand.address.toLowerCase());
+        }
+      } catch {
+        // Drop single-buy or unindexed noise from primary X-Ray list
+      }
+    }),
+  );
+
+  // Backfill verified multi-buy launches so at least 7 high-spread tokens (>= 2 buys in 20 blocks) are always clickable
+  for (const fb of FALLBACK_RECENT_LAUNCHES) {
+    if (!verifiedAddrs.has(fb.address.toLowerCase()) && fb.buysInFirst20Blocks >= 2) {
+      verifiedMultiBuy.push({ ...fb });
+      verifiedAddrs.add(fb.address.toLowerCase());
+    }
+  }
+
+  // Sort verified multi-buy launches strictly by FCFS spread multiplier descending
+  verifiedMultiBuy.sort(
+    (a, b) => (b.fcfsSpreadMultiplier ?? 1) - (a.fcfsSpreadMultiplier ?? 1) || b.buysInFirst20Blocks - a.buysInFirst20Blocks,
+  );
+
+  // Reserve 2 slots at the end for brand-new RPC TokenCreate launches (explicitly marked as newly created)
+  const launches = [...verifiedMultiBuy.slice(0, 8), ...rpcFreshCreates.slice(0, 2)];
   const qbnbCount = launches.filter((l) => l.quoteSymbol.toLowerCase() === "qbnb").length;
 
   return {
     ok: true,
     chainId: 56,
     fallback: false,
-    source: "Live BSC Mainnet Four.meme Active Launches (GeckoTerminal + DexScreener + BSC RPC)",
+    source: "DexScreener + GeckoTerminal + BSC RPC (pre-filtered >= 2 buys in first 20 blocks, sorted by FCFS spread)",
     diag: diag.join(", "),
     latestBlock: latestNum,
     scannedBlocks: 48,
@@ -1225,7 +1354,7 @@ async function fetchBscRecentLaunches(env: Env) {
     queryMs: Date.now() - t0,
     updatedAt: new Date().toISOString(),
     launches,
-    flagshipPresets: FALLBACK_RECENT_LAUNCHES.slice(0, 3),
+    flagshipPresets: FALLBACK_RECENT_LAUNCHES.slice(0, 4),
     ecosystemContext: {
       qbnbNote:
         "Four.meme qBNB (1:1 BNB quantum-resistant wrapper) + $4ZKORE (PrivacyNote) cover signing and wallet privacy; OpenBell closes the opening FCFS pricing gap and is quote-asset agnostic across ERC-7984 wrappers (cWBNB, cBNC4, or future cqBNB).",
@@ -1595,6 +1724,194 @@ async function runBscMainnetXray(env: Env, tokenAddr: Address, createBlockHint?:
   };
 }
 
+// =========================================================================
+// Continuous Rolling Public Auction (3,600s always-open #9200002 round)
+// =========================================================================
+const ROLLING_CACHE_KEY = "https://openbell-xray-cache.internal/rolling-book/v1";
+
+async function loadCachedRollingBook(): Promise<CachedGuestBook | null> {
+  if (cachedRollingBook) return cachedRollingBook;
+  const cache = (caches as unknown as { default?: Cache }).default;
+  if (!cache) return null;
+  try {
+    const hit = await cache.match(new Request(ROLLING_CACHE_KEY));
+    if (hit) {
+      const j = (await hit.json()) as CachedGuestBook;
+      if (j?.book && j?.token && j?.closeAt) {
+        cachedRollingBook = j;
+        trackedBondBooks.set(j.book.toLowerCase(), j);
+        return j;
+      }
+    }
+  } catch {}
+  return null;
+}
+
+async function saveCachedRollingBook(book: CachedGuestBook): Promise<void> {
+  cachedRollingBook = book;
+  trackedBondBooks.set(book.book.toLowerCase(), book);
+  const cache = (caches as unknown as { default?: Cache }).default;
+  if (!cache) return;
+  try {
+    await cache.put(
+      new Request(ROLLING_CACHE_KEY),
+      new Response(JSON.stringify(book), {
+        status: 200,
+        headers: { "Content-Type": "application/json", "Cache-Control": "public, max-age=3600" },
+      }),
+    );
+  } catch {}
+}
+
+async function ensureRollingPublicAuction(
+  env: Env,
+  opts?: { readOnly?: boolean },
+): Promise<{
+  book: CachedGuestBook | null;
+  reused: boolean;
+  phaseName: string;
+  nOrders: number;
+  secondsLeft: number;
+  reclaimedBonds: string[];
+  skippedLowBalance?: boolean;
+}> {
+  const { account, publicClient, walletClient } = getClients(env);
+  const nowSec = Math.floor(Date.now() / 1000);
+  const existing = await loadCachedRollingBook();
+
+  if (existing && existing.closeAt > nowSec + 180) {
+    try {
+      const [ph, nOrdersBig] = await Promise.all([
+        publicClient.readContract({
+          address: env.OPENING_AUCTION as Address,
+          abi: AUCTION_ABI,
+          functionName: "phase",
+          args: [existing.token],
+        }),
+        publicClient.readContract({ address: existing.book, abi: BOOK_ABI, functionName: "nOrders" }),
+      ]);
+      const phaseName = AUCTION_PHASES[Number(ph)] ?? `PHASE_${ph}`;
+      if (phaseName === "PREPARING" || phaseName === "OPEN") {
+        return {
+          book: existing,
+          reused: true,
+          phaseName,
+          nOrders: Number(nOrdersBig),
+          secondsLeft: Math.max(0, existing.closeAt - nowSec),
+          reclaimedBonds: [],
+        };
+      }
+    } catch {}
+  }
+
+  if (opts?.readOnly) {
+    return { book: null, reused: true, phaseName: "NONE", nOrders: 0, secondsLeft: 0, reclaimedBonds: [] };
+  }
+
+  if (rollingBookLaunchLock) {
+    const b = await rollingBookLaunchLock;
+    return {
+      book: b,
+      reused: true,
+      phaseName: Math.floor(Date.now() / 1000) >= b.opensAt ? "OPEN" : "PREPARING",
+      nOrders: 0,
+      secondsLeft: Math.max(0, b.closeAt - Math.floor(Date.now() / 1000)),
+      reclaimedBonds: [],
+    };
+  }
+
+  let reclaimedBondsOut: string[] = [];
+  let skippedLowBalance = false;
+  rollingBookLaunchLock = (async () => {
+    reclaimedBondsOut = await sweepTrackedExpiredBonds(env);
+    const signerBal = await publicClient.getBalance({ address: account.address });
+    if (signerBal < MIN_ROLLING_SIGNER_BAL_WEI) {
+      skippedLowBalance = true;
+      return existing ?? ({ book: ZERO_ADDR, token: ZERO_ADDR, opensAt: 0, closeAt: 0 } as CachedGuestBook);
+    }
+
+    const payload = await buildSignedLaunchPayload(env, {
+      expectedPayer: account.address,
+      presetId: 9200002,
+      preparation: DEFAULT_GUEST_PREP_SEC,
+      windowSec: ROLLING_PUBLIC_WINDOW_SEC,
+      name: "OpenBell Public Bell",
+      symbol: "OBPUB",
+    });
+
+    const hash = await walletClient.sendTransaction({
+      account,
+      to: env.OPENING_LAUNCHER as Address,
+      value: LAUNCH_BOND_WEI,
+      gas: 10_500_000n,
+      gasPrice: await getGasPrice97(publicClient),
+      data: encodeFunctionData({
+        abi: LAUNCHER_ABI,
+        functionName: "launch",
+        args: [payload.createArgs, payload.signature, payload.supplyTable.map((x) => BigInt(x))],
+      }),
+    });
+
+    const rcpt = await assertReceiptSuccess(publicClient, hash, "Rolling public auction launch", 45_000);
+    let bookAddr: Address | null = null;
+    let tokenAddr: Address | null = null;
+    for (const log of rcpt.logs) {
+      if (log.address.toLowerCase() !== env.OPENING_AUCTION.toLowerCase()) continue;
+      try {
+        const dec = decodeEventLog({ abi: AUCTION_ABI, data: log.data, topics: log.topics });
+        if (dec.eventName === "Registered") {
+          bookAddr = dec.args.instance;
+          tokenAddr = dec.args.token;
+          break;
+        }
+      } catch {}
+    }
+    if (!bookAddr || !tokenAddr) {
+      throw new Error("Rolling public auction confirmed without Registered event.");
+    }
+    const [opensAt, info] = await Promise.all([
+      publicClient.readContract({ address: bookAddr, abi: BOOK_ABI, functionName: "opensAt" }),
+      publicClient.readContract({ address: bookAddr, abi: BOOK_ABI, functionName: "info", args: [1n] }),
+    ]);
+
+    const next: CachedGuestBook = {
+      book: bookAddr,
+      token: tokenAddr,
+      opensAt: Number(opensAt),
+      closeAt: Number(info[1]),
+      launchTxHash: hash,
+    };
+    await saveCachedRollingBook(next);
+    return next;
+  })();
+
+  try {
+    const launched = await rollingBookLaunchLock;
+    if (skippedLowBalance || launched.book === ZERO_ADDR) {
+      return {
+        book: null,
+        reused: false,
+        phaseName: "LOW_FAUCET_RESERVE",
+        nOrders: 0,
+        secondsLeft: 0,
+        reclaimedBonds: reclaimedBondsOut,
+        skippedLowBalance: true,
+      };
+    }
+    const t = Math.floor(Date.now() / 1000);
+    return {
+      book: launched,
+      reused: false,
+      phaseName: t >= launched.opensAt ? "OPEN" : "PREPARING",
+      nOrders: 0,
+      secondsLeft: Math.max(0, launched.closeAt - t),
+      reclaimedBonds: reclaimedBondsOut,
+    };
+  } finally {
+    rollingBookLaunchLock = null;
+  }
+}
+
 export default {
   async fetch(req: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const headers = corsHeaders(req, env);
@@ -1608,6 +1925,14 @@ export default {
         { status: 500, headers },
       );
     }
+  },
+  async scheduled(_event: ScheduledEvent, env: Env, ctx: ExecutionContext): Promise<void> {
+    if (!env.CORE_SIGNER_PRIVATE_KEY) return;
+    ctx.waitUntil(
+      ensureRollingPublicAuction(env, { readOnly: false }).catch(() => {
+        // Non-fatal cron tick; retried next cycle
+      }),
+    );
   },
 };
 
@@ -1628,6 +1953,22 @@ async function handleRequest(
     const demoCounterparties = env.CORE_SIGNER_PRIVATE_KEY
       ? getDemoCounterpartyAccounts(env).map((a) => a.address)
       : [];
+    let faucetBalanceTbnb: number | null = null;
+    let signerAddress: Address | null = null;
+    if (env.CORE_SIGNER_PRIVATE_KEY) {
+      if (cachedHealthBal && Date.now() - cachedHealthBal.ts < 60_000) {
+        faucetBalanceTbnb = cachedHealthBal.tbnb;
+        signerAddress = cachedHealthBal.addr;
+      } else {
+        try {
+          const { account, publicClient } = getClients(env);
+          const bal = await publicClient.getBalance({ address: account.address });
+          faucetBalanceTbnb = Number((Number(bal) / 1e18).toFixed(4));
+          signerAddress = account.address;
+          cachedHealthBal = { ts: Date.now(), tbnb: faucetBalanceTbnb, addr: signerAddress };
+        } catch {}
+      }
+    }
     return new Response(
       JSON.stringify({
         ok: true,
@@ -1636,21 +1977,34 @@ async function handleRequest(
         chainId: Number(env.CHAIN_ID || 97),
         auction: env.OPENING_AUCTION,
         launcher: env.OPENING_LAUNCHER,
-        presets: [9200002, 9200003],
+        signerAddress,
+        faucetBalanceTbnb,
+        lowBalanceWarning: faucetBalanceTbnb !== null ? faucetBalanceTbnb < LOW_FAUCET_WARNING_TBNB : false,
+        targetFaucetTbnb: 0.5,
+        presets: [9200002, 9200003, 9200004],
         defaults: {
           preparation: DEFAULT_GUEST_PREP_SEC,
           window: DEFAULT_GUEST_WINDOW_SEC,
+          rollingWindow: ROLLING_PUBLIC_WINDOW_SEC,
           maxWindow: 3600,
+        },
+        rollingAuction: {
+          enabled: Boolean(env.CORE_SIGNER_PRIVATE_KEY),
+          presetId: 9200002,
+          windowSec: ROLLING_PUBLIC_WINDOW_SEC,
+          cron: "*/55 * * * *",
+          minSignerReserveTbnb: 0.035,
         },
         demoCounterparties,
         rateLimitPolicy: "edge-best-effort-per-isolate + cache-api",
         features: [
           "guest-90s-full-round",
+          "rolling-3600s-public-auction",
           "demo-counterparty-cobid",
           "auto-settle-kms",
           "auto-reclaim-bond",
           "live-bsc-xray",
-          "live-bsc-recent-launches",
+          "live-bsc-recent-launches-prefiltered",
         ],
         guestDrip: {
           enabled: Boolean(env.CORE_SIGNER_PRIVATE_KEY),
@@ -1660,6 +2014,36 @@ async function handleRequest(
           dailyCapCount,
         },
         configured: Boolean(env.CORE_SIGNER_PRIVATE_KEY),
+      }),
+      { status: 200, headers },
+    );
+  }
+
+  // Continuous Rolling Public Auction status & on-demand renewal (GET = read-only, POST = ensure live 3600s round)
+  if ((req.method === "GET" || req.method === "POST") && url.pathname === "/api/rolling-book") {
+    if (!env.CORE_SIGNER_PRIVATE_KEY) {
+      return new Response(JSON.stringify({ error: "Sandbox signer secret not configured" }), { status: 503, headers });
+    }
+    const ensureLive = req.method === "POST" || url.searchParams.get("ensure") === "1";
+    const res = await ensureRollingPublicAuction(env, { readOnly: !ensureLive });
+    return new Response(
+      JSON.stringify({
+        ok: true,
+        chainId: Number(env.CHAIN_ID || 97),
+        presetId: 9200002,
+        windowSec: ROLLING_PUBLIC_WINDOW_SEC,
+        active: Boolean(res.book),
+        reused: res.reused,
+        phaseName: res.phaseName,
+        nOrders: res.nOrders,
+        secondsLeft: res.secondsLeft,
+        book: res.book?.book ?? null,
+        token: res.book?.token ?? null,
+        opensAt: res.book?.opensAt ?? null,
+        closeAt: res.book?.closeAt ?? null,
+        launchTxHash: res.book?.launchTxHash ?? null,
+        reclaimedBonds: res.reclaimedBonds,
+        skippedLowBalance: Boolean(res.skippedLowBalance),
       }),
       { status: 200, headers },
     );

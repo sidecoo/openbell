@@ -1,11 +1,12 @@
-# OpenFour Boost Launchpad Integration Guide (OpenBell v6)
+# OpenFour Boost Launchpad Integration Guide (OpenBell v7)
 
-OpenBell exposes two schema-driven OpenFour Presets designed for drop-in registration in Four.meme's **OpenFour Boost Launchpad** (`four-meme-community/openfour-boost-launchpad`) and **OpenFour Workbench** (**OpenFour Builder Challenge deadline: `2027-01-13`**, target release lock `2027-01-12`):
+OpenBell exposes three schema-driven OpenFour Presets designed for drop-in registration in Four.meme's **OpenFour Boost Launchpad** (`four-meme-community/openfour-boost-launchpad`) and **OpenFour Workbench** (**OpenFour Builder Challenge deadline: `2027-01-13`**, target release lock `2027-01-12`):
 
 | Preset | Preset ID | Base Preset | Quote Asset | Trade Module (`ITagDescriptor`) | Validator |
 |---|---:|---|---|---|---|
-| **SealedOpen** | `9200002` | `1778027615722` (`bondingV1`) | `WBNB` | `module.trade.sealed_open` (`v2.0.0`) | `SealedOpenPresetValidator` |
-| **SealedOpenStock4** | `9200003` | `1778027615733` (`stock4TaxV1`) | `BNC4` | `module.trade.sealed_open_stock4` (`v2.0.0`) | `SealedOpenStock4Validator` |
+| **SealedOpen** | `9200002` | `1778027615722` (`bondingV1`) | `WBNB` | `module.trade.sealed_open` (`v2.0.0`, 128B) | `SealedOpenPresetValidator` |
+| **SealedOpenStock4** | `9200003` | `1778027615733` (`stock4TaxV1`) | `BNC4` | `module.trade.sealed_open_stock4` (`v2.0.0`, 128B) | `SealedOpenStock4Validator` |
+| **SealedOpenZkVested** | `9200004` | `1778027615722` (`bondingV1`) | `WBNB` | `module.trade.sealed_open_zk_vested` (`v3.0.0`, 192B · `0x7c669d69f39c31f3`) | `SealedOpenV3PresetValidator` |
 
 > **Stock Meme (`$oOPENAI`) & Multi-Quote (`$ZEC` / `$U`) Alignment:** Preset `#9200003` (live on Chain 97 with `cBNC4` today) is designed for Four.meme's Stock Meme launches (e.g. Pre-IPO `$oOPENAI`, which pairs with `$U`) while preserving 1%–10% buy/sell tax routing and SIH graduation. Because `OpeningBook` binds `quoteToken` and its ERC-7984 `currency` wrapper via constructor `immutable`s, adding `$ZEC` (`cZEC`) or `$U` (`cU`) quote profiles requires zero FHE or curve math changes.
 >

@@ -41,6 +41,7 @@ export const CHAIN_97_V2 = {
   // Protocol constants
   presetBondingV1: 9200002n,
   presetStock4: 9200003n,
+  presetZkVested: 9200004n,
   orderFeeWei: 100_000_000_000_000n,
   launchBondWei: 5_000_000_000_000_000n,
   unitWei: 1_000_000_000_000n,
@@ -49,6 +50,19 @@ export const CHAIN_97_V2 = {
   capLots: 79,
   maxLimitLevel: 31,
   timeoutSeconds: 1800,
+} as const;
+
+// OpenBell v3 Add-On Contracts — Preset #9200004 (7/7 Sourcify Verified: 4 exact_match + 3 match; zero edits to frozen src/)
+export const CHAIN_97_V3 = {
+  presetId: 9200004n,
+  verifier: "0xd17539Bb27e345B7F172Daf88EEBEfFaD0CbFBf9" as Address,
+  bidPass: "0x8085A1AecD28e0b3F4Ccc06eD9aA7F9e5D9A3109" as Address,
+  bookV3Impl: "0xE2DaE82b5e20CFd5A8D7eCD60b31B62f72E234ed" as Address,
+  auctionV3: "0xE8C9F3878C0008209d88839cA7a48515339368F8" as Address,
+  launcherV3: "0xF34fA5EC9250a87409137A61929c207B40506856" as Address,
+  tradeModuleV3: "0xa10409Ae7Ed438Bc8732177F2F31CB86bc879DDc" as Address,
+  validatorV3: "0xE70672FE14173a81A11b0675e75d048543F1C538" as Address,
+  encodedTags: "0x01b52489072136df058d7988e142c484c8d4ea8aaaf7bafef8f4412cc23dbe8d047c669d69f39c31f337d2350f0b6e04f00000000000000000" as Hex,
 } as const;
 
 export const BONDING_V1_SUPPLY_TABLE: readonly bigint[] = [

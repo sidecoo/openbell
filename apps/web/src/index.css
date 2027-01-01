@@ -1046,12 +1046,36 @@ tr:last-child td {
   accent-color: var(--accent-lime);
   cursor: pointer;
 }
-@media (max-width: 900px) {
-  .step-grid-3,
-  .hero-steps-grid,
-  .compare-split {
-    grid-template-columns: minmax(0, 1fr);
-  }
+/* Moved mobile breakpoint below .hero-steps-grid so narrow viewports never stay stuck in 3 columns */
+.mainnet-attack-list {
+  display: grid;
+  gap: 5px;
+  margin-top: 8px;
+}
+.mainnet-attack-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 5px 8px;
+  border-radius: 6px;
+  border: 1px solid var(--border-subtle);
+  background: rgba(2, 6, 23, 0.72);
+  font-size: 0.73rem;
+}
+.mainnet-attack-row.pass {
+  border-color: var(--accent-emerald-border);
+}
+.mainnet-attack-row.fail {
+  border-color: var(--accent-red-border);
+}
+.hero-snipe-metrics {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin: 6px 0;
+  font-size: 0.76rem;
 }
 
 /* OpenBell v4 additions: Above-the-Fold 3-Step Zero-Wallet Hero & Compact Disclosures */
@@ -1256,8 +1280,16 @@ tr:last-child td {
 }
 
 @media (max-width: 900px) {
+  .hero-top,
+  .step-grid-3,
+  .hero-steps-grid,
+  .compare-split,
   .hero-disclosures {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .hero-status-box {
+    max-width: 100%;
+    width: 100%;
   }
 }
 

@@ -1,0 +1,108 @@
+{
+  "schema": "openbell-ab-v3-zk-vesting-v1",
+  "chainId": 97,
+  "executedAt": "2027-01-01T13:53:50.219Z",
+  "scopeDisclosure": "Live BSC Testnet (Chain 97) 20-wallet controlled A/B comparison on developer-fork OpenFourCore comparing frozen Preset #9200002 vs. add-on Preset #9200004 (Noir 1.0 UltraHonk ZK BidPass + 600s Linear VestingLotWrapper). Linear vesting weakens instant-dump arbitrage; clearing-vs-open spot spread still exists on the bonding curve.",
+  "wallets": {
+    "total": 20,
+    "allowlistedCommunity": 10,
+    "unlistedSybilSnipers": 10,
+    "allowlistMainnetBuyersIncluded": 414,
+    "merkleDepth": 12,
+    "allowlistRoot": "0x12c3ce75ddc597ace48d1ff13f32451f7cda1b7ef89cc809990799ecb942a097"
+  },
+  "launchA_preset9200002_open": {
+    "presetId": 9200002,
+    "token": "0x2E95576c1fd4B844C61D4F79EC2CCBAf3f586DaB",
+    "book": "0x4daF2daAaCf8a4F8733d10B69A8253ceEd97aeEf",
+    "wrapper": "0x37fdc50Db0b3e5b4eD9E044b579D27b2a96E35a8",
+    "launchTx": "0xa4c3369917e58320e48533685cce21f2972c5387f30b72142349d677aa09dc95",
+    "settleTx": "0xca5ad7406df9db002ed3603a24d5d46156fa11a7c20289943b45858964328732",
+    "executeTx": "0x8adacde16822899c3d1706833ed869f60689750de630f870df175ec0c4f87be8",
+    "submittedOrders": 20,
+    "clearedTuple": {
+      "ok": true,
+      "k": 4,
+      "volume": 30,
+      "buyersRationed": false
+    },
+    "chargedUnits": 13408,
+    "spentWei": "13407079646017698",
+    "uniformAvgUnitsPerLot": 446.93,
+    "communityLots": 10,
+    "sybilLots": 20,
+    "communitySharePct": 33.33,
+    "sybilSharePct": 66.67,
+    "vestingDurationSec": 0,
+    "immediatelySellablePctAtOpen": 100
+  },
+  "launchB_preset9200004_zkVested": {
+    "presetId": 9200004,
+    "token": "0x98D8841671551BA7539e6A5071791439890A5243",
+    "book": "0x9b02C78Ea6c80424E2d8Bf43044E5Da12cEDBd99",
+    "vestingWrapper": "0xCBb5aD840A3C5E0E5B0D6A615148943dcFA0b06d",
+    "bidPass": "0x8085a1aecd28e0b3f4ccc06ed9aa7f9e5d9a3109",
+    "honkVerifier": "0xd17539bb27e345b7f172daf88eebeffad0cbfbf9",
+    "launchTx": "0x7c8d53704f94feb1bce0045b4d35db18df9368dfcc2038942fc7dc78d45ba501",
+    "settleTx": "0x58df8ac256802e894b77ea1d41d977b3464d247d0da3f26f2174fe6789eb0282",
+    "executeTx": "0x7b2b224ad89f5990655acb40669bfe1b2b8ac4df7e612a118a1cef2ec5d2e313",
+    "bidPassesMinted": 10,
+    "avgBidPassGas": 1000312,
+    "sampleBidPassTxs": [
+      {
+        "idx": 0,
+        "txHash": "0x1d8080a2ba8616bc19760ec8c8434c57e1158727421253d20cf15c5651c9010f",
+        "gasUsed": 1015826
+      },
+      {
+        "idx": 1,
+        "txHash": "0x30cd536a5a2369fda6fef00bf4a9805624376a19f963d4c7b667e26845a05df3",
+        "gasUsed": 998546
+      },
+      {
+        "idx": 2,
+        "txHash": "0x67d982d26f259026e12faf1c3a257a149499ca5eb4ac9953a9898fddcc8735b6",
+        "gasUsed": 998558
+      }
+    ],
+    "attackRevertsOnChain": {
+      "frontRunProofCopyTx": "0xbd2b060508a9f025d182383c3306f030ff8f6e3c24782512ceaf78d1dbd63baf",
+      "frontRunStatus": "reverted",
+      "sybilNullifierReuseTx": "0xc2b4ecc25e178c49741353420746820fd09e3be56c695e5990c82b894d567bff",
+      "sybilNullifierReuseStatus": "reverted",
+      "unlistedSybilSubmitBuyTx": "0xfc0b5928667e46be63227dccfa2a8c171332da39b088b2dfc77949123ffc520b",
+      "unlistedSybilSubmitBuyStatus": "reverted"
+    },
+    "permissionlessKeeperHadPass": false,
+    "submittedOrders": 10,
+    "clearedTuple": {
+      "ok": true,
+      "k": 2,
+      "volume": 10,
+      "buyersRationed": false
+    },
+    "chargedUnits": 3552,
+    "spentWei": "3551336146272853",
+    "uniformAvgUnitsPerLot": 355.2,
+    "communityLots": 10,
+    "sybilLots": 0,
+    "communitySharePct": 100,
+    "sybilSharePct": 0,
+    "vestingDurationSec": 600,
+    "liveLinearVestingProof": {
+      "buyer": "0xA28A8e860F303D4191C412F99B7CD33f39326b58",
+      "orderId": 0,
+      "unwrapTx": "0x810bc8522e81c74a8d42886cede42e26e31aaee5700bdd34758550cb973f629a",
+      "finalizeUnwrapTx": "0xf6d844b9c85384e5c9a64a1461496902b365739733d3f774e489c2dd8e91e41b",
+      "vestingStart": 1798811472,
+      "finalizeBlockTimestamp": 1798811605,
+      "elapsedSecAfterBell": 133,
+      "vestedBpsAtFinalize": 2216,
+      "unlockedPctAtFinalize": 22.17,
+      "totalUnwrappedWei": "100000000000000000000000000",
+      "releasedWeiAtFinalize": "22166666666666666666666666",
+      "erc20BalanceWeiAtFinalize": "22166666666666666666666666"
+    }
+  },
+  "sponsorRemainingTbnb": 0.04632
+}

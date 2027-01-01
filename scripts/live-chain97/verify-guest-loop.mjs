@@ -1,7 +1,7 @@
 /**
- * OpenBell v6 — Live End-to-End 3-Minute Zero-MetaMask Guest Loop Verifier
+ * OpenBell v7 — Live End-to-End 3-Minute Zero-MetaMask Guest Loop Verifier
  *
- * Exercises the exact live Cloudflare Sandbox Signer Worker v5.2 flow a judge runs in the browser:
+ * Exercises the exact live Cloudflare Sandbox Signer Worker v5.4 flow a judge runs in the browser:
  *   1. Ephemeral wallet -> POST /api/guest-drip (0.003 tBNB)
  *   2. POST /api/guest-book (90s fast window + Demo Counterparty addresses)
  *   3. Fixed 0.0012 tBNB wrap -> cWBNB + setOperator

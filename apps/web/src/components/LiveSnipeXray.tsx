@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import abDuel from "@repo/docs/ab-duel-chain97.json";
+import abV3 from "@repo/docs/ab-v3-zk-vesting-chain97.json";
 import { CHAIN_97_V2 } from "../lib/v2Contracts";
 
 interface RecentLaunchItem {
@@ -10,12 +11,15 @@ interface RecentLaunchItem {
   createBlock: number | null;
   ageSec: number | null;
   buysInFirst20Blocks: number;
+  devOrBlock0Buys?: number;
+  fcfsSpreadMultiplier?: number;
   h24Buys?: number;
   volumeQuote: number;
   volumeUsd24h?: number;
   quoteSymbol: string;
   venue: string;
   isLiveScan: boolean;
+  xrayVerified?: boolean;
   note?: string;
 }
 
@@ -82,17 +86,20 @@ const PRESET_XRAY_TOKENS = [
   {
     label: "4.775x Flagship Snipe 0xdb08…4444 (Four.meme · BNB)",
     address: "0xdb08af50f5616c22d7e79a70fe24320b91684444",
+    createBlock: 139864552,
     note: "Creator bought 5 BNB at floor; 20 external buys paid 3.033x dev avg — OpenBell saves 43.8% / 3.528 BNB ordering rent",
+  },
+  {
+    label: "Jan 1 Live $不丹CZ (3.536x · 31 buys / 30 blk-0)",
+    address: "0x3A97Ad1053eAd008984BEc3CeB5a66141C1EfffF",
+    createBlock: 142710717,
+    note: "Jan 1 BSC Mainnet launch — 31 buys in first 20 blocks (30 at block 0), 3.536x FCFS jump",
   },
   {
     label: "Dec 25 $4ZKORE (OpenFour V12 · ZEC)",
     address: "0x8f62231967e84fffb7025fda779c4f85b202ffff",
+    createBlock: 141394741,
     note: "Wallet-hidden PrivacyNote launch — 20 bundled wallets bought 51.0% (509.99M) at block 0 and dumped 83.36% of it (425.13M / 42.51% of 1B total); 0 external later buys in first 20 blocks",
-  },
-  {
-    label: "Dec 29 Live Launch 造浪 (Four.meme · BNB)",
-    address: "0xcd28bd4c00de7c60258f62f5f820287f9e42ffff",
-    note: "Recent BSC Mainnet launch — 22 buys in first 20 blocks, 2.71x FCFS price jump",
   },
 ] as const;
 
@@ -196,8 +203,12 @@ function formatAge(sec: number | null): string {
   return `${(sec / 3600).toFixed(1)}h ago`;
 }
 
-export function LiveSnipeXray() {
-  const [tokenInput, setTokenInput] = useState<string>(PRESET_XRAY_TOKENS[0].address);
+interface LiveSnipeXrayProps {
+  focusToken?: { address: string; createBlock?: number; nonce: number } | null;
+}
+
+export function LiveSnipeXray({ focusToken = null }: LiveSnipeXrayProps) {
+  const [tokenInput, setTokenInput] = useState<string>(focusToken?.address ?? PRESET_XRAY_TOKENS[0].address);
   const [busy, setBusy] = useState<boolean>(false);
   const [error, setError] = useState<string>("");
   const [xray, setXray] = useState<XrayResponse | null>(null);
@@ -205,6 +216,13 @@ export function LiveSnipeXray() {
   const [recentFeed, setRecentFeed] = useState<RecentLaunchesResponse | null>(null);
   const [recentBusy, setRecentBusy] = useState<boolean>(false);
   const [recentErr, setRecentErr] = useState<string>("");
+
+  useEffect(() => {
+    if (focusToken?.address) {
+      void runXray(focusToken.address, focusToken.createBlock ?? null);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [focusToken?.nonce]);
 
   async function loadRecentLaunches(forceRefresh = false, signal?: AbortSignal) {
     setRecentBusy(true);
@@ -311,7 +329,7 @@ export function LiveSnipeXray() {
               type="button"
               className={tokenInput.toLowerCase() === p.address.toLowerCase() ? "btn btn-primary" : "btn"}
               disabled={busy}
-              onClick={() => void runXray(p.address)}
+              onClick={() => void runXray(p.address, p.createBlock)}
               title={p.note}
             >
               {p.label}
@@ -356,11 +374,11 @@ export function LiveSnipeXray() {
                 const isSelected = tokenInput.toLowerCase() === item.address.toLowerCase();
                 const isQbnb = item.quoteSymbol.toLowerCase() === "qbnb";
                 const metaTag =
-                  item.h24Buys && item.h24Buys > 0
-                    ? `${item.quoteSymbol} · ${item.h24Buys} buys`
-                    : item.buysInFirst20Blocks > 0
+                  item.fcfsSpreadMultiplier && item.fcfsSpreadMultiplier > 1
+                    ? `${item.fcfsSpreadMultiplier.toFixed(2)}x · ${item.buysInFirst20Blocks}b · ${item.quoteSymbol}`
+                    : item.buysInFirst20Blocks >= 2
                       ? `${item.quoteSymbol} · ${item.buysInFirst20Blocks}b`
-                      : `${item.quoteSymbol} · ${formatAge(item.ageSec)}`;
+                      : `new · ${item.quoteSymbol} · ${formatAge(item.ageSec)}`;
                 return (
                   <button
                     key={`${item.address}-${item.createBlock ?? 0}`}
@@ -664,6 +682,87 @@ export function LiveSnipeXray() {
                   </tr>
                 );
               })}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      {/* 3. CONTROLLED CHAIN-97 20-WALLET A/B DUEL: #9200002 vs #9200004 (NOIR ZK ALLOWLIST + LINEAR VESTING) */}
+      <section className="panel" aria-label="Chain-97 20-Wallet A/B Duel Preset 9200002 vs 9200004">
+        <div className="panel-head">
+          <div>
+            <span className="pill pill-emerald">LIVE · CHAIN-97 20-WALLET A/B DUEL · PRESET #9200004 (NOIR ZK + LINEAR VESTING)</span>
+            <h2 style={{ marginTop: 8 }}>
+              Preset #9200002 vs. #9200004: Sybil Capture 66.7% → 0.0% &amp; Linear Post-Open Unlock
+            </h2>
+            <p className="muted" style={{ marginTop: 6 }}>
+              Same 20 Chain-97 wallets (10 allowlisted community + 10 unlisted Sybils) over a depth-12 Noir 1.0 UltraHonk
+              Merkle tree built from <strong>{abV3.wallets.allowlistMainnetBuyersIncluded} real BSC Mainnet Four.meme buyers</strong>{" "}
+              (<code>docs/ab-v3-zk-vesting-chain97.json</code>). Linear vesting weakens instant-dump arbitrage; clearing-vs-open
+              marginal spot spread still exists on the bonding curve.
+            </p>
+          </div>
+          <span className="pill pill-lime">SYBIL 66.7% → 0.0% · 3/3 ATTACKS REVERTED</span>
+        </div>
+
+        <div className="table-wrap" style={{ marginTop: 14 }}>
+          <table>
+            <thead>
+              <tr>
+                <th>Live Chain-97 Measurement (Same 20 Wallets)</th>
+                <th>Preset #9200002 (Open Uniform FHE)</th>
+                <th>Preset #9200004 (Noir ZK BidPass + 600s Linear Vesting)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Noir 1.0 UltraHonk Proofs Verified</strong></td>
+                <td className="mono">0 (permissionless)</td>
+                <td className="mono" style={{ color: "#a3e635" }}>
+                  <strong>{abV3.launchB_preset9200004_zkVested.bidPassesMinted}/10</strong> (~{abV3.launchB_preset9200004_zkVested.avgBidPassGas.toLocaleString("en-US")} gas avg ·{" "}
+                  <a href={`${CHAIN_97_V2.explorerUrl}/tx/${abV3.launchB_preset9200004_zkVested.sampleBidPassTxs[0]?.txHash}`} target="_blank" rel="noreferrer" className="ext-inline">
+                    claimPass #0 ↗
+                  </a>)
+                </td>
+              </tr>
+              <tr>
+                <td><strong>Live On-Chain Attack Reverts</strong></td>
+                <td className="mono">N/A</td>
+                <td className="mono" style={{ color: "#34d399" }}>
+                  <strong>3/3 REVERTED</strong>:{" "}
+                  <a href={`${CHAIN_97_V2.explorerUrl}/tx/${abV3.launchB_preset9200004_zkVested.attackRevertsOnChain.frontRunProofCopyTx}`} target="_blank" rel="noreferrer" className="ext-inline">front-run ↗</a> ·{" "}
+                  <a href={`${CHAIN_97_V2.explorerUrl}/tx/${abV3.launchB_preset9200004_zkVested.attackRevertsOnChain.sybilNullifierReuseTx}`} target="_blank" rel="noreferrer" className="ext-inline">Sybil nullifier ↗</a> ·{" "}
+                  <a href={`${CHAIN_97_V2.explorerUrl}/tx/${abV3.launchB_preset9200004_zkVested.attackRevertsOnChain.unlistedSybilSubmitBuyTx}`} target="_blank" rel="noreferrer" className="ext-inline">unlisted bid ↗</a>
+                </td>
+              </tr>
+              <tr>
+                <td><strong>Sybil Share / Community Share</strong></td>
+                <td className="mono" style={{ color: "#f87171" }}>
+                  <strong>{abV3.launchA_preset9200002_open.sybilSharePct}% Sybil</strong> ({abV3.launchA_preset9200002_open.sybilLots}/{abV3.launchA_preset9200002_open.clearedTuple.volume} lots) / {abV3.launchA_preset9200002_open.communitySharePct}%
+                </td>
+                <td className="mono" style={{ color: "#34d399" }}>
+                  <strong>{abV3.launchB_preset9200004_zkVested.sybilSharePct.toFixed(2)}% Sybil</strong> (0/{abV3.launchB_preset9200004_zkVested.clearedTuple.volume} lots) / <strong>{abV3.launchB_preset9200004_zkVested.communitySharePct.toFixed(2)}% Community</strong>
+                </td>
+              </tr>
+              <tr>
+                <td><strong>Clearing Price &amp; Execute Tx</strong></td>
+                <td className="mono">
+                  {abV3.launchA_preset9200002_open.uniformAvgUnitsPerLot} cWBNB/lot (k*={abV3.launchA_preset9200002_open.clearedTuple.k}) ·{" "}
+                  <a href={`${CHAIN_97_V2.explorerUrl}/tx/${abV3.launchA_preset9200002_open.executeTx}`} target="_blank" rel="noreferrer" className="ext-inline">execute ↗</a>
+                </td>
+                <td className="mono">
+                  {abV3.launchB_preset9200004_zkVested.uniformAvgUnitsPerLot} cWBNB/lot (k*={abV3.launchB_preset9200004_zkVested.clearedTuple.k}) ·{" "}
+                  <a href={`${CHAIN_97_V2.explorerUrl}/tx/${abV3.launchB_preset9200004_zkVested.executeTx}`} target="_blank" rel="noreferrer" className="ext-inline">execute ↗</a>
+                </td>
+              </tr>
+              <tr>
+                <td><strong>Immediately Sellable After Bell</strong></td>
+                <td className="mono" style={{ color: "#fbbf24" }}><strong>100.0%</strong> (instant unwrap)</td>
+                <td className="mono" style={{ color: "#a3e635" }}>
+                  <strong>{abV3.launchB_preset9200004_zkVested.liveLinearVestingProof.unlockedPctAtFinalize}%</strong> at t={abV3.launchB_preset9200004_zkVested.liveLinearVestingProof.elapsedSecAfterBell}s/{abV3.launchB_preset9200004_zkVested.vestingDurationSec}s ·{" "}
+                  <a href={`${CHAIN_97_V2.explorerUrl}/tx/${abV3.launchB_preset9200004_zkVested.liveLinearVestingProof.finalizeUnwrapTx}`} target="_blank" rel="noreferrer" className="ext-inline">finalizeUnwrap ↗</a>
+                </td>
+              </tr>
             </tbody>
           </table>
         </div>

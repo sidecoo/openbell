@@ -80,8 +80,8 @@
     "kind": "spec",
     "chain": "bsc-testnet",
     "ref": "docs/openfour-submit-pack.json",
-    "what": "Machine-readable OpenFour submission pack (kind: openfour-submit-pack, release: v6, contractsGitRev: 63e81ce) generated from live Chain-97 OpenFourTools for Presets #9200002 & #9200003 (128-byte v2 schemas, 57-byte tag payloads), updated with v6 URLs (console, /preview/, Sandbox Signer v5.2, YouTube demo, @sidecoo_ai X thread) and Stock4Validator NatSpec erratum",
-    "at": "2026-12-30T08:25:00Z"
+    "what": "Machine-readable OpenFour submission pack (kind: openfour-submit-pack, release: v7, frozen v2 contractsGitRev: 63e81ce + add-on v3 Preset #9200004) generated from live Chain-97 OpenFourTools for Presets #9200002, #9200003 & #9200004 (128B v2 & 192B v3 schemas, 57B tag payloads), updated with v7 URLs (console, /preview/, Sandbox Signer v5.4.0 with 3,600s rolling public auction, YouTube demo, @sidecoo_ai X thread)",
+    "at": "2027-01-01T13:54:00Z"
   },
   {
     "kind": "benchmark",
@@ -100,8 +100,8 @@
   {
     "kind": "threat-model",
     "ref": "THREAT-MODEL.md",
-    "what": "Full v6 threat model with 9-fact x 8-actor selective visibility matrix aligned cell-for-cell with visibility.json (VISIBLE / GRANTED (ACL) / HIDDEN (FHE) / NOT VISIBLE), multi-wallet/Sybil boundary & orthogonal ZK allowlist composition, FHE vs commit-reveal free-option/last-revealer abort comparison (arXiv:2606.14939v1), explicit REFUNDING fallback & post-open exit-spread disclosures, OB-03 structural closure, Stock4 invariants, and Slot-5 fallback boundary",
-    "at": "2026-12-30T08:25:00Z"
+    "what": "Full v7 threat model with 9-fact x 8-actor selective visibility matrix aligned cell-for-cell with visibility.json (VISIBLE / GRANTED (ACL) / HIDDEN (FHE) / NOT VISIBLE), Preset #9200004 Noir 1.0 UltraHonk ZK BidPass + linear VestingLotWrapper boundary, Slot-5 simulated reference clarification, FHE vs commit-reveal comparison (arXiv:2606.14939v1), explicit REFUNDING fallback & exit-spread disclosures, OB-03 structural closure, and Stock4 invariants",
+    "at": "2027-01-01T13:54:00Z"
   },
   {
     "kind": "redteam-review",
@@ -118,9 +118,44 @@
   },
   {
     "kind": "test",
+    "chain": "local-fhevm",
+    "ref": "test/Preset9200004.t.sol",
+    "what": "4/4 Preset #9200004 (v3/) Foundry tests passed using real 9,920-byte Noir 1.0 UltraHonk EVM proofs (circuits/allowlist/src/main.nr): depth-12 Merkle allowlist verification, anti-front-run msg.sender binding, 1-pass-per-identity Sybil nullifier cap, full FHE uniform clearing + linear VestingLotWrapper (0% at t=0, 50% at midpoint, 100% at t=vestingDuration), Sybil-split invariance f(a+b)=f(a)+f(b), OB-01 PublicDisclosureDisabled, 192B schema v3 bounds, and permissionless keeper clearStep/abort without BidPass (zero edits to frozen src/)",
+    "at": "2027-01-01T13:25:23Z"
+  },
+  {
+    "kind": "deploy",
+    "chain": "bsc-testnet",
+    "ref": "script/DeployV3.s.sol",
+    "what": "Live BSC Testnet (Chain 97) Preset #9200004 (v3/) broadcast complete (17,469,302 gas = 0.00192 tBNB at 0.11 gwei; zero edits to frozen src/): 7/7 add-on v3 contracts verified on Sourcify (4 exact_match + 3 match: HonkVerifier 0xd175...FBf9 exact_match, BidPass 0x8085...3109 exact_match, OpeningBookV3 0xE2Da...34ed match, OpeningAuctionV3 0xE8C9...68F8 match, OpeningLauncherV3 0xF34f...6856 match, SealedOpenV3TradeModule 0xa104...9DDc exact_match, SealedOpenV3PresetValidator 0xE706...C538 exact_match); Preset #9200004 active (57B tag 0x01b524...7c669d69f39c31f3...)",
+    "at": "2027-01-01T13:27:13Z"
+  },
+  {
+    "kind": "live-proof",
+    "chain": "bsc-testnet",
+    "ref": "docs/ab-v3-zk-vesting-chain97.json",
+    "what": "Live Chain-97 20-wallet controlled A/B duel (#9200002 Open vs #9200004 Noir ZK + 600s Linear Vesting) using 10 allowlisted community + 10 unlisted Sybil wallets over a 12-level Merkle tree of 414 real BSC Mainnet Four.meme buyers (docs/allowlist-bsc-mainnet.json): 10/10 real Noir UltraHonk proofs verified on Chain 97 (~1,000,312 gas avg), 3/3 on-chain attack reverts (front-run 0xbd2b..., Sybil nullifier 0xc2b4..., unlisted submitBuy 0xfc0b...), Sybil share reduced 66.67% -> 0.00%, and live VestingLotWrapper unwrap proved 22.17% unlocked at t=133s/600s (tx 0xf6d8...) vs 100.0% immediate dump",
+    "at": "2027-01-01T13:53:50Z"
+  },
+  {
+    "kind": "live-proof",
+    "chain": "bsc-mainnet-override",
+    "ref": "scripts/attack-mainnet-200.mjs",
+    "what": "Live BSC Mainnet Official OpenFour Core (0xebe7b6C1089D9F72aD07f34E36d898e44E5e27f3) eth_call state-override Attack Lab: 220/220 vectors passed in 4.67s via bsc-rpc.publicnode.com (injecting SealedOpenTradeModule without modifying live Core bytecode; proves trade-module fail-closed invariants across all phases/roles/forged timestamps, not mainnet FHE); Hero 5-vector UI lab wired in apps/web/src/lib/mainnetCoreLab.ts",
+    "at": "2027-01-01T12:58:00Z"
+  },
+  {
+    "kind": "test",
+    "chain": "local-fhevm",
+    "ref": "test/Slot5AllowlistComposition.t.sol",
+    "what": "5/5 simulated MiniOpenFourCore Slot-5 post-open allowlist reference tests passed (examples/slot5-zk-allowlist/SealedOpenAllowlistComposer.sol); explicitly documented as a non-ZK simulated reference because frozen v2 Presets #9200002/#9200003 enforce customData == address(0) while live Noir ZK allowlist verification runs in Preset #9200004 (v3/)",
+    "at": "2027-01-01T13:25:23Z"
+  },
+  {
+    "kind": "test",
     "chain": "browser-static",
     "ref": "apps/web/src/test/openbell.test.tsx",
-    "what": "OpenBell v6 Web Console Vitest suite + TypeScript strict typecheck + Vite production build (incl. /encrypt.worker.js & /preview/) + GitHub Actions CI (.github/workflows/ci.yml): 3-tab meme-readable Hero, 3-min Zero-MetaMask Ring-the-Bell loop + Worker v5.2 (/api/guest-cobid, /api/guest-settle, /api/reclaim-bond, /api/bsc-xray), Live Snipe X-Ray & Chain-97 A/B Duel, Receipt #6 25-order live gas/log table, /preview/ Creator Launch Policy Wizard, 10/10 Sourcify (6 exact_match + 4 match) parity, THREAT-MODEL.md <-> visibility.json parity, submit-pack contractsGitRev verification, evidence.json ref existence, and zero CDN/local path/release hygiene checks",
-    "at": "2026-12-30T08:25:00Z"
+    "what": "OpenBell v7 Web Console Vitest suite + TypeScript strict typecheck + Vite production build (incl. /encrypt.worker.js & /preview/) + GitHub Actions CI (.github/workflows/ci.yml): Hero Live Mainnet Core 5-Vector Attack Lab, pre-loaded Jan 1 live $不丹CZ 3.536x snipe card, Worker v5.4.0 (continuous 3,600s rolling public round + pre-filtered live BSC feed + 90s guest loop), 4-wallet & 20-wallet Chain-97 A/B duels, 17/17 Sourcify (10 frozen v2 + 7 v3 #9200004), THREAT-MODEL.md <-> visibility.json parity, submit-pack v7 + contractsGitRev verification, evidence.json ref existence, and zero CDN/local path/AI hygiene checks",
+    "at": "2027-01-01T13:54:00Z"
   }
 ]

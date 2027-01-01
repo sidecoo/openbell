@@ -30,6 +30,12 @@ export function App() {
   const [activeTab, setActiveTab] = useState<ConsoleTab>("live");
   const [proofsSubTab, setProofsSubTab] = useState<ProofsSubTab>("evidence");
   const [guestTriggerNonce, setGuestTriggerNonce] = useState<number>(0);
+  const [xrayFocusToken, setXrayFocusToken] = useState<{ address: string; createBlock?: number; nonce: number } | null>(null);
+
+  const handleOpenXrayToken = (address: string, createBlock?: number) => {
+    setXrayFocusToken({ address, createBlock, nonce: Date.now() });
+    setActiveTab("xray");
+  };
 
   const handleJumpToSandbox = () => {
     setActiveTab("live");
@@ -88,9 +94,9 @@ export function App() {
             </div>
             <div>
               <div className="brand-title">
-                <span>OpenBell v6</span>
-                <span className="pill pill-lime">cWBNB (#9200002) · cBNC4 (#9200003)</span>
-                <span className="pill pill-emerald">OPENFOUR · ZAMA FHEVM</span>
+                <span>OpenBell v7</span>
+                <span className="pill pill-lime">cWBNB (#9200002) · cBNC4 (#9200003) · ZK+Vest (#9200004)</span>
+                <span className="pill pill-emerald">OPENFOUR · ZAMA FHEVM · NOIR ZK</span>
               </div>
               <div className="brand-sub">
                 Encrypted Uniform-Price Opening Auction for Four.meme · Chain-97 Developer Fork
@@ -119,19 +125,36 @@ export function App() {
               <div className="hero-kicker">Four.meme · OpenFour Builder Challenge (Private Moves, Public Memes)</div>
               <h1>Snipers buy first. On OpenBell, first doesn&apos;t matter.</h1>
               <p>
-                Everyone bids sealed. The bell rings. Everyone pays the same opening price <code>C(T)/T</code> on
-                Four.meme. Even when wallets are hidden (like Dec 25 <code>$4ZKORE</code>, where 20 bundled wallets
-                bought <code>51.0%</code> (<code>509.99M</code>) at block 0 and later dumped <code>83.36%</code> of that
-                allocation — <code>425.13M</code> / <code>42.51%</code> of total supply), a first-come-first-served
-                curve still hands block-0 floor prices to bots. OpenBell locks direct buys until Zama FHE uniform
-                clearing finishes — then resumes normal Four.meme trading &amp; graduation.
+                Everyone bids sealed in Zama FHE, optionally gated by a Noir ZK anonymous allowlist + linear vesting (
+                <code>#9200004</code>). The bell rings, every winner pays the exact same opening price{" "}
+                <code>C(T)/T</code>, and normal Four.meme curve trading &amp; graduation resume immediately after.
               </p>
             </div>
-            <div className="hero-status-box">
-              <strong>Chain-97 Developer Fork · 10/10 Sourcify Verified</strong>
-              <code>6 exact_match + 4 match</code> (frozen <code>63e81ce</code>) · Live <code>cWBNB</code> (BondingV1{" "}
-              <code>#9200002</code>) &amp; <code>cBNC4</code> (Stock4 Tax <code>#9200003</code> + SIH) · 6 live Chain-97
-              receipts incl. 25-order FHE scale · Dual-chain official Core fork proofs. Unaudited prototype.
+            <div className="hero-status-box" aria-label="Pre-loaded BSC Mainnet Live Snipe Case">
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 6, flexWrap: "wrap", marginBottom: 4 }}>
+                <span className="pill pill-amber">LIVE BSC MAINNET SNIPE CASE</span>
+                <span className="mono" style={{ fontSize: "0.7rem", color: "var(--text-muted)" }}>blk 142,710,717</span>
+              </div>
+              <strong>
+                <code>$不丹CZ</code> — 3.536x FCFS Jump in First 20 Blocks
+              </strong>
+              <div className="hero-snipe-metrics mono">
+                <span><strong style={{ color: "#fbbf24" }}>31</strong> buys</span>
+                <span><strong style={{ color: "#f87171" }}>30</strong> at blk 0</span>
+                <span>OpenBell: <strong style={{ color: "#a3e635" }}>1.000x</strong></span>
+              </div>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, flexWrap: "wrap", marginTop: 4 }}>
+                <button
+                  type="button"
+                  className="btn btn-compact btn-primary"
+                  onClick={() => handleOpenXrayToken("0x3A97Ad1053eAd008984BEc3CeB5a66141C1EfffF", 142710717)}
+                >
+                  Inspect $不丹CZ in X-Ray →
+                </button>
+                <span style={{ fontSize: "0.69rem", color: "var(--text-muted)" }}>
+                  10/10 v2 + v3 Sourcify (<code>6 exact_match + 4 match</code> frozen <code>63e81ce</code>)
+                </span>
+              </div>
             </div>
           </div>
 
@@ -247,7 +270,7 @@ export function App() {
           <div role="tabpanel" aria-labelledby="tab-xray" hidden={activeTab !== "xray"}>
             {activeTab === "xray" && (
               <div className="stack-lg">
-                <LiveSnipeXray />
+                <LiveSnipeXray focusToken={xrayFocusToken} />
                 <CounterfactualPanel />
               </div>
             )}

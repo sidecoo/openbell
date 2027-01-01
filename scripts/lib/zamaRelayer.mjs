@@ -197,8 +197,8 @@ export async function fetchRelayerV2PublicDecrypt({
   publicClient,
   relayerUrl = DEFAULT_RELAYER_URL,
   handles,
-  timeoutMs = 150_000,
-  pollIntervalMs = 2_000,
+  timeoutMs = 360_000,
+  pollIntervalMs = 3_000,
 }) {
   const t0 = Date.now();
   const { requestExtraData, proofExtraData } = await getKmsExtraData(publicClient);
@@ -211,67 +211,77 @@ export async function fetchRelayerV2PublicDecrypt({
     await new Promise((r) => setTimeout(r, Math.min(ms, rem)));
   };
 
-  let jobId = null;
-  let attempt = 0;
-  while (Date.now() < deadlineAt && !jobId) {
-    attempt++;
-    const resp = await fetch(endpoint, {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      signal: AbortSignal.timeout(Math.min(20_000, Math.max(2_000, deadlineAt - Date.now()))),
-      body: JSON.stringify({
-        ciphertextHandles: [...handles],
-        extraData: requestExtraData,
-      }),
-    });
-    if (resp.status === 202) {
-      const body = await resp.json();
-      jobId = body?.result?.jobId;
-      if (!jobId) throw new Error("Relayer 202 missing jobId");
-      await sleep(pollIntervalMs);
-      break;
-    }
-    if (resp.status === 429 || resp.status === 503 || resp.status === 400) {
-      // 400 can happen transiently right after tx mining while coprocessor indexes handle
-      const txt = await resp.text().catch(() => "");
-      if (resp.status === 400 && attempt > 12) {
-        throw new Error(`Relayer v2 POST 400 after ${attempt} tries: ${txt.slice(0, 200)}`);
-      }
-      await sleep(Math.min(6_000, pollIntervalMs * Math.min(attempt, 3)));
-      continue;
-    }
-    const errText = await resp.text().catch(() => "");
-    throw new Error(`Relayer v2 POST HTTP ${resp.status}: ${errText.slice(0, 200)}`);
-  }
-  if (!jobId) throw new Error("Relayer v2 timeout before jobId");
-
-  const jobUrl = `${endpoint}/${encodeURIComponent(jobId)}`;
   while (Date.now() < deadlineAt) {
-    const resp = await fetch(jobUrl, {
-      method: "GET",
-      signal: AbortSignal.timeout(Math.min(20_000, Math.max(2_000, deadlineAt - Date.now()))),
-    });
-    if (resp.status === 200) {
-      const body = await resp.json();
-      const res = body?.result;
-      if (body?.status !== "succeeded" || !res?.decryptedValue || !Array.isArray(res?.signatures)) {
-        throw new Error(`Relayer v2 unexpected 200 payload: ${JSON.stringify(body).slice(0, 200)}`);
+    let jobId = null;
+    let attempt = 0;
+    while (Date.now() < deadlineAt && !jobId) {
+      attempt++;
+      const resp = await fetch(endpoint, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        signal: AbortSignal.timeout(Math.min(20_000, Math.max(2_000, deadlineAt - Date.now()))),
+        body: JSON.stringify({
+          ciphertextHandles: [...handles],
+          extraData: requestExtraData,
+        }),
+      });
+      if (resp.status === 202) {
+        const body = await resp.json();
+        jobId = body?.result?.jobId;
+        if (!jobId) throw new Error("Relayer 202 missing jobId");
+        await sleep(pollIntervalMs);
+        break;
       }
-      const cleartexts = res.decryptedValue.startsWith("0x")
-        ? res.decryptedValue
-        : `0x${res.decryptedValue}`;
-      if (!isHex(cleartexts)) throw new Error("Malformed cleartexts");
-      const proof = assemblePublicDecryptionProof(res.signatures, proofExtraData);
-      return { cleartexts, proof, elapsedMs: Date.now() - t0, jobId };
+      if (resp.status === 429 || resp.status === 503 || resp.status === 400 || resp.status === 500) {
+        const txt = await resp.text().catch(() => "");
+        if (resp.status === 400 && attempt > 15) {
+          throw new Error(`Relayer v2 POST 400 after ${attempt} tries: ${txt.slice(0, 200)}`);
+        }
+        await sleep(Math.min(6_000, pollIntervalMs * Math.min(attempt, 3)));
+        continue;
+      }
+      const errText = await resp.text().catch(() => "");
+      throw new Error(`Relayer v2 POST HTTP ${resp.status}: ${errText.slice(0, 200)}`);
     }
-    if (resp.status === 202 || resp.status === 429 || resp.status === 503) {
-      await sleep(pollIntervalMs);
-      continue;
+    if (!jobId) throw new Error("Relayer v2 timeout before jobId");
+
+    const jobUrl = `${endpoint}/${encodeURIComponent(jobId)}`;
+    let retryNewJob = false;
+    while (Date.now() < deadlineAt) {
+      const resp = await fetch(jobUrl, {
+        method: "GET",
+        signal: AbortSignal.timeout(Math.min(20_000, Math.max(2_000, deadlineAt - Date.now()))),
+      });
+      if (resp.status === 200) {
+        const body = await resp.json();
+        const res = body?.result;
+        if (body?.status !== "succeeded" || !res?.decryptedValue || !Array.isArray(res?.signatures)) {
+          throw new Error(`Relayer v2 unexpected 200 payload: ${JSON.stringify(body).slice(0, 200)}`);
+        }
+        const cleartexts = res.decryptedValue.startsWith("0x")
+          ? res.decryptedValue
+          : `0x${res.decryptedValue}`;
+        if (!isHex(cleartexts)) throw new Error("Malformed cleartexts");
+        const proof = assemblePublicDecryptionProof(res.signatures, proofExtraData);
+        return { cleartexts, proof, elapsedMs: Date.now() - t0, jobId };
+      }
+      if (resp.status === 202 || resp.status === 429 || resp.status === 503) {
+        await sleep(pollIntervalMs);
+        continue;
+      }
+      const errText = await resp.text().catch(() => "");
+      if (errText.includes("readiness_check_timed_out") || resp.status === 500 || resp.status === 504) {
+        await sleep(4_000);
+        retryNewJob = true;
+        break;
+      }
+      throw new Error(`Relayer v2 GET HTTP ${resp.status}: ${errText.slice(0, 200)}`);
     }
-    const errText = await resp.text().catch(() => "");
-    throw new Error(`Relayer v2 GET HTTP ${resp.status}: ${errText.slice(0, 200)}`);
+    if (!retryNewJob) {
+      throw new Error(`Relayer v2 timeout polling job ${jobId}`);
+    }
   }
-  throw new Error(`Relayer v2 timeout polling job ${jobId}`);
+  throw new Error("Relayer v2 public-decrypt timeout");
 }
 
 export function decodeBatchTuple(cleartexts) {

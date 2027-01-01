@@ -8,7 +8,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "build": "tsc --noEmit && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "attack:mainnet": "node ../../scripts/attack-mainnet-200.mjs"
   },
   "dependencies": {
     "@zama-fhe/sdk": "3.9.2",

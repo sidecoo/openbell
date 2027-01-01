@@ -11,3 +11,5 @@ lcov.info
 .local/
 out-*/
 cache-*/
+circuits/allowlist/target/
+circuits/allowlist/Prover.toml

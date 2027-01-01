@@ -7,6 +7,7 @@ import {
   formatNumber,
   HCU_PROFILE,
   LIVE_TESTNET_DEPLOY,
+  LIVE_TESTNET_V3_DEPLOY,
   MUTANTS,
   POLICY,
   SCALE_50_BENCHMARK,
@@ -103,26 +104,26 @@ export function EvidenceLedger() {
             </p>
           </div>
           <span className="pill pill-emerald">
-            52 OFFLINE · DUAL-CHAIN OFFICIAL FORK · 10/10 MUTANTS · 10/10 SOURCIFY (6 exact_match + 4 match)
+            56 OFFLINE · 220 MAINNET LAB · 10/10 MUTANTS · 17/17 SOURCIFY (10 v2 + 7 v3)
           </span>
         </div>
 
         <div className="grid-4">
           <div className="stat-card">
             <div className="stat-label">OFFLINE + DUAL-CHAIN FORK</div>
-            <div className="stat-value lime">52 + 3 Fork</div>
-            <div className="stat-sub">13 Gate + 29 Opening + 3 Diff + 2 Side-Channel/50-Order + 5 Slot-5 ZK Allowlist + Official 97/56</div>
+            <div className="stat-value lime">56 + 3 Fork</div>
+            <div className="stat-sub">13 Gate + 29 Opening + 3 Diff + 2 Side-Channel + 5 Slot-5 Ref + 4 Preset #9200004 + Official 97/56</div>
           </div>
           <div className="stat-card">
-            <div className="stat-label">STRICT MUTATION SUITE</div>
-            <div className="stat-value emerald">10 / 10 KILLED</div>
-            <div className="stat-sub">script/mutate.cjs · fail-closed failingTests &gt; 0 · SHA-256 restore</div>
+            <div className="stat-label">MAINNET CORE + MUTATION SUITE</div>
+            <div className="stat-value emerald">220/220 · 10/10</div>
+            <div className="stat-sub">220 live BSC Mainnet Core override vectors (npm run attack:mainnet) · 10/10 mutants killed</div>
           </div>
           <div className="stat-card">
             <div className="stat-label">LIVE BSC TESTNET (97)</div>
-            <div className="stat-value">10 / 10 Sourcify</div>
+            <div className="stat-value">17 / 17 Sourcify</div>
             <div className="stat-sub">
-              6 exact_match + 4 match · Presets #9200002 &amp; #9200003 · {liveReceipt6 ? '6' : '5'} live receipts
+              10 frozen v2 (6 exact_match + 4 match) + 7 v3 #9200004 (4 exact_match + 3 match)
             </div>
           </div>
           <div className="stat-card">
@@ -130,6 +131,90 @@ export function EvidenceLedger() {
             <div className="stat-value amber">14.71M / 2.88M</div>
             <div className="stat-sub">Well inside 20M tx HCU &amp; 4M safe depth caps · live Relayer v2 ~43s</div>
           </div>
+        </div>
+      </section>
+
+      {/* Live BSC Testnet (Chain 97) Add-On v3 Contracts — Preset #9200004 (7/7 Sourcify Verified) */}
+      <section className="panel" aria-label="Live BSC Testnet v3 Preset 9200004 Contracts">
+        <div className="panel-header">
+          <div>
+            <h3 className="panel-title">
+              Preset #9200004 (v3/) — Noir 1.0 UltraHonk ZK Allowlist + Linear Vesting (7/7 Sourcify Verified: 4 exact_match + 3 match)
+            </h3>
+            <p className="panel-subtitle">
+              Zero edits to frozen <code>src/</code> v2 contracts. Add-on <code>v3/</code> stack adds a real Noir 1.0 UltraHonk
+              depth-12 Merkle allowlist (414 real BSC Mainnet Four.meme buyers) via <code>BidPass</code> + Sybil-split-invariant
+              linear <code>VestingLotWrapper</code> ·{' '}
+              <a
+                href={`${LIVE_TESTNET_V3_DEPLOY.explorerBase}/tx/${LIVE_TESTNET_V3_DEPLOY.upsertModuleV3Tx}`}
+                target="_blank"
+                rel="noreferrer"
+              >
+                upsertModule(v3) ↗
+              </a>{' '}
+              ·{' '}
+              <a
+                href={`${LIVE_TESTNET_V3_DEPLOY.explorerBase}/tx/${LIVE_TESTNET_V3_DEPLOY.upsertPresetV3Tx}`}
+                target="_blank"
+                rel="noreferrer"
+              >
+                upsertPreset(#9200004) ↗
+              </a>
+            </p>
+          </div>
+          <span className="pill pill-emerald">Preset #9200004 · 7/7 Sourcify</span>
+        </div>
+
+        <div className="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>v3 Add-On Contract</th>
+                <th>Live Address (Chain 97)</th>
+                <th>Deploy Tx</th>
+                <th className="num">Block</th>
+                <th>Sourcify</th>
+              </tr>
+            </thead>
+            <tbody>
+              {LIVE_TESTNET_V3_DEPLOY.contracts.map((c) => (
+                <tr key={c.address}>
+                  <td>
+                    <div className="mono" style={{ fontWeight: 600 }}>{c.name}</div>
+                    <div style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>{c.role}</div>
+                  </td>
+                  <td className="mono" style={{ fontSize: '0.77rem' }}>
+                    <a
+                      href={`${LIVE_TESTNET_V3_DEPLOY.explorerBase}/address/${c.address}`}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      {c.address}
+                    </a>
+                  </td>
+                  <td className="mono" style={{ fontSize: '0.75rem' }}>
+                    {c.txHash ? (
+                      <a
+                        href={`${LIVE_TESTNET_V3_DEPLOY.explorerBase}/tx/${c.txHash}`}
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        {c.txHash.slice(0, 10)}…{c.txHash.slice(-6)}
+                      </a>
+                    ) : (
+                      '—'
+                    )}
+                  </td>
+                  <td className="num">{formatNumber(c.block)}</td>
+                  <td>
+                    <span className={`pill ${c.sourcify === 'exact_match' ? 'pill-emerald' : 'pill-lime'}`}>
+                      {c.sourcify}
+                    </span>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
       </section>
 
