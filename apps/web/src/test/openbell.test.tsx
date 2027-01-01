@@ -324,8 +324,8 @@ describe('Release Hygiene, Parity & Security Invariants', () => {
     expect(readme).toContain('2609.10246');
     expect(readme).toContain('2610.39458');
     expect(readme).toContain('2606.14939v1');
-    expect(readme).toContain('2136141727337722198');
-    expect(readme).toContain('hE65LFvisU4');
+    expect(readme).toContain('2139012579599265900');
+    expect(readme).toContain('0Qnyu-W5VBM');
     expect(readme).toContain('Curtain 2.0');
     expect(readme).toContain('4,061');
     expect(readme).toContain('419');
@@ -352,8 +352,8 @@ describe('Release Hygiene, Parity & Security Invariants', () => {
     expect(submitPack.registration?.presetIds).toContain(9200004);
     expect(Object.keys(submitPack.registration?.v3Contracts ?? {})).toHaveLength(7);
     expect(submitPack.links?.previewUi).toBe('https://openbell.sidecoo.com/preview/');
-    expect(submitPack.links?.xAnnouncement).toBe('https://x.com/sidecoo_ai/status/2136141727337722198');
-    expect(submitPack.links?.demoVideo).toBe('https://youtu.be/hE65LFvisU4');
+    expect(submitPack.links?.xAnnouncement).toBe('https://x.com/sidecoo_ai/status/2139012579599265900');
+    expect(submitPack.links?.demoVideo).toBe('https://youtu.be/0Qnyu-W5VBM');
     expect(fs.existsSync(path.join(REPO_ROOT, '.github/workflows/ci.yml'))).toBe(true);
     expect(readRepoFile('.github/workflows/ci.yml')).not.toContain('S1-launch');
 
