@@ -1,4 +1,5 @@
-import type { Address, Hex } from "viem";
+export type EvmAddress = `0x${string}`;
+export type EvmHex = `0x${string}`;
 
 export const ROLLING_PUBLIC_WINDOW_SEC = 3600;
 export const ROLLING_ROLLOVER_BUFFER_SEC = 420; // 7-min advance buffer for */5 * * * * cron
@@ -7,11 +8,11 @@ export const ROLLING_MIN_LAUNCH_INTERVAL_SEC = 300; // anti-double-launch guard 
 export const ROLLING_EXPIRY_DEADLINE_SEC = 1800;
 
 export interface RollingBookRecord {
-  book: Address;
-  token: Address;
+  book: EvmAddress;
+  token: EvmAddress;
   opensAt: number;
   closeAt: number;
-  launchTxHash?: Hex;
+  launchTxHash?: EvmHex;
 }
 
 export interface RollingBookStatusCheck {
