@@ -15,20 +15,19 @@ interface HeroJudgeStripProps {
   onStartGuestFlow?: () => void;
 }
 
-interface RollingBookStatus {
-  active: boolean;
-  phaseName: string;
-  secondsLeft: number;
-  book: string | null;
-  nOrders: number;
-}
+type RollingUiState =
+  | { status: "loading" }
+  | { status: "live"; phaseName: "PREPARING" | "OPEN"; secondsLeft: number; book: string; nOrders: number }
+  | { status: "rotating"; reason: string }
+  | { status: "low_reserve" }
+  | { status: "offline"; reason: string };
 
 function shortHex(h: string) {
   return `${h.slice(0, 8)}…${h.slice(-6)}`;
 }
 
 function formatCountdown(sec: number): string {
-  if (sec <= 0) return "rotating";
+  if (sec <= 0) return "0m 00s";
   const m = Math.floor(sec / 60);
   const s = sec % 60;
   return `${m}m ${String(s).padStart(2, "0")}s`;
@@ -39,7 +38,8 @@ export function HeroJudgeStrip({ onNavigateTab, onJumpToSandbox, onStartGuestFlo
   const [attackReport, setAttackReport] = useState<MainnetAttackSuiteReport | null>(null);
   const [attackErr, setAttackErr] = useState<string | null>(null);
   const [workerPing, setWorkerPing] = useState<string | null>(null);
-  const [rolling, setRolling] = useState<RollingBookStatus | null>(null);
+  const [rolling, setRolling] = useState<RollingUiState>({ status: "loading" });
+  const [refreshNonce, setRefreshNonce] = useState(0);
 
   const duelA = abDuel.launchA_standardFcfs;
   const duelB = abDuel.launchB_openBellSealed;
@@ -49,7 +49,12 @@ export function HeroJudgeStrip({ onNavigateTab, onJumpToSandbox, onStartGuestFlo
     void (async () => {
       try {
         const resp = await fetch(`${CHAIN_97_V2.defaultSandboxSignerUrl}/api/rolling-book`, { signal: ac.signal });
-        if (!resp.ok) return;
+        if (!resp.ok) {
+          if (!ac.signal.aborted) {
+            setRolling({ status: "offline", reason: `Worker HTTP ${resp.status}` });
+          }
+          return;
+        }
         const j = (await resp.json()) as {
           ok?: boolean;
           active?: boolean;
@@ -57,22 +62,65 @@ export function HeroJudgeStrip({ onNavigateTab, onJumpToSandbox, onStartGuestFlo
           secondsLeft?: number;
           book?: string | null;
           nOrders?: number;
+          skippedLowBalance?: boolean;
+          rpcUnavailable?: boolean;
         };
-        if (j.ok && !ac.signal.aborted) {
+        if (ac.signal.aborted) return;
+
+        if (!j.ok || j.rpcUnavailable || j.phaseName === "RPC_UNAVAILABLE") {
+          setRolling({ status: "offline", reason: "Chain-97 RPC unavailable" });
+          return;
+        }
+        if (j.skippedLowBalance || j.phaseName === "LOW_FAUCET_RESERVE") {
+          setRolling({ status: "low_reserve" });
+          return;
+        }
+        const secs = Math.max(0, Math.floor(Number(j.secondsLeft ?? 0)));
+        const validPhase = j.phaseName === "OPEN" || j.phaseName === "PREPARING";
+        if (j.active && j.book && validPhase && secs > 0) {
           setRolling({
-            active: Boolean(j.active),
-            phaseName: j.phaseName ?? "OPEN",
-            secondsLeft: Number(j.secondsLeft ?? 0),
-            book: j.book ?? null,
+            status: "live",
+            phaseName: j.phaseName as "OPEN" | "PREPARING",
+            secondsLeft: secs,
+            book: j.book,
             nOrders: Number(j.nOrders ?? 0),
+          });
+        } else {
+          setRolling({
+            status: "rotating",
+            reason: j.phaseName && j.phaseName !== "NONE" ? `Phase ${j.phaseName}` : "Awaiting next 5m rollover",
           });
         }
       } catch {
-        // Non-fatal background fetch
+        if (!ac.signal.aborted) {
+          setRolling({ status: "offline", reason: "Rolling status endpoint unreachable" });
+        }
       }
     })();
     return () => ac.abort();
-  }, []);
+  }, [refreshNonce]);
+
+  // Live 1s countdown — never display an expired rolling auction as live active
+  useEffect(() => {
+    if (rolling.status !== "live") return;
+    const tid = window.setInterval(() => {
+      setRolling((prev) => {
+        if (prev.status !== "live") return prev;
+        if (prev.secondsLeft <= 1) {
+          return { status: "rotating", reason: "Window ended — checking rolled-over round" };
+        }
+        return { ...prev, secondsLeft: prev.secondsLeft - 1 };
+      });
+    }, 1000);
+    return () => window.clearInterval(tid);
+  }, [rolling.status]);
+
+  // Re-check once after window expiry so UI picks up the fresh rolled-over book or stays honestly degraded
+  useEffect(() => {
+    if (rolling.status !== "rotating" || !rolling.reason.startsWith("Window ended")) return;
+    const tid = window.setTimeout(() => setRefreshNonce((n) => n + 1), 4000);
+    return () => window.clearTimeout(tid);
+  }, [rolling]);
 
   async function handleRunMainnetCoreAttack() {
     setAttackBusy(true);
@@ -100,7 +148,7 @@ export function HeroJudgeStrip({ onNavigateTab, onJumpToSandbox, onStartGuestFlo
       if (resp.ok && data.ok) {
         const balStr =
           typeof data.faucetBalanceTbnb === "number" ? ` · ${data.faucetBalanceTbnb.toFixed(3)} tBNB` : "";
-        setWorkerPing(`Worker v${data.version ?? "5.4.0"} · ${data.defaults?.window ?? 90}s Bell${balStr}`);
+        setWorkerPing(`Worker v${data.version ?? "5.5.0"} · ${data.defaults?.window ?? 90}s Bell${balStr}`);
       } else {
         setWorkerPing(`Worker HTTP ${resp.status}`);
       }
@@ -109,25 +157,51 @@ export function HeroJudgeStrip({ onNavigateTab, onJumpToSandbox, onStartGuestFlo
     }
   }
 
+  function renderRollingBadge() {
+    if (rolling.status === "live") {
+      return (
+        <span className="pill pill-emerald" title={`Continuous 3,600s rolling public round ${rolling.book}`}>
+          LIVE PUBLIC ROUND ({rolling.phaseName} · {formatCountdown(rolling.secondsLeft)})
+        </span>
+      );
+    }
+    if (rolling.status === "low_reserve") {
+      return (
+        <span className="pill pill-amber" title="Signer tBNB reserve below 0.035 tBNB rolling floor">
+          PUBLIC ROUND PAUSED (LOW TESTNET RESERVE)
+        </span>
+      );
+    }
+    if (rolling.status === "offline") {
+      return (
+        <span className="pill pill-muted" title={rolling.reason}>
+          LIVE ROUND STATUS UNAVAILABLE (RPC)
+        </span>
+      );
+    }
+    if (rolling.status === "rotating") {
+      return (
+        <span className="pill pill-amber" title={rolling.reason}>
+          PUBLIC ROUND ROTATING (NEXT 5M CRON)
+        </span>
+      );
+    }
+    return <span className="pill pill-muted">CHECKING LIVE PUBLIC ROUND…</span>;
+  }
+
   return (
     <section className="hero-judge-strip" aria-label="3-Step Zero-Wallet Judge Experience">
       <div className="hero-strip-head">
         <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
           <span className="pill pill-lime">ZERO-WALLET 3-STEP JUDGE TOUR</span>
           <span className="mono" style={{ fontSize: "0.76rem", color: "var(--text-secondary)" }}>
-            Attack OpenBell on live BSC Mainnet Core, X-Ray any Four.meme coin, or ring the bell in ~3 min
+            Start wallet-free in &lt;60s: attack Mainnet Core, X-Ray any Four.meme coin, or ring the sealed bell live
           </span>
         </div>
         <div className="btn-row">
-          {rolling?.active && rolling.book ? (
-            <span className="pill pill-emerald" title={`Continuous 3,600s rolling public round ${rolling.book}`}>
-              LIVE PUBLIC ROUND ({rolling.phaseName} · {formatCountdown(rolling.secondsLeft)})
-            </span>
-          ) : (
-            <span className="pill pill-emerald">PRESETS #9200002 · #9200003 · #9200004 (ZK + VEST)</span>
-          )}
+          {renderRollingBadge()}
           <button type="button" className="btn btn-compact" onClick={() => void handlePingSandboxWorker()}>
-            {workerPing ?? "Worker v5.4: 90s Guest + 60m Rolling"}
+            {workerPing ?? "Worker v5.5: 90s Guest + 60m Rolling"}
           </button>
         </div>
       </div>
@@ -203,22 +277,23 @@ export function HeroJudgeStrip({ onNavigateTab, onJumpToSandbox, onStartGuestFlo
         <article className="hero-step-card">
           <div className="hero-step-top">
             <span className="step-num">STEP 2 · SNIPE X-RAY &amp; A/B DUEL</span>
-            <span className="pill pill-amber">{duelA.maxToMinRatio.toFixed(2)}x → 1.00x</span>
+            <span className="pill pill-amber">{duelA.maxToMinRatio.toFixed(3)}x → 0% spread</span>
           </div>
           <h2 className="hero-step-title">X-Ray Any BSC Mainnet Four.meme Coin</h2>
           <p className="hero-step-desc">
             Click pre-filtered live launches (<code>不丹CZ</code> <strong>3.536x</strong>, flagship{" "}
             <code>0xdb08…4444</code> <strong>4.775x</strong>) or paste any <code>0x</code> token — plus inspect our
-            Chain-97 A/B duels (FCFS vs <code>#9200002</code> vs ZK-vested <code>#9200004</code>).
+            Chain-97 A/B duels (<code>2.426x → 0%</code> spread across <code>#9200002</code> &amp; ZK-vested{" "}
+            <code>#9200004</code>).
           </p>
           <div className="hero-replay-metrics mono">
             <div>
               <span className="metric-k">FCFS Duel</span>
-              <strong style={{ color: "#fbbf24" }}>{duelA.maxToMinRatio.toFixed(2)}x</strong>
+              <strong style={{ color: "#fbbf24" }}>{duelA.maxToMinRatio.toFixed(3)}x</strong>
             </div>
             <div>
               <span className="metric-k">OpenBell</span>
-              <strong style={{ color: "#a3e635" }}>1.00x</strong>
+              <strong style={{ color: "#a3e635" }}>1.00x (0%)</strong>
             </div>
             <div>
               <span className="metric-k">Mainnet Scan</span>
@@ -235,14 +310,14 @@ export function HeroJudgeStrip({ onNavigateTab, onJumpToSandbox, onStartGuestFlo
         {/* STEP 3 */}
         <article className="hero-step-card">
           <div className="hero-step-top">
-            <span className="step-num">STEP 3 · RING THE BELL (~3 MIN)</span>
+            <span className="step-num">STEP 3 · RING THE BELL (&lt;60S START)</span>
             <span className="pill pill-lime">NO METAMASK</span>
           </div>
           <h2 className="hero-step-title">Submit Sealed Bid → Auto-Settle → Claim</h2>
           <p className="hero-step-desc">
-            One click creates an ephemeral Chain-97 wallet, drips <code>0.003 tBNB</code>, sends your real FHE bid on a{" "}
-            <strong>90s book</strong> (or join the 24/7 rolling 60m round), pairs 2 labeled{" "}
-            <code>Demo Counterparties</code>, and clears at one uniform price <code>C(T)/T</code>.
+            One click spins up an ephemeral Chain-97 wallet, drips <code>0.003 tBNB</code>, sends your real FHE bid on a{" "}
+            <strong>90s book</strong>, pairs 2 labeled <code>Demo Counterparties</code>, and clears at one uniform price{" "}
+            <code>C(T)/T</code> (~3 min full KMS settle).
           </p>
           <div className="btn-row">
             <button type="button" className="btn btn-primary" onClick={onStartGuestFlow ?? onJumpToSandbox}>

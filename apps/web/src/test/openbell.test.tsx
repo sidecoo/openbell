@@ -299,6 +299,9 @@ describe('Release Hygiene, Parity & Security Invariants', () => {
     expect(readme).toContain(POLICY.githubUrl);
     expect(readme).toContain(POLICY.liveUrl);
     expect(readme).toContain("Snipers buy first. On OpenBell, first doesn't matter.");
+    expect(readme).toContain('In controlled experiments, same-batch clearing price spread dropped from 2.426x to 0%.');
+    expect(readme).toContain('docs/openbell-ui.png');
+    expect(fs.existsSync(path.join(REPO_ROOT, 'docs/openbell-ui.png'))).toBe(true);
     expect(readme).toContain('6 exact_match + 4 match');
     expect(readme).toContain('51.0%');
     expect(readme).toContain('509.99M');
@@ -369,9 +372,13 @@ describe('Release Hygiene, Parity & Security Invariants', () => {
     const visComp = readRepoFile('apps/web/src/components/VisibilityMatrix.tsx');
     expect(visComp).not.toContain('may call requestDiscloseEncryptedAmount()');
 
-    // Worker v5.4 endpoints, continuous rolling public auction, pre-filtered BSC feed & safety checks
+    // Worker v5.5 endpoints, */5 continuous rolling public auction, pre-filtered BSC feed & safety checks
     const workerSrc = readRepoFile('workers/sandbox-signer/src/index.ts');
-    expect(workerSrc).toContain('WORKER_VERSION = "5.4.0"');
+    const wranglerToml = readRepoFile('workers/sandbox-signer/wrangler.toml');
+    expect(workerSrc).toContain('WORKER_VERSION = "5.5.0"');
+    expect(wranglerToml).toContain('crons = ["*/5 * * * *"]');
+    expect(workerSrc).toContain('createRollingAuctionCoordinator');
+    expect(workerSrc).toContain('ROLLING_ROLLOVER_BUFFER_SEC');
     expect(workerSrc).toContain('DEMO_CP_WRAP_PER_ROUND_WEI');
     expect(workerSrc).toContain('ENGINE_STATE');
     expect(workerSrc).toContain('verifyRegisteredOpeningBook');
@@ -647,10 +654,10 @@ describe('OpenBell v7 Console UI Rendering & 3-Tab Navigation', () => {
     expect(screen.getByText('65.6%')).toBeInTheDocument();
     expect(screen.getByText('26.36 / 34.46 BNB')).toBeInTheDocument();
 
-    // Tab 1 (default: Try Live): 3-Minute Full Guest Loop + Recorded Live Run Fallback + Worker v5.4
+    // Tab 1 (default: Try Live): 3-Minute Full Guest Loop + Recorded Live Run Fallback + Worker v5.5
     expect(screen.getByText(/ZERO-METAMASK 3-MINUTE FULL LOOP/i)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Recorded Live Run Fallback/i })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Check Signer Worker v5\.4/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Check Signer Worker v5\.5/i })).toBeInTheDocument();
     expect(screen.getByText(/Run Zero-Gas Sniper Block eth_call/i)).toBeInTheDocument();
     expect(screen.getByText(/openbell-sandbox-signer\.sidecoo-b20-guard-worker\.workers\.dev/i)).toBeInTheDocument();
     expect(screen.getByText(/#6 · 25-Order Live FHE Scale/i)).toBeInTheDocument();
@@ -766,6 +773,58 @@ describe('OpenBell v7 Console UI Rendering & 3-Tab Navigation', () => {
       expect(await within(feedRegion).findByText('Curated')).toBeInTheDocument();
       expect(within(feedRegion).getByText(/Curated verified mainnet cases/i)).toBeInTheDocument();
       expect(within(feedRegion).getByText(/Curated · 4\.78x/i)).toBeInTheDocument();
+    } finally {
+      globalThis.fetch = origFetch;
+    }
+  }, 15_000);
+
+  it('degrades Hero rolling-round badge honestly on RPC outage, low tBNB reserve, or expired window (never stale live)', async () => {
+    const origFetch = globalThis.fetch;
+    try {
+      // Case 1: RPC failure / network error
+      globalThis.fetch = (async () => new Response(JSON.stringify({ ok: false }), { status: 503 })) as typeof fetch;
+      const r1 = render(<App />);
+      const strip1 = screen.getByRole('region', { name: /3-Step Zero-Wallet Judge Experience/i });
+      expect(await within(strip1).findByText(/LIVE ROUND STATUS UNAVAILABLE \(RPC\)/i)).toBeInTheDocument();
+      expect(within(strip1).queryByText(/LIVE PUBLIC ROUND/i)).toBeNull();
+      r1.unmount();
+
+      // Case 2: Low testnet reserve
+      globalThis.fetch = (async () =>
+        new Response(
+          JSON.stringify({
+            ok: true,
+            active: false,
+            phaseName: 'LOW_FAUCET_RESERVE',
+            secondsLeft: 0,
+            book: null,
+            skippedLowBalance: true,
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        )) as typeof fetch;
+      const r2 = render(<App />);
+      const strip2 = screen.getByRole('region', { name: /3-Step Zero-Wallet Judge Experience/i });
+      expect(await within(strip2).findByText(/PUBLIC ROUND PAUSED \(LOW TESTNET RESERVE\)/i)).toBeInTheDocument();
+      expect(within(strip2).queryByText(/LIVE PUBLIC ROUND/i)).toBeNull();
+      r2.unmount();
+
+      // Case 3: Expired window (secondsLeft = 0) must never claim LIVE PUBLIC ROUND
+      globalThis.fetch = (async () =>
+        new Response(
+          JSON.stringify({
+            ok: true,
+            active: true,
+            phaseName: 'OPEN',
+            secondsLeft: 0,
+            book: '0x1111111111111111111111111111111111111111',
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        )) as typeof fetch;
+      const r3 = render(<App />);
+      const strip3 = screen.getByRole('region', { name: /3-Step Zero-Wallet Judge Experience/i });
+      expect(await within(strip3).findByText(/PUBLIC ROUND ROTATING \(NEXT 5M CRON\)/i)).toBeInTheDocument();
+      expect(within(strip3).queryByText(/LIVE PUBLIC ROUND/i)).toBeNull();
+      r3.unmount();
     } finally {
       globalThis.fetch = origFetch;
     }

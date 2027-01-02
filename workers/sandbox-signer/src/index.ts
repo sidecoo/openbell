@@ -20,6 +20,14 @@ import {
 } from "viem";
 import { privateKeyToAccount } from "viem/accounts";
 import { bsc, bscTestnet } from "viem/chains";
+import {
+  createRollingAuctionCoordinator,
+  ROLLING_EXPIRY_DEADLINE_SEC,
+  ROLLING_PUBLIC_WINDOW_SEC,
+  ROLLING_ROLLOVER_BUFFER_SEC,
+  type RollingBookRecord,
+  type RollingDiscoveryResult,
+} from "./rolling";
 
 interface Env {
   CORE_SIGNER_PRIVATE_KEY: string;
@@ -37,11 +45,12 @@ interface Env {
   RPC_URL_56?: string;
 }
 
-const WORKER_VERSION = "5.4.0";
+const WORKER_VERSION = "5.5.0";
 const DEFAULT_GUEST_PREP_SEC = 30;
 const DEFAULT_GUEST_WINDOW_SEC = 90;
-const ROLLING_PUBLIC_WINDOW_SEC = 3600;
 const MIN_ROLLING_SIGNER_BAL_WEI = parseEther("0.035");
+const DISCOVER_MAX_BOOKS = 24;
+const DISCOVER_LOOKBACK_BLOCKS = 32_000n;
 const LOW_FAUCET_WARNING_TBNB = 0.05;
 // Reliable per-round cWBNB top-up for Demo Counterparties #1 (2@L3=848) & #2 (1@L2=385)
 // Prevents silent depletion into unfunded ghost bids regardless of isolate restarts
@@ -165,18 +174,11 @@ const guestAddrDaily = new Map<string, string>();
 let globalDripDay = "";
 let globalDripCount = 0;
 
-interface CachedGuestBook {
-  book: Address;
-  token: Address;
-  opensAt: number;
-  closeAt: number;
-  launchTxHash?: Hex;
-}
+type CachedGuestBook = RollingBookRecord;
 let cachedGuestBook: CachedGuestBook | null = null;
 let cachedRollingBook: CachedGuestBook | null = null;
 const trackedBondBooks = new Map<string, CachedGuestBook>();
 let guestBookLaunchLock: Promise<CachedGuestBook> | null = null;
-let rollingBookLaunchLock: Promise<CachedGuestBook> | null = null;
 let cachedHealthBal: { ts: number; tbnb: number; addr: Address } | null = null;
 let guestBookDay = "";
 let guestBookDailyLaunches = 0;
@@ -354,6 +356,15 @@ async function tryReclaimBookBond(
     const nOrders = Number(nOrdersBig);
     const chainNow = Number(latestBlk.timestamp);
     const gp = await getGasPrice97(publicClient);
+    let nextNonce: number | null = null;
+    const allocNonce = async () => {
+      if (nextNonce === null) {
+        nextNonce = await publicClient.getTransactionCount({ address: account.address, blockTag: "pending" });
+      }
+      const n = nextNonce;
+      nextNonce += 1;
+      return n;
+    };
     let abortTxHash: Hex | undefined;
     const refundTxs: Hex[] = [];
 
@@ -368,6 +379,7 @@ async function tryReclaimBookBond(
         to: bookAddr,
         gas: 1_200_000n,
         gasPrice: gp,
+        nonce: await allocNonce(),
         data: encodeFunctionData({ abi: BOOK_ABI, functionName: "abort", args: [1n] }),
       });
       await assertReceiptSuccess(publicClient, abortTxHash, "abort(1)", 45_000);
@@ -395,6 +407,7 @@ async function tryReclaimBookBond(
           to: bookAddr,
           gas: 4_000_000n,
           gasPrice: gp,
+          nonce: await allocNonce(),
           data: encodeFunctionData({ abi: BOOK_ABI, functionName: "claimRefund", args: [BigInt(i)] }),
         });
         await assertReceiptSuccess(publicClient, hr, `claimRefund(${i})`, 45_000);
@@ -418,6 +431,7 @@ async function tryReclaimBookBond(
         to: bookAddr,
         gas: 200_000n,
         gasPrice: gp,
+        nonce: await allocNonce(),
         data: encodeFunctionData({ abi: BOOK_ABI, functionName: "withdraw", args: [account.address] }),
       });
       await assertReceiptSuccess(publicClient, wHash, "withdraw", 45_000);
@@ -448,14 +462,26 @@ async function tryReclaimBookBond(
   }
 }
 
-async function sweepTrackedExpiredBonds(env: Env): Promise<string[]> {
-  if (trackedBondBooks.size === 0) {
+async function sweepTrackedExpiredBonds(
+  env: Env,
+  nowSec = Math.floor(Date.now() / 1000),
+  discovered?: CachedGuestBook[],
+): Promise<string[]> {
+  if (discovered && discovered.length > 0) {
+    for (const item of discovered) {
+      trackedBondBooks.set(item.book.toLowerCase(), item);
+    }
+  } else if (trackedBondBooks.size <= 1) {
     const { account, publicClient } = getClients(env);
-    await discoverRecentSignerBooks(env, publicClient, account.address, 24_000n);
+    await discoverRecentSignerBooks(env, publicClient, account.address, DISCOVER_LOOKBACK_BLOCKS);
   }
   const reclaimedTxs: string[] = [];
-  const entries = [...trackedBondBooks.values()].slice(0, 6);
-  for (const item of entries) {
+  // Prioritize actually expired books (past closeAt + deadline) so active live books never consume sweep slots
+  const candidates = [...trackedBondBooks.values()]
+    .filter((item) => nowSec > item.closeAt + ROLLING_EXPIRY_DEADLINE_SEC)
+    .sort((a, b) => a.closeAt - b.closeAt)
+    .slice(0, 4);
+  for (const item of candidates) {
     const res = await tryReclaimBookBond(env, item.book, item.token);
     if (res.reclaimed && res.txHash) reclaimedTxs.push(res.txHash);
   }
@@ -1754,17 +1780,27 @@ async function discoverRecentSignerBooks(
   env: Env,
   publicClient: ReturnType<typeof getClients>["publicClient"],
   signerAddr: Address,
-  lookbackBlocks = 24_000n,
-): Promise<CachedGuestBook[]> {
+  lookbackBlocks = DISCOVER_LOOKBACK_BLOCKS,
+): Promise<RollingDiscoveryResult> {
   const discovered: CachedGuestBook[] = [];
+  let succeededChunks = 0;
+  let totalChunks = 0;
   try {
     const head = await publicClient.getBlockNumber();
     const start = head > lookbackBlocks ? head - lookbackBlocks : 0n;
-    const chunkSize = 8_000n;
+    const chunkSize = lookbackBlocks <= 4_000n ? lookbackBlocks : 8_000n;
     const signerLower = signerAddr.toLowerCase();
     const rawLogs: Array<{ topics: readonly Hex[]; data: Hex; transactionHash: Hex }> = [];
-    for (let from = start; from <= head; from += chunkSize) {
-      const to = from + chunkSize - 1n < head ? from + chunkSize - 1n : head;
+    // Scan newest-first so the live active book is always discovered even if older chunks are pruned
+    const chunkRanges: Array<[bigint, bigint]> = [];
+    for (let to = head; to >= start; ) {
+      const from = to >= start + chunkSize - 1n ? to - chunkSize + 1n : start;
+      chunkRanges.push([from, to]);
+      if (from === 0n || from <= start) break;
+      to = from - 1n;
+    }
+    totalChunks = chunkRanges.length;
+    for (const [from, to] of chunkRanges) {
       try {
         const logs = await publicClient.request({
           method: "eth_getLogs",
@@ -1777,8 +1813,10 @@ async function discoverRecentSignerBooks(
             },
           ],
         });
+        succeededChunks += 1;
         if (Array.isArray(logs)) {
-          for (const l of logs as Array<{ topics?: Hex[]; data?: Hex; transactionHash?: Hex }>) {
+          for (let i = logs.length - 1; i >= 0; i--) {
+            const l = logs[i] as { topics?: Hex[]; data?: Hex; transactionHash?: Hex };
             if (l.topics && l.topics.length >= 3 && l.data && l.data.length >= 130) {
               rawLogs.push({
                 topics: l.topics,
@@ -1789,14 +1827,14 @@ async function discoverRecentSignerBooks(
           }
         }
       } catch {
-        // Older chunk may be pruned on public RPC; keep scanning newer chunks
+        // Older chunk may be pruned on public RPC; keep scanning remaining chunks
       }
     }
     const seen = new Set<string>();
-    for (let i = rawLogs.length - 1; i >= 0 && discovered.length < 8; i--) {
-      const l = rawLogs[i];
-      const token = (`0x${l.topics[1].slice(26)}`) as Address;
-      const book = (`0x${l.topics[2].slice(26)}`) as Address;
+    for (let i = 0; i < rawLogs.length && discovered.length < DISCOVER_MAX_BOOKS; i++) {
+      const l = rawLogs[i]!;
+      const token = (`0x${l.topics[1]!.slice(26)}`) as Address;
+      const book = (`0x${l.topics[2]!.slice(26)}`) as Address;
       const payer = `0x${l.data.slice(90, 130)}`.toLowerCase();
       if (payer !== signerLower || seen.has(book.toLowerCase())) continue;
       seen.add(book.toLowerCase());
@@ -1817,7 +1855,7 @@ async function discoverRecentSignerBooks(
       } catch {}
     }
   } catch {}
-  return discovered;
+  return { books: discovered, succeededChunks, totalChunks };
 }
 
 async function loadCachedRollingBook(): Promise<CachedGuestBook | null> {
@@ -1854,24 +1892,15 @@ async function saveCachedRollingBook(book: CachedGuestBook): Promise<void> {
   } catch {}
 }
 
-async function ensureRollingPublicAuction(
-  env: Env,
-  opts?: { readOnly?: boolean },
-): Promise<{
-  book: CachedGuestBook | null;
-  reused: boolean;
-  phaseName: string;
-  nOrders: number;
-  secondsLeft: number;
-  reclaimedBonds: string[];
-  skippedLowBalance?: boolean;
-}> {
-  const { account, publicClient, walletClient } = getClients(env);
-  const nowSec = Math.floor(Date.now() / 1000);
-  const existing = await loadCachedRollingBook();
-
-  const tryReuseBook = async (candidate: CachedGuestBook | null) => {
-    if (!candidate || candidate.closeAt <= nowSec + 180) return null;
+let activeRollingEnv: Env | null = null;
+const rollingCoordinator = createRollingAuctionCoordinator({
+  nowSec: () => Math.floor(Date.now() / 1000),
+  minSignerBalWei: MIN_ROLLING_SIGNER_BAL_WEI,
+  loadCachedBook: () => loadCachedRollingBook(),
+  saveCachedBook: (book) => saveCachedRollingBook(book),
+  readBookStatus: async (candidate) => {
+    const env = activeRollingEnv!;
+    const { publicClient } = getClients(env);
     try {
       const [ph, nOrdersBig] = await Promise.all([
         publicClient.readContract({
@@ -1883,60 +1912,33 @@ async function ensureRollingPublicAuction(
         publicClient.readContract({ address: candidate.book, abi: BOOK_ABI, functionName: "nOrders" }),
       ]);
       const phaseName = AUCTION_PHASES[Number(ph)] ?? `PHASE_${ph}`;
-      if (phaseName === "PREPARING" || phaseName === "OPEN") {
-        return {
-          book: candidate,
-          reused: true,
-          phaseName,
-          nOrders: Number(nOrdersBig),
-          secondsLeft: Math.max(0, candidate.closeAt - nowSec),
-          reclaimedBonds: [] as string[],
-        };
-      }
-    } catch {}
-    return null;
-  };
-
-  const cachedLive = await tryReuseBook(existing);
-  if (cachedLive) return cachedLive;
-
-  // Cold-colo / isolate-restart recovery: discover recent signer-launched books directly on-chain
-  // so every colo sees the live rolling auction and every cron cycle reclaims prior 0.005 tBNB bonds.
-  const discovered = await discoverRecentSignerBooks(env, publicClient, account.address, 24_000n);
-  for (const item of discovered) {
-    const live = await tryReuseBook(item);
-    if (live) {
-      await saveCachedRollingBook(item);
-      return live;
+      return { phaseName, nOrders: Number(nOrdersBig) };
+    } catch {
+      return null;
     }
-  }
-
-  if (opts?.readOnly) {
-    return { book: null, reused: true, phaseName: "NONE", nOrders: 0, secondsLeft: 0, reclaimedBonds: [] };
-  }
-
-  if (rollingBookLaunchLock) {
-    const b = await rollingBookLaunchLock;
-    return {
-      book: b,
-      reused: true,
-      phaseName: Math.floor(Date.now() / 1000) >= b.opensAt ? "OPEN" : "PREPARING",
-      nOrders: 0,
-      secondsLeft: Math.max(0, b.closeAt - Math.floor(Date.now() / 1000)),
-      reclaimedBonds: [],
-    };
-  }
-
-  let reclaimedBondsOut: string[] = [];
-  let skippedLowBalance = false;
-  rollingBookLaunchLock = (async () => {
-    reclaimedBondsOut = await sweepTrackedExpiredBonds(env);
-    const signerBal = await publicClient.getBalance({ address: account.address });
-    if (signerBal < MIN_ROLLING_SIGNER_BAL_WEI) {
-      skippedLowBalance = true;
-      return existing ?? ({ book: ZERO_ADDR, token: ZERO_ADDR, opensAt: 0, closeAt: 0 } as CachedGuestBook);
-    }
-
+  },
+  discoverRecentBooks: async (fastRecheck) => {
+    const env = activeRollingEnv!;
+    const { account, publicClient } = getClients(env);
+    return discoverRecentSignerBooks(
+      env,
+      publicClient,
+      account.address,
+      fastRecheck ? 4_000n : DISCOVER_LOOKBACK_BLOCKS,
+    );
+  },
+  sweepExpiredBonds: async (nowSec, discovered) => {
+    const env = activeRollingEnv!;
+    return sweepTrackedExpiredBonds(env, nowSec, discovered);
+  },
+  getSignerBalance: async () => {
+    const env = activeRollingEnv!;
+    const { account, publicClient } = getClients(env);
+    return publicClient.getBalance({ address: account.address });
+  },
+  launchRollingBook: async () => {
+    const env = activeRollingEnv!;
+    const { account, publicClient, walletClient } = getClients(env);
     const payload = await buildSignedLaunchPayload(env, {
       expectedPayer: account.address,
       presetId: 9200002,
@@ -1945,7 +1947,6 @@ async function ensureRollingPublicAuction(
       name: "OpenBell Public Bell",
       symbol: "OBPUB",
     });
-
     const hash = await walletClient.sendTransaction({
       account,
       to: env.OPENING_LAUNCHER as Address,
@@ -1958,7 +1959,6 @@ async function ensureRollingPublicAuction(
         args: [payload.createArgs, payload.signature, payload.supplyTable.map((x) => BigInt(x))],
       }),
     });
-
     const rcpt = await assertReceiptSuccess(publicClient, hash, "Rolling public auction launch", 45_000);
     let bookAddr: Address | null = null;
     let tokenAddr: Address | null = null;
@@ -1980,43 +1980,19 @@ async function ensureRollingPublicAuction(
       publicClient.readContract({ address: bookAddr, abi: BOOK_ABI, functionName: "opensAt" }),
       publicClient.readContract({ address: bookAddr, abi: BOOK_ABI, functionName: "info", args: [1n] }),
     ]);
-
-    const next: CachedGuestBook = {
+    return {
       book: bookAddr,
       token: tokenAddr,
       opensAt: Number(opensAt),
       closeAt: Number(info[1]),
       launchTxHash: hash,
     };
-    await saveCachedRollingBook(next);
-    return next;
-  })();
+  },
+});
 
-  try {
-    const launched = await rollingBookLaunchLock;
-    if (skippedLowBalance || launched.book === ZERO_ADDR) {
-      return {
-        book: null,
-        reused: false,
-        phaseName: "LOW_FAUCET_RESERVE",
-        nOrders: 0,
-        secondsLeft: 0,
-        reclaimedBonds: reclaimedBondsOut,
-        skippedLowBalance: true,
-      };
-    }
-    const t = Math.floor(Date.now() / 1000);
-    return {
-      book: launched,
-      reused: false,
-      phaseName: t >= launched.opensAt ? "OPEN" : "PREPARING",
-      nOrders: 0,
-      secondsLeft: Math.max(0, launched.closeAt - t),
-      reclaimedBonds: reclaimedBondsOut,
-    };
-  } finally {
-    rollingBookLaunchLock = null;
-  }
+async function ensureRollingPublicAuction(env: Env, opts?: { readOnly?: boolean }) {
+  activeRollingEnv = env;
+  return rollingCoordinator(opts);
 }
 
 export default {
@@ -2099,7 +2075,8 @@ async function handleRequest(
           enabled: Boolean(env.CORE_SIGNER_PRIVATE_KEY),
           presetId: 9200002,
           windowSec: ROLLING_PUBLIC_WINDOW_SEC,
-          cron: "*/55 * * * *",
+          cron: "*/5 * * * *",
+          rolloverBufferSec: ROLLING_ROLLOVER_BUFFER_SEC,
           minSignerReserveTbnb: 0.035,
         },
         demoCounterparties,
@@ -2151,6 +2128,7 @@ async function handleRequest(
         launchTxHash: res.book?.launchTxHash ?? null,
         reclaimedBonds: res.reclaimedBonds,
         skippedLowBalance: Boolean(res.skippedLowBalance),
+        rpcUnavailable: Boolean(res.rpcUnavailable),
       }),
       { status: 200, headers },
     );

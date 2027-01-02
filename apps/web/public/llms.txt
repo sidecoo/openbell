@@ -4,7 +4,7 @@
 > Repository: https://github.com/sidecoo/openbell
 > Live Console (Mainnet Core Attack Lab + Live Snipe X-Ray + 90s Zero-MetaMask Guest Bell + 24/7 Rolling Round): https://openbell.sidecoo.com
 > OpenFour-Compatible Creator Launch Policy Wizard (/preview/): https://openbell.sidecoo.com/preview/
-> Live Sandbox Signer Worker v5.4.0 (90s guest book + 3,600s continuous rolling public round + pre-filtered live BSC feed & X-Ray): https://openbell-sandbox-signer.sidecoo-b20-guard-worker.workers.dev/health
+> Live Sandbox Signer Worker v5.5.0 (90s guest book + 3,600s continuous rolling public round on */5 cron + pre-filtered live BSC feed & X-Ray): https://openbell-sandbox-signer.sidecoo-b20-guard-worker.workers.dev/health
 > Upstream OpenFour Docs Contribution: https://github.com/four-meme-community/openfour-docs/issues/5
 > Preset #9200004 (Noir 1.0 UltraHonk ZK Allowlist + Linear Vesting, v3/, 7/7 Sourcify): circuits/allowlist/src/main.nr · v3/BidPass.sol · v3/VestingLotWrapper.sol · docs/ab-v3-zk-vesting-chain97.json
 > Slot-5 Simulated Post-Open Reference (non-ZK, outside frozen src/): examples/slot5-zk-allowlist/SealedOpenAllowlistComposer.sol

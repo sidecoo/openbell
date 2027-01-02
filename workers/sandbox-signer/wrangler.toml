@@ -13,7 +13,7 @@ ALLOWED_ORIGINS = "https://openbell.sidecoo.com,http://localhost:5173,http://127
 MAX_REQ_PER_MIN = "30"
 
 [triggers]
-crons = ["*/55 * * * *"]
+crons = ["*/5 * * * *"]
 
 # Required secret (set via `wrangler secret put CORE_SIGNER_PRIVATE_KEY`):
 # CORE_SIGNER_PRIVATE_KEY — signs createOpenFourToken ONLY for our Chain-97 developer-fork OpenFourCore sandbox.

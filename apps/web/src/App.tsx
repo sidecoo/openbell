@@ -125,9 +125,10 @@ export function App() {
               <div className="hero-kicker">Four.meme · OpenFour Builder Challenge (Private Moves, Public Memes)</div>
               <h1>Snipers buy first. On OpenBell, first doesn&apos;t matter.</h1>
               <p>
-                Everyone bids sealed in Zama FHE, optionally gated by a Noir ZK anonymous allowlist + linear vesting (
-                <code>#9200004</code>). The bell rings, every winner pays the exact same opening price{" "}
-                <code>C(T)/T</code>, and normal Four.meme curve trading &amp; graduation resume immediately after.
+                Everyone bids sealed in Zama FHE (with optional Noir ZK allowlist + linear vesting{" "}
+                <code>#9200004</code>), clears at one uniform opening price <code>C(T)/T</code>, then resumes normal
+                Four.meme curve trading.{" "}
+                <strong>In controlled experiments, same-batch clearing price spread dropped from 2.426x to 0%.</strong>
               </p>
             </div>
             <div className="hero-status-box" aria-label="Pre-loaded BSC Mainnet Live Snipe Case">
@@ -324,7 +325,7 @@ export function App() {
       <footer className="site-footer">
         <div className="container footer-inner">
           <div>
-            <strong style={{ color: "var(--text-primary)" }}>OpenBell v6</strong> · Snipers buy first. On OpenBell,
+            <strong style={{ color: "var(--text-primary)" }}>OpenBell v7</strong> · Snipers buy first. On OpenBell,
             first doesn&apos;t matter. · MIT License (Copyright © 2026 sidecoo)
             <div style={{ marginTop: 4 }}>
               Built on sibling <code>callbook</code> FHE clearing engine (zero edits) and Zama fhEVM. Live on
